@@ -1,10 +1,11 @@
 # Roadmap — English Mode (Phase-wise Translation)
 
 ## Current request — Sequential delivery and load verification
+- [x] User authorized writes on prelaunch test data; 2 real food/grocery COD lifecycles, 30 checkout requests, 13 same-rider assignment requests and 20 completion replays tested. See docs/delivery-write-verification-2026-11-28.md; 13 excess QA orders cancelled and QA rider offline.
 - [x] 380 existing automated tests and 4 probe safety tests passed; dispatch/COD/route/receipt limitations separated in docs/delivery-load-verification-2026-11-28.md.
 - [x] Authenticated mobile/desktop readbacks, actual-order bill/print handoff and route response checked; 5/10/20/30/50 concurrent reads passed without live order/presence/payment writes.
 - [x] Measured read concurrency is not rider/write capacity; 2 stale delivering food orders and stale_gps route fallback recorded without modifying them.
-- [ ] Full multi-rider lifecycle load test awaits isolated backend/test identities; physical Android GPS, push and thermal printer require actual devices.
+- [ ] Full multi-rider lifecycle load escalation blocked by proven active-order-limit race (13 successes with only 1 slot); server correction waits on standing function freeze. 1 rider tested, maximum unknown. Browser arrival GPS failed; physical Android GPS, push and thermal printer require devices.
 
 
 ## Current request — Restaurant banner library expansion
