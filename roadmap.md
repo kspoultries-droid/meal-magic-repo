@@ -1,5 +1,12 @@
 # Roadmap — English Mode (Phase-wise Translation)
 
+## Current request — Sequential delivery and load verification
+- [x] 380 existing automated tests and 4 probe safety tests passed; dispatch/COD/route/receipt limitations separated in docs/delivery-load-verification-2026-11-28.md.
+- [x] Authenticated mobile/desktop readbacks, actual-order bill/print handoff and route response checked; 5/10/20/30/50 concurrent reads passed without live order/presence/payment writes.
+- [x] Measured read concurrency is not rider/write capacity; 2 stale delivering food orders and stale_gps route fallback recorded without modifying them.
+- [ ] Full multi-rider lifecycle load test awaits isolated backend/test identities; physical Android GPS, push and thermal printer require actual devices.
+
+
 ## Current request — Restaurant banner library expansion
 - [x] Expand restaurant banner presets from 8 to 41 bright, category-specific options; add picker category tabs (Desi, Fast Food, Pizza, Chinese, Shawarma, Bakery, Drinks, Healthy, Fish). 380 tests and authenticated browser readbacks confirmed 40 visible options, tab filtering, and bright imagery. No records or prices changed.
 
