@@ -47,3 +47,4 @@
 - Supervision logs success/failure and deduplicates risks; flags require independent review, never automatic punishment.
 
 - UI text: tr(en,ur); lang switch reloads page.
+- Checkout race probes require reviewed remaining slots and fail on excess successes, missing IDs or unrelated errors; response counts alone never establish persisted integrity or permit load escalation.

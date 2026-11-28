@@ -1,6 +1,6 @@
 """Authorized prelaunch write probe. Requires a reviewed /tmp manifest and session.
 
-Manifest: {"authorized_test_data": true, "concurrency": 30,
+Manifest: {"authorized_test_data": true, "concurrency": 30, "expected_successes": 1,
            "fixtures": [{"rpc": "create_order", "args": {...}}]}
 Creates real orders; never weakens permissions or automatically deletes evidence.
 Run cleanup with existing authorized cancellation actions using returned order IDs.
@@ -17,6 +17,9 @@ def validate_manifest(config):
     level = config.get('concurrency')
     if type(level) is not int or not 1 <= level <= 30:
         raise ValueError('Probe concurrency must be 1 through 30')
+    expected = config.get('expected_successes')
+    if type(expected) is not int or not 0 <= expected <= level:
+        raise ValueError('Reviewed remaining slots required as expected_successes')
     fixtures = config.get('fixtures')
     if not isinstance(fixtures, list) or not fixtures:
         raise ValueError('Reviewed checkout fixtures required')
@@ -29,6 +32,26 @@ def validate_manifest(config):
         if args.get('_delivery_lat') is None or args.get('_delivery_lng') is None:
             raise ValueError('Reviewed destination pins required')
     return config
+
+
+def assert_integrity(config, result):
+    """Fail closed: transport errors are not successful limit enforcement."""
+    requests = result.get('requests', [])
+    if len(requests) != config['concurrency']:
+        raise AssertionError('Incomplete request evidence; stop load escalation')
+    successes = [request for request in requests if request.get('ok') is True]
+    if len(successes) != config['expected_successes']:
+        raise AssertionError(
+            f"Expected {config['expected_successes']} successes, got {len(successes)}; "
+            'stop load escalation and retain IDs for authorized cleanup')
+    ids = [request.get('id') for request in successes]
+    if any(not isinstance(order_id, str) or not order_id for order_id in ids):
+        raise AssertionError('Successful checkout missing order ID')
+    if len(set(ids)) != len(ids):
+        raise AssertionError('Duplicate returned IDs; distinct orders not verified')
+    for request in requests:
+        if request.get('ok') is not True and 'زیادہ سے زیادہ' not in (request.get('error') or ''):
+            raise AssertionError('Non-limit failure; capacity enforcement not verified')
 
 
 async def run(config, output):
@@ -60,6 +83,8 @@ async def run(config, output):
         await page.screenshot(path=str(output.with_suffix('.png')))
         print(json.dumps({k: result[k] for k in ('marker', 'concurrency', 'successes')}))
         await browser.close()
+    assert_integrity(config, result)
+    print('Checkout response integrity passed; persisted readback and authorized cleanup still required')
 
 
 if __name__ == '__main__':

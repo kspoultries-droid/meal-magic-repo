@@ -1,6 +1,8 @@
 # Roadmap — English Mode (Phase-wise Translation)
 
 ## Current request — Sequential delivery and load verification
+- [x] Prepared serialized checkout correction and fail-closed race probe; isolated PostgreSQL tests reproduce the original race and verify one remaining local/bazar slot, shared-phone accounts, independent phones and terminal exclusions. Hosted migration attempt failed on 0113/0114 collision; readback confirms no server correction applied.
+- [ ] Apply and verify the prepared correction on hosted canonical checkout, then distinct-rider runs at 5 → 10 → 20 → 30; blocked by migration-history collision, not test-data permission. Physical GPS/push/printer tests require devices.
 - [x] User authorized writes on prelaunch test data; 2 real food/grocery COD lifecycles, 30 checkout requests, 13 same-rider assignment requests and 20 completion replays tested. See docs/delivery-write-verification-2026-11-28.md; 13 excess QA orders cancelled and QA rider offline.
 - [x] 380 existing automated tests and 4 probe safety tests passed; dispatch/COD/route/receipt limitations separated in docs/delivery-load-verification-2026-11-28.md.
 - [x] Authenticated mobile/desktop readbacks, actual-order bill/print handoff and route response checked; 5/10/20/30/50 concurrent reads passed without live order/presence/payment writes.
