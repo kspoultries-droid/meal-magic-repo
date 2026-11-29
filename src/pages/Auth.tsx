@@ -13,6 +13,7 @@ import { lovable } from "@/integrations/lovable/index";
 import { Capacitor } from "@capacitor/core";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pendingShopping } from "@/lib/shoppingAccess";
+import { tr } from "@/lib/i18n/tr";
 import PhoneOtpForm from "@/components/auth/PhoneOtpForm";
 
 const Auth = () => {
@@ -29,6 +30,7 @@ const Auth = () => {
   const [existingNotice, setExistingNotice] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
   const [loginTab, setLoginTab] = useState("email");
+  const [method, setMethod] = useState<"phone" | "email">("phone");
   const [forgotNotice, setForgotNotice] = useState("");
   const navigate = useNavigate();
 
@@ -162,13 +164,28 @@ const Auth = () => {
             <span className="text-primary-foreground font-extrabold text-2xl">EL</span>
           </div>
           <CardTitle className="text-2xl font-bold text-foreground">
-            {isLogin ? t("auth.welcome") : t("auth.signUpTitle")}
+            {method === "phone" ? tr("Welcome to Easy Life", "ایزی لائف میں خوش آمدید") : isLogin ? t("auth.welcome") : t("auth.signUpTitle")}
           </CardTitle>
           <CardDescription>
-            {isLogin ? t("auth.loginSubtitle") : t("auth.signupSubtitle")}
+            {method === "phone" ? tr("Enter your mobile number to log in or create an account", "لاگ اِن یا نیا اکاؤنٹ بنانے کے لیے موبائل نمبر درج کریں") : isLogin ? t("auth.loginSubtitle") : t("auth.signupSubtitle")}
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {method === "phone" ? (
+            <div className="space-y-3">
+              <PhoneOtpForm purpose="login" onDone={(_p, created) => {
+                toast.success(created ? t("auth.accountCreated") : t("auth.loginSuccess"));
+                navigate(pendingShopping()?.path || "/");
+              }} />
+              <Button type="button" variant="ghost" className="w-full text-sm" onClick={() => { setMethod("email"); setIsLogin(true); setLoginTab("email"); }}>
+                <Mail className="h-4 w-4 mr-2" /> {tr("Continue with email instead", "ای میل سے جاری رکھیں")}
+              </Button>
+            </div>
+          ) : (
+          <>
+          <Button type="button" variant="outline" className="mb-4 w-full" onClick={() => { setMethod("phone"); setForgotMode(false); setSignupNotice(""); setExistingNotice(false); }}>
+            <Phone className="h-4 w-4 mr-2" /> {tr("Use mobile number (recommended)", "موبائل نمبر استعمال کریں (تجویز کردہ)")}
+          </Button>
           {signupNotice && (
             <div role="status" className="mb-4 space-y-2 rounded-md bg-muted p-3 text-center text-sm text-foreground">
               <p>{signupNotice}</p>
@@ -218,9 +235,8 @@ const Auth = () => {
             </form>
           ) : isLogin ? (
             <Tabs value={loginTab} onValueChange={setLoginTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-3 mb-4">
+              <TabsList className="grid w-full grid-cols-2 mb-4">
                 <TabsTrigger value="email" className="text-xs"><Mail className="h-3 w-3 mr-1" /> {t("auth.email")}</TabsTrigger>
-                <TabsTrigger value="phone" className="text-xs"><Phone className="h-3 w-3 mr-1" /> {t("auth.phoneTab")}</TabsTrigger>
                 <TabsTrigger value="biometric" className="text-xs"><Fingerprint className="h-3 w-3 mr-1" /> {t("auth.biometricTab")}</TabsTrigger>
               </TabsList>
 
@@ -245,14 +261,6 @@ const Auth = () => {
                 </form>
               </TabsContent>
 
-              {/* Phone login / signup by SMS code */}
-              <TabsContent value="phone">
-                <PhoneOtpForm purpose="login" onDone={(_p, created) => {
-                  toast.success(created ? t("auth.accountCreated") : t("auth.loginSuccess"));
-                  navigate(pendingShopping()?.path || "/");
-                }} />
-              </TabsContent>
-
               {/* Biometric Login */}
               <TabsContent value="biometric">
                 <div className="space-y-4">
@@ -273,9 +281,6 @@ const Auth = () => {
           ) : (
             // Signup form (email); phone signup lives in the phone tab
             <form onSubmit={handleEmailSubmit} className="space-y-4">
-              <Button type="button" variant="outline" className="w-full" onClick={() => { setIsLogin(true); setLoginTab("phone"); }}>
-                <Phone className="h-4 w-4 mr-2" /> {t("auth.phoneSignup")}
-              </Button>
               <div className="relative">
                 <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                 <Input placeholder={t("auth.fullName")} value={fullName} onChange={(e) => setFullName(e.target.value)} className="pl-10" required />
@@ -356,6 +361,8 @@ const Auth = () => {
               {isLogin ? t("auth.noAccount") : t("auth.haveAccount")}
             </Button>
           </div>
+          </>
+          )}
         </CardContent>
       </Card>
     </div>
