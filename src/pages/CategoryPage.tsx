@@ -76,7 +76,7 @@ const CategoryPage = () => {
       </header>
 
       <div className="pt-4">
-        <RestaurantGrid searchQuery={query} activeCategory={category?.name || "All"} dishesOnly />
+        <RestaurantGrid searchQuery={query} activeCategory={category?.name || "All"} restaurantOnly />
       </div>
 
       <BottomTabBar />

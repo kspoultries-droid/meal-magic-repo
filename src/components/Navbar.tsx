@@ -35,7 +35,7 @@ const Navbar = () => {
         <LocationPill className="mx-2 flex-1 justify-center sm:flex-none" />
 
         {/* Desktop role links */}
-        <div className="hidden md:flex items-center gap-2">
+        <div className="hidden xl:flex items-center gap-2">
           {(isAdmin || isStaff) && (
             <Button variant="ghost"
               onClick={() => navigate("/admin")}
@@ -94,7 +94,7 @@ const Navbar = () => {
             <>
 
               {/* Mobile menu for roles + logout */}
-              <div className="md:hidden relative">
+              <div className="xl:hidden relative">
                 {hasRoles ? (
                   <Popover open={menuOpen} onOpenChange={setMenuOpen}>
                     <PopoverTrigger asChild>
@@ -163,7 +163,7 @@ const Navbar = () => {
               {/* Desktop logout */}
               <Button variant="ghost"
                 onClick={async () => { await signOut(); navigate("/"); }}
-                className="hidden md:flex h-10 w-10 p-2 rounded-lg text-primary-foreground hover:text-primary-foreground hover:bg-primary-foreground/20 transition-colors"
+                className="hidden xl:flex h-10 w-10 p-2 rounded-lg text-primary-foreground hover:text-primary-foreground hover:bg-primary-foreground/20 transition-colors"
                 aria-label={t("common.logout")}
               >
                 <LogOut className="w-5 h-5 text-primary-foreground" />

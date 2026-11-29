@@ -30,6 +30,7 @@ import { printOrderReceipt } from "@/lib/receiptPrint";
 import ReceiptPreview from "@/components/orders/ReceiptPreview";
 import DayNavigator, { dayKey, startOfDay } from "@/components/common/DayNavigator";
 import RestaurantSelfSetup from "@/components/vendor/RestaurantSelfSetup";
+import RestaurantHours from "@/components/vendor/RestaurantHours";
 import BusinessLocationRequest from "@/components/vendor/BusinessLocationRequest";
 import { restaurantSaveErrorMessage } from "@/lib/restaurantSaveError";
 import { runRestaurantTransitions, type RestaurantAction } from "@/lib/restaurantOrderActions";
@@ -287,6 +288,8 @@ const MyRestaurantTab = () => {
                       {r.is_active ? t("rest.open") : t("rest.closed")}
                     </Button>
                   </div>
+
+                  <RestaurantHours id={r.id} opening={r.opening_time} closing={r.closing_time} onSaved={() => void fetchAll()} />
 
                   {/* Printing & tax */}
                   <div className="mt-2 flex items-center gap-2 flex-wrap bg-secondary/50 rounded-lg px-3 py-2 text-xs">

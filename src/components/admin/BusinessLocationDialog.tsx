@@ -9,7 +9,7 @@ import { MapPin, LocateFixed } from "lucide-react";
 import { toast } from "sonner";
 import { tr } from "@/lib/i18n/tr";
 
-export default function BusinessLocationDialog({ business, kind, onChanged }: { business: any; kind: "restaurant" | "grocery" | "service_provider"; onChanged: () => void }) {
+export default function BusinessLocationDialog({ business, kind, onChanged, proposedPin }: { business: any; kind: "restaurant" | "grocery" | "service_provider"; onChanged: () => void; proposedPin?: { lat: number; lng: number } }) {
   const { isAdmin } = useAuth();
   const [open, setOpen] = useState(false);
   const [cities, setCities] = useState<{ id: string; name: string }[]>([]);
@@ -21,7 +21,7 @@ export default function BusinessLocationDialog({ business, kind, onChanged }: { 
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!open) return;
-    setCity(business.city_id || ""); setLat(String(business.pickup_lat ?? business.latitude ?? "")); setLng(String(business.pickup_lng ?? business.longitude ?? "")); setAddress(business.pickup_address || business.address || ""); setReason("");
+    setCity(business.city_id || ""); setLat(String(proposedPin?.lat ?? business.pickup_lat ?? business.latitude ?? "")); setLng(String(proposedPin?.lng ?? business.pickup_lng ?? business.longitude ?? "")); setAddress(business.pickup_address || business.address || ""); setReason("");
     void supabase.from("cities").select("id,name").order("name").then(({ data }) => setCities(data || []));
   }, [open, business.id]);
   if (!isAdmin) return null;

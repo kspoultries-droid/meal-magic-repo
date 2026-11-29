@@ -16,12 +16,12 @@ export default function DeliveryMap({ destination, rider, pickup = null, custome
 
   useEffect(() => {
     if (!container.current) return;
-    const instance = L.map(container.current, { scrollWheelZoom: false }).setView([28.42, 70.3], 13);
+    const instance = L.map(container.current, { scrollWheelZoom: false, zoomAnimation: false }).setView([28.42, 70.3], 13);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://openrouteservice.org">openrouteservice</a>', maxZoom: 19,
     }).addTo(instance);
     map.current = instance;
-    const observer = new ResizeObserver(() => instance.invalidateSize());
+    const observer = new ResizeObserver(() => { if (map.current === instance) instance.invalidateSize({ animate: false }); });
     observer.observe(container.current);
     return () => { observer.disconnect(); instance.remove(); map.current = null; riderMarker.current = null; destinationMarker.current = null; pickupMarker.current = null; customerMarker.current = null; routeLine.current = null; lastMile.current = null; initialFit.current = false; };
   }, []);

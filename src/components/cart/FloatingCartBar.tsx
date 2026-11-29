@@ -45,7 +45,7 @@ const FloatingCartBar = () => {
     pathname.startsWith("/grocery/") ||
     pathname.startsWith("/bazar/");
 
-  const shopName = items[0]?.restaurant || "";
+  const shopName = selectedItems[0]?.restaurant || items[0]?.restaurant || "";
 
   return (
     <div

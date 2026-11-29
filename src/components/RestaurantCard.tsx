@@ -12,6 +12,7 @@ import type { Restaurant } from "./RestaurantGrid";
 interface RestaurantCardProps {
   restaurant: Restaurant;
   index?: number;
+  restaurantOnly?: boolean;
 }
 
 const optimizeImageUrl = (url: string): string => {
@@ -29,7 +30,7 @@ const optimizeImageUrl = (url: string): string => {
   return url;
 };
 
-const RestaurantCard = ({ restaurant, index = 99 }: RestaurantCardProps) => {
+const RestaurantCard = ({ restaurant, index = 99, restaurantOnly = false }: RestaurantCardProps) => {
   const { id: restaurantId, name, image, rating, deliveryTime, cuisines, discount, menuItems, isActive, minPrice, paysDeliveryFee } = restaurant;
   const [fav, setFav] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
@@ -112,7 +113,7 @@ const RestaurantCard = ({ restaurant, index = 99 }: RestaurantCardProps) => {
               {L(`From Rs. ${minPrice}`, `Rs. ${minPrice} سے`)}
             </span>
           )}
-          {menuItems.length > 0 && isActive && (
+          {!restaurantOnly && menuItems.length > 0 && isActive && (
             <Button variant="ghost"
               type="button"
               onClick={(e) => { e.stopPropagation(); setShowMenu((v) => !v); }}

@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useCallback, useRef, useLay
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { rememberShopping, SHOPPING_LOGIN_EVENT } from "@/lib/shoppingAccess";
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
 import { tr } from "@/lib/i18n/tr";
 
 export interface CartItemOption {
@@ -49,7 +50,7 @@ export type AddItemInput = Omit<CartItem, "quantity" | "id" | "menu_item_id"> & 
 interface CartContextType {
   items: CartItem[];
   addItem: (item: AddItemInput) => boolean;
-  addItems: (items: AddItemInput[]) => void;
+  addItems: (items: AddItemInput[], onAdded?: () => void) => void;
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
   clearCart: () => void;
@@ -100,6 +101,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [items, setItems] = useState<CartItem[]>(() => readStoredCart(user?.id));
   const itemsRef = useRef<CartItem[]>(items);
   itemsRef.current = items;
+  const [pendingSwap, setPendingSwap] = useState<{ items: AddItemInput[]; accountId: string; from: string; onAdded?: () => void } | null>(null);
   const [voucher, setVoucher] = useState<CartVoucher | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [deselected, setDeselected] = useState<Set<string>>(() => restoredDeselection(itemsRef.current));
@@ -119,7 +121,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (account.current !== user?.id) {
       const restored = readStoredCart(user?.id);
       itemsRef.current = restored;
-      setItems(restored); setVoucher(null); setIsOpen(false); setDeselected(restoredDeselection(restored));
+      setPendingSwap(null); setItems(restored); setVoucher(null); setIsOpen(false); setDeselected(restoredDeselection(restored));
       account.current = user?.id;
     }
   }, [user?.id]);
@@ -160,57 +162,50 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return next;
   }, []);
 
-  const addItem = useCallback((raw: AddItemInput) => {
-    if (!user) {
-      rememberShopping([raw]);
-      window.dispatchEvent(new CustomEvent(SHOPPING_LOGIN_EVENT));
-      return false;
-    }
-    const menuItemId = raw.menu_item_id || raw.id || "";
-    const lineId = buildLineId({ ...raw, menu_item_id: menuItemId });
-    const qty = raw.quantity ?? 1;
-    const item: CartItem = {
-      ...raw,
-      menu_item_id: menuItemId,
-      id: lineId,
-      quantity: qty,
-      option_ids: raw.option_ids || [],
-      options: raw.options || [],
-    };
-    const first = itemsRef.current.find((v) => laneOf(v) === laneOf(item));
-    if (first) {
-      const sameSource = (first.source || "restaurant") === (item.source || "restaurant");
-      const sameShop = (first.sourceId || first.restaurant) === (item.sourceId || item.restaurant);
-      const bothBazar = Boolean(first.bazar) && Boolean(item.bazar) && sameSource;
-      if ((!sameSource || !sameShop) && !bothBazar) {
-        // Never silently wipe a cart: ask first (one shop = one rider trip = one bill).
-        toast.warning(tr(`Your cart contains items from ${first.restaurant}. One order can contain items from one shop only.`, `آپ کے کارٹ میں «${first.restaurant}» کی اشیاء ہیں۔ ایک آرڈر میں ایک ہی دکان کی چیزیں آ سکتی ہیں۔`), {
-          id: "cart-swap", duration: 8000,
-          action: { label: tr("Replace cart", "پرانا ہٹا کر شامل کریں"), onClick: () => { const other = itemsRef.current.filter((v) => laneOf(v) !== laneOf(item)); setItems([...other, item]); setDeselected(new Set(other.map((v) => v.id))); toast.success(tr(`${item.name} added to cart ✓`, `${item.name} کارٹ میں شامل ✓`), { id: "cart-add", duration: 1500 }); } },
-        });
-        return false;
-      }
-    }
-    setItems((prev) => mergeItems(prev, [item]));
-    selectLines([lineId]);
-    focusLane(laneOf(item));
-    toast.success(tr(`${item.name} added to cart ✓`, `${item.name} کارٹ میں شامل ✓`), { id: "cart-add", duration: 1500 });
-    return true;
-  }, [mergeItems, user?.id, selectLines, focusLane]);
+  const applyAddition = useCallback((rawItems: AddItemInput[], replace = false) => {
+    const first = rawItems[0];
+    if (!first) return;
+    const lane = laneOf(first);
+    const previous = replace ? itemsRef.current.filter(v => laneOf(v) !== lane) : itemsRef.current;
+    const next = mergeItems(previous, rawItems);
+    itemsRef.current = next;
+    setItems(next);
+    if (replace) setVoucher(null);
+    setDeselected(previous => {
+      const result = replace ? new Set<string>() : new Set(previous);
+      rawItems.forEach(item => result.delete(buildLineId(item)));
+      next.filter(item => laneOf(item) !== lane).forEach(item => result.add(item.id));
+      return result;
+    });
+    toast.success(tr("Added to cart", "کارٹ میں شامل ہو گیا"), { id: "cart-add", duration: 1500 });
+  }, [mergeItems]);
 
-  const addItems = useCallback((rawItems: AddItemInput[]) => {
+  const requestAddition = useCallback((rawItems: AddItemInput[], onAdded?: () => void): boolean => {
     if (!user) {
       rememberShopping(rawItems);
       window.dispatchEvent(new CustomEvent(SHOPPING_LOGIN_EVENT));
-      return;
+      return false;
     }
-    const validItems = rawItems.filter((item) => (item.quantity ?? 0) > 0);
-    if (validItems.length === 0) return;
-    setItems((prev) => mergeItems(prev, validItems));
-    selectLines(validItems.map(buildLineId));
-    focusLane(laneOf(validItems[0]));
-    toast.success(tr(`${validItems.length} selections added to cart ✓`, `${validItems.length} انتخاب کارٹ میں شامل ہو گئے ✓`), { id: "cart-add-batch", duration: 1600 });
-  }, [mergeItems, user?.id, selectLines, focusLane]);
+    const valid = rawItems.filter(item => (item.quantity ?? 1) > 0);
+    const first = valid[0];
+    if (!first) return false;
+    const compatible = (a: AddItemInput, b: AddItemInput) =>
+      laneOf(a) === laneOf(b) && ((a.sourceId || a.restaurant) === (b.sourceId || b.restaurant) || (!!a.bazar && !!b.bazar));
+    if (!valid.every(item => compatible(first, item))) {
+      toast.warning(tr("Choose items from one restaurant or shop", "ایک ریسٹورنٹ یا دکان کی اشیاء منتخب کریں"));
+      return false;
+    }
+    const existing = itemsRef.current.filter(item => laneOf(item) === laneOf(first));
+    if (existing.some(item => !compatible(first, item))) {
+      setPendingSwap({ items: valid, accountId: user.id, from: existing[0]?.restaurant || "", onAdded });
+      return false;
+    }
+    applyAddition(valid);
+    onAdded?.();
+    return true;
+  }, [user?.id, applyAddition]);
+  const addItem = useCallback((item: AddItemInput) => requestAddition([item]), [requestAddition]);
+  const addItems = useCallback((items: AddItemInput[], onAdded?: () => void) => { requestAddition(items, onAdded); }, [requestAddition]);
 
   const removeItem = useCallback((id: string) => {
     setItems((prev) => prev.filter((i) => i.id !== id));
@@ -227,6 +222,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [selectLines]);
 
   const clearCart = useCallback(() => {
+    setPendingSwap(null);
     setItems([]);
     setDeselected(new Set());
     setVoucher(null);
@@ -249,6 +245,18 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   return (
     <CartContext.Provider value={{ items, addItem, addItems, removeItem, updateQuantity, clearCart, selectedItems, selectedTotal, isSelected, setSelected, clearSelected, totalItems, totalPrice, voucher, setVoucher, isOpen, setIsOpen }}>
       {children}
+      <AlertDialog open={!!pendingSwap} onOpenChange={open => { if (!open) setPendingSwap(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader><AlertDialogTitle>{tr("Start a new order?", "نیا آرڈر شروع کریں؟")}</AlertDialogTitle>
+          <AlertDialogDescription>{tr(`Your cart has items from ${pendingSwap?.from}. Replace them with items from ${pendingSwap?.items[0]?.restaurant}?`, `آپ کے کارٹ میں «${pendingSwap?.from}» کی اشیاء ہیں۔ انہیں ہٹا کر «${pendingSwap?.items[0]?.restaurant}» کی اشیاء شامل کریں؟`)}</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter><AlertDialogCancel>{tr("Keep current order", "موجودہ آرڈر برقرار رکھیں")}</AlertDialogCancel><AlertDialogAction onClick={() => {
+            if (!pendingSwap || pendingSwap.accountId !== user?.id) return;
+            applyAddition(pendingSwap.items, true);
+            pendingSwap.onAdded?.();
+            setPendingSwap(null);
+          }}>{tr("Start new order", "نیا آرڈر شروع کریں")}</AlertDialogAction></AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </CartContext.Provider>
   );
 };

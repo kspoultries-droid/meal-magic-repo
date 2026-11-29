@@ -2,6 +2,8 @@ import { img } from "@/lib/imageUrl";
 import { useEffect, useMemo, useState } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Minus, Plus } from "lucide-react";
 import { useCart, type AddItemInput, type CartItemOption } from "@/contexts/CartContext";
 import { toast } from "sonner";
@@ -41,6 +43,7 @@ interface Props {
   item: MenuItemLike | null;
   restaurant: { id: string; name: string; image_url?: string | null } | null;
   onClose: () => void;
+  companions?: MenuItemLike[];
 }
 
 // Always show the item's own (base) price as the first choice, so the main
@@ -55,13 +58,14 @@ export const withBaseVariant = (item: MenuItemLike | null): MenuVariant[] => {
   return [{ id: "__base", label: "بنیادی", price: Number(item.price) }, ...raw];
 };
 
-const MenuItemSheet = ({ item, restaurant, onClose }: Props) => {
+const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) => {
   const { addItems } = useCart();
   const variants = withBaseVariant(item);
   const groups = (item?.option_groups || []) as MenuOptionGroup[];
 
   const [variantQty, setVariantQty] = useState<Record<string, number>>({});
   const [choiceQty, setChoiceQty] = useState<Record<string, number>>({});
+  const [companionIds, setCompanionIds] = useState<string[]>([]);
   const [baseQty, setBaseQty] = useState(1);
 
   // Reset when item changes
@@ -70,6 +74,7 @@ const MenuItemSheet = ({ item, restaurant, onClose }: Props) => {
       const availableVariants = withBaseVariant(item);
       setVariantQty(availableVariants.length > 0 && availableVariants[0] ? { [availableVariants[0].id]: 1 } : {});
       setChoiceQty({});
+      setCompanionIds([]);
       setBaseQty(1);
     }
   }, [item?.id]);
@@ -80,14 +85,10 @@ const MenuItemSheet = ({ item, restaurant, onClose }: Props) => {
       ? variants.reduce((sum, variant) => sum + Number(variant.price) * (variantQty[variant.id] || 0), 0)
       : Number(item.price) * baseQty;
     const extras = groups.reduce((sum, group) => sum + group.choices.reduce((groupSum, choice) => groupSum + Number(choice.price_delta || 0) * (choiceQty[choice.id] || 0), 0), 0);
-    return mains + extras;
-  }, [baseQty, choiceQty, groups, item?.price, variantQty, variants]);
+    return mains + extras + companions.filter(entry => companionIds.includes(entry.id)).reduce((sum, entry) => sum + entry.price, 0);
+  }, [baseQty, choiceQty, groups, item?.price, variantQty, variants, companions, companionIds]);
 
   if (!item || !restaurant) return null;
-
-  const changeQty = (setter: React.Dispatch<React.SetStateAction<Record<string, number>>>, id: string, delta: number) => {
-    setter((previous) => ({ ...previous, [id]: Math.max(0, (previous[id] || 0) + delta) }));
-  };
 
   const handleAdd = () => {
     const selectedMainQty = variants.length > 0
@@ -119,16 +120,16 @@ const MenuItemSheet = ({ item, restaurant, onClose }: Props) => {
       const option: CartItemOption = { group_id: group.id, group: group.name, choice_id: choice.id, choice: choice.label, price_delta: Number(choice.price_delta || 0) };
       lines.push({ ...common, name: choice.label, price: Number(choice.price_delta || 0), line_type: "addon", choice_id: choice.id, options: [option], quantity });
     }));
-    addItems(lines);
-    onClose();
+    companions.filter(entry => companionIds.includes(entry.id)).forEach(entry => lines.push({ ...common, menu_item_id: entry.id, name: entry.name, price: entry.price, image: entry.image_url || "", line_type: "main", quantity: 1 }));
+    addItems(lines, onClose);
   };
 
   return (
     <Sheet open={!!item} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="bottom" className="h-[85vh] p-0 rounded-t-3xl flex flex-col">
+      <SheetContent side="bottom" className="h-[85dvh] sm:inset-x-auto sm:left-1/2 sm:w-full sm:max-w-xl sm:-translate-x-1/2 p-0 rounded-t-lg flex flex-col">
         <SheetHeader className="p-0">
           {item.image_url && (
-            <img src={img(item.image_url, 640)} alt={item.name} className="w-full h-40 object-cover rounded-t-3xl" />
+            <img src={img(item.image_url, 640)} alt={item.name} className="w-full h-40 object-cover rounded-t-lg" />
           )}
           <div className="px-5 pt-3">
             <SheetTitle dir="auto" className="text-start text-lg font-extrabold">{item.name}</SheetTitle>
@@ -143,19 +144,11 @@ const MenuItemSheet = ({ item, restaurant, onClose }: Props) => {
                 <h3 className="text-sm font-bold">{tr("Size / portion", "سائز / وزن")}</h3>
                 <span className="text-[10px] font-bold text-primary">{tr("Required", "لازمی")}</span>
               </div>
-              <div className="space-y-2">
-                {variants.map((v) => {
-                  const quantity = variantQty[v.id] || 0;
-                  return <div key={v.id} className={`flex items-center justify-between gap-3 p-3 border-2 rounded-xl transition-all ${quantity > 0 ? "border-primary bg-primary/5" : "border-border"}`}>
-                    <div className="min-w-0 break-words"><span className="text-sm font-semibold">{v.id === "__base" ? tr("Regular", "بنیادی") : v.label}</span><p className="text-xs font-extrabold text-primary">Rs {v.price}</p></div>
-                    <div className="flex items-center gap-1 rounded-full border bg-background p-1">
-                      <Button variant="ghost" size="icon" aria-label={tr(`Decrease ${v.label}`, `${v.label} کم کریں`)} disabled={quantity === 0} className="h-9 w-9 rounded-full" onClick={() => changeQty(setVariantQty, v.id, -1)}><Minus className="h-3.5 w-3.5" /></Button>
-                      <span className="w-5 text-center text-sm font-extrabold">{quantity}</span>
-                      <Button size="icon" aria-label={tr(`Increase ${v.label}`, `${v.label} بڑھائیں`)} className="h-9 w-9 rounded-full" onClick={() => changeQty(setVariantQty, v.id, 1)}><Plus className="h-3.5 w-3.5" /></Button>
-                    </div>
-                  </div>;
-                })}
-              </div>
+              <RadioGroup value={Object.keys(variantQty).find(id => variantQty[id] > 0) || ""} onValueChange={id => setVariantQty({ [id]: baseQty })}>
+                {variants.map(v => <label htmlFor={`portion-${v.id}`} key={v.id} className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
+                  <span className="flex items-center gap-3"><RadioGroupItem id={`portion-${v.id}`} aria-label={v.id === "__base" ? tr("Regular", "بنیادی") : v.label} value={v.id} /><span className="text-sm font-semibold">{v.id === "__base" ? tr("Regular", "بنیادی") : v.label}</span></span><span className="text-sm font-bold text-primary">Rs {v.price}</span>
+                </label>)}
+              </RadioGroup>
             </section>
           )}
 
@@ -171,25 +164,33 @@ const MenuItemSheet = ({ item, restaurant, onClose }: Props) => {
                 {g.choices.map((c) => {
                   const quantity = choiceQty[c.id] || 0;
                   return (
-                    <div key={c.id} className={`flex items-center justify-between gap-3 p-3 border-2 rounded-xl transition-all ${quantity > 0 ? "border-primary bg-primary/5" : "border-border"}`}>
+                    <div key={c.id} className={`flex items-center justify-between gap-3 p-3 border-2 rounded-lg transition-all ${quantity > 0 ? "border-primary bg-primary/5" : "border-border"}`}>
                       <div className="min-w-0 break-words">
                         <span className="text-sm font-semibold">{c.label}</span>
                         <p className="text-xs font-bold text-primary">Rs {c.price_delta}</p>
                       </div>
-                      <div className="flex items-center gap-1 rounded-full border bg-background p-1">
-                        <Button variant="ghost" size="icon" aria-label={tr(`Decrease ${c.label}`, `${c.label} کم کریں`)} disabled={quantity === 0} className="h-9 w-9 rounded-full" onClick={() => changeQty(setChoiceQty, c.id, -1)}><Minus className="h-3.5 w-3.5" /></Button>
-                        <span className="w-5 text-center text-sm font-extrabold">{quantity}</span>
-                        <Button size="icon" aria-label={tr(`Increase ${c.label}`, `${c.label} بڑھائیں`)} className="h-9 w-9 rounded-full" disabled={g.max > 0 && g.choices.reduce((sum, choice) => sum + (choiceQty[choice.id] || 0), 0) >= g.max} onClick={() => changeQty(setChoiceQty, c.id, 1)}><Plus className="h-3.5 w-3.5" /></Button>
-                      </div>
+                      <Checkbox aria-label={c.label} checked={quantity > 0} disabled={quantity === 0 && g.choices.reduce((sum, choice) => sum + (choiceQty[choice.id] || 0), 0) >= g.max} onCheckedChange={checked => setChoiceQty(previous => ({ ...previous, [c.id]: checked === true ? 1 : 0 }))} />
                     </div>
                   );
                 })}
               </div>
             </section>
           ))}
+          {companions.length > 0 && <section className="space-y-2">
+            <h3 className="text-sm font-bold">{tr("Add from this restaurant", "اسی ریسٹورنٹ سے مزید شامل کریں")}</h3>
+            {companions.map(entry => <label key={entry.id} className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
+              <span className="min-w-0 break-words text-sm">{entry.name}<span className="block font-bold text-primary">Rs {entry.price}</span></span>
+              <Checkbox aria-label={entry.name} checked={companionIds.includes(entry.id)} onCheckedChange={checked => setCompanionIds(previous => checked === true ? [...previous, entry.id] : previous.filter(id => id !== entry.id))} />
+            </label>)}
+          </section>}
         </div>
 
         <div className="border-t bg-background px-5 py-3 pb-[calc(env(safe-area-inset-bottom)+12px)] flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-1">
+            <Button variant="outline" size="icon" aria-label={tr("Decrease quantity", "تعداد کم کریں")} disabled={baseQty <= 1} onClick={() => { setBaseQty(baseQty - 1); setVariantQty(previous => Object.fromEntries(Object.entries(previous).map(([id, quantity]) => [id, quantity > 0 ? baseQty - 1 : 0]))); }}><Minus className="size-4" /></Button>
+            <span className="w-6 text-center font-bold">{baseQty}</span>
+            <Button variant="outline" size="icon" aria-label={tr("Increase quantity", "تعداد بڑھائیں")} onClick={() => { setBaseQty(baseQty + 1); setVariantQty(previous => Object.fromEntries(Object.entries(previous).map(([id, quantity]) => [id, quantity > 0 ? baseQty + 1 : 0]))); }}><Plus className="size-4" /></Button>
+          </div>
           <Button className="flex-1 min-w-0 h-auto min-h-12 whitespace-normal py-3 font-extrabold" onClick={handleAdd}>
             {tr("Add selected items", "منتخب اشیاء شامل کریں")} — Rs {total}
           </Button>

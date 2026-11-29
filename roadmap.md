@@ -203,3 +203,12 @@
 
 ## Bazar card copy (Nov 22)
 - [x] "1 عدد بھی دستیاب" → "1 piece available" in both Urdu and English modes
+
+## Current request — Restaurant discovery and daily controls
+- [x] Category results open matching restaurants and their complete menus.
+- [x] Protect single and batch cart additions with explicit cancel/replace; retain independent shop cart.
+- [x] Improve restaurant search, sticky categories, responsive food cards and customization controls using persisted prices only.
+- [x] Restore owner hours with admin control; add GPS/photo evidence and admin request-pin review using existing location actions.
+- [x] Verify authenticated browser flows and automated regressions; report backend verification separately in docs/restaurant-discovery-verification-2026-11-29.md.
+- [ ] Activate/verify non-admin owner setting writes — blocked by broken migration history and live guard_business_identity; no alternative database repair permitted.
+- [ ] Physical phone GPS capture — requires real phone/location sensor; automated request used explicit GPS sensor emulation.

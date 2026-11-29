@@ -52,3 +52,7 @@
 - Restaurant menu workspaces share one manager: explicit authorized admin restaurant context exposes onboarding; owner context exposes price-only patches and availability, preserving serving/option identities. This avoids duplicate tools without treating UI visibility as backend authorization.
 - Restaurant catalog names and file/scan drafts use conservative name+serving conflicts and returned-row saves, never copied vendor prices/photos or impersonation.
 - Scan one clear page per call under the existing quota, display expected/found counts and require review; master/file entry complements scans without promising complete extraction.
+
+- Food category discovery opens matching restaurants; the complete menu uses shared item customization and persisted prices, never invented promotions or checkout quotes.
+- Single and batch cart additions share explicit lane-scoped replacement confirmation; mixed-restaurant batches are rejected atomically and account changes invalidate pending confirmations.
+- Restaurant operating hours use shared overnight-aware validation in owner/admin workspaces; relocation evidence reuses the existing support ticket queue and never updates business pins automatically.

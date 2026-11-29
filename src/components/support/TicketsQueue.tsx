@@ -1,3 +1,5 @@
+import BusinessLocationDialog from "@/components/admin/BusinessLocationDialog";
+import { parseBusinessRelocation } from "@/lib/businessRelocation";
 import { tr } from "@/lib/i18n/tr";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,7 +15,8 @@ const SLA_MIN = SUPPORT_SLA_MINUTES;
 const CATEGORY_LABELS: Record<string, string> = { missing: tr("Missing item", "چیز کم آئی"), wrong: tr("Wrong item", "غلط چیز"), not_as_described: tr("Not as pictured", "تصویر جیسی نہیں"), late: tr("Delayed", "دیر"), quality: tr("Quality", "معیار"), rider: tr("Rider", "رائیڈر"), payment: tr("Payment", "ادائیگی"), other: tr("Other", "دیگر") };
 
 export default function TicketsQueue({ serviceOnly = false }: { serviceOnly?: boolean }) {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
+  const [relocationRecords, setRelocationRecords] = useState<Record<string, unknown>>({});
   const [tickets, setTickets] = useState<any[]>([]);
   const [filter, setFilter] = useState<"open" | "resolved">("open");
   const [replies, setReplies] = useState<Record<string, string>>({});
@@ -53,6 +56,7 @@ export default function TicketsQueue({ serviceOnly = false }: { serviceOnly?: bo
       </div>
       {tickets.length === 0 && <p className="text-center text-sm text-muted-foreground py-6">{tr("No complaints", "کوئی شکایت نہیں")}</p>}
       {tickets.map((t) => {
+        const relocation = parseBusinessRelocation(t.description || "");
         const age = elapsedMinutes(t.created_at, clock);
         const late = filter === "open" && age > SLA_MIN;
         return (
@@ -64,6 +68,14 @@ export default function TicketsQueue({ serviceOnly = false }: { serviceOnly?: bo
             {t.order_id && <p>{tr("Order #", "آرڈر #")}{String(t.order_id).slice(0, 6).toUpperCase()} ({t.order_kind})</p>}
             {t.description && <p>{t.description}</p>}
             {t.photo_url && <a href={t.photo_url} target="_blank" rel="noreferrer"><img src={t.photo_url} alt="" className="h-24 rounded object-cover" /></a>}
+            {isAdmin && relocation && <div className="flex flex-wrap items-center gap-2">
+              <a className="text-primary underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${relocation.lat},${relocation.lng}`}>{tr("Requested pin", "درخواست والا مقام")} · {relocation.accuracy}m</a>
+              {relocationRecords[t.id] ? <BusinessLocationDialog business={relocationRecords[t.id]} kind={relocation.kind} proposedPin={relocation} onChanged={() => { toast.success(tr("Location updated; reply to close the request", "مقام تبدیل ہو گیا؛ جواب دے کر درخواست بند کریں")); }} /> : <Button size="sm" variant="outline" onClick={async () => {
+                const { data, error } = await supabase.from(relocation.kind === "restaurant" ? "restaurants" : "grocery_stores").select("*").eq("id", relocation.id).single();
+                if (error || !data) { toast.error(error?.message || tr("Business not found", "کاروبار نہیں ملا")); return; }
+                setRelocationRecords(previous => ({ ...previous, [t.id]: data }));
+              }}>{tr("Review location request", "مقام کی درخواست جانچیں")}</Button>}
+            </div>}
             {filter === "open" ? (
               <div className="flex gap-2">
                 <Input className="h-8 text-xs" placeholder={tr("Reply to customer", "گاہک کو جواب")} value={replies[t.id] || ""} onChange={(e) => setReplies({ ...replies, [t.id]: e.target.value })} />

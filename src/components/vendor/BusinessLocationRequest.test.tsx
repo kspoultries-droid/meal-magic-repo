@@ -1,0 +1,30 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import BusinessLocationRequest from "./BusinessLocationRequest";
+const api=vi.hoisted(()=>({insert:vi.fn(),select:vi.fn(),single:vi.fn(),upload:vi.fn(),success:vi.fn(),error:vi.fn()}));
+vi.mock("@/hooks/useAuth",()=>({useAuth:()=>({user:{id:"owner"}})}));
+vi.mock("@/integrations/supabase/client",()=>({supabase:{from:()=>api,storage:{from:()=>({upload:api.upload,getPublicUrl:()=>({data:{publicUrl:"https://example.invalid/qa.webp"}})})}}}));
+vi.mock("@/lib/imageEnhance",()=>({prepareOriginalPhoto:async(file:File)=>file}));
+vi.mock("@/lib/i18n/tr",()=>({tr:(en:string)=>en}));
+vi.mock("sonner",()=>({toast:{success:api.success,error:api.error}}));
+afterEach(()=>{cleanup();vi.clearAllMocks();});
+it("retains successful image upload after record failure and retries without duplicate uploads",async()=>{
+ api.insert.mockReturnValue(api);api.select.mockReturnValue(api);api.upload.mockResolvedValue({error:null});
+ api.single.mockResolvedValueOnce({data:null,error:{message:"Save blocked"}}).mockResolvedValueOnce({data:{id:"ticket"},error:null});
+ Object.defineProperty(URL,"createObjectURL",{configurable:true,value:()=>"blob:qa"});Object.defineProperty(URL,"revokeObjectURL",{configurable:true,value:vi.fn()});
+ render(<BusinessLocationRequest id="restaurant" name="Test" kind="restaurant"/>);
+ fireEvent.click(screen.getByRole("button",{name:"Request location change"}));
+ fireEvent.change(screen.getByRole("textbox",{name:"New address and reason"}),{target:{value:"New shop address for review"}});
+ const file=document.querySelector('input[type=file]');if(!file)throw Error("File input missing");
+ fireEvent.change(file,{target:{files:[new File(["photo"],"shop.webp",{type:"image/webp"})]}});
+ fireEvent.click(screen.getByRole("button",{name:"Send request"}));
+ await waitFor(()=>expect(api.error).toHaveBeenCalledWith("Save blocked"));expect(api.success).not.toHaveBeenCalled();expect(screen.getByRole("textbox")).toHaveValue("New shop address for review");
+ fireEvent.click(screen.getByRole("button",{name:"Send request"}));await waitFor(()=>expect(api.success).toHaveBeenCalled());expect(api.upload).toHaveBeenCalledTimes(1);expect(api.insert.mock.calls[1][0].photo_url).toBe("https://example.invalid/qa.webp");
+});
+it("image upload failure cannot submit an imageless request",async()=>{
+ api.insert.mockReturnValue(api);api.upload.mockResolvedValue({error:{message:"Upload blocked"}});
+ render(<BusinessLocationRequest id="restaurant" name="Test" kind="restaurant"/>);fireEvent.click(screen.getByRole("button",{name:"Request location change"}));
+ fireEvent.change(screen.getByRole("textbox"),{target:{value:"New address to review"}});
+ const file=document.querySelector('input[type=file]');if(!file)throw Error("File input missing");fireEvent.change(file,{target:{files:[new File(["photo"],"shop.webp",{type:"image/webp"})]}});
+ fireEvent.click(screen.getByRole("button",{name:"Send request"}));await waitFor(()=>expect(api.error).toHaveBeenCalledWith("Upload blocked"));expect(api.insert).not.toHaveBeenCalled();
+});

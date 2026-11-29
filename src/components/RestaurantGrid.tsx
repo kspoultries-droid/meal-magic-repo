@@ -50,9 +50,10 @@ interface RestaurantGridProps {
   quickFilter?: QuickFilter;
   onClearQuickFilter?: () => void;
   dishesOnly?: boolean;
+  restaurantOnly?: boolean;
 }
 
-const RestaurantGrid = ({ searchQuery, activeCategory, quickFilter = null, onClearQuickFilter, dishesOnly = false }: RestaurantGridProps) => {
+const RestaurantGrid = ({ searchQuery, activeCategory, quickFilter = null, onClearQuickFilter, dishesOnly = false, restaurantOnly = false }: RestaurantGridProps) => {
   const navigate = useNavigate();
   const { lang } = useLanguage();
   const L = (en: string, ur: string) => (lang === "ur" ? ur : en);
@@ -176,7 +177,7 @@ const RestaurantGrid = ({ searchQuery, activeCategory, quickFilter = null, onCle
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
           {filtered.map((r, i) => (
             <div key={r.id} className="min-w-0">
-               <RestaurantCard restaurant={{ ...r, menuItems: r.menuItems.filter(item => matchesFoodCategory(activeCategory, [item.name, item.category]) && matchesSearch(searchQuery, item.name, item.description, item.category)).slice(0, 3) }} index={i} />
+               <RestaurantCard restaurant={{ ...r, menuItems: r.menuItems.filter(item => matchesFoodCategory(activeCategory, [item.name, item.category]) && matchesSearch(searchQuery, item.name, item.description, item.category)).slice(0, 3) }} index={i} restaurantOnly={restaurantOnly} />
             </div>
           ))}
         </div>
