@@ -1,6 +1,7 @@
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3";
+import { normalizePhone, smsPayload } from "./smsPayload.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const PEPPER = Deno.env.get("PHONE_OTP_PEPPER") ?? "";
@@ -10,14 +11,6 @@ const smsReady = () => Boolean(SMS_KEY && SMS_DEVICE && PEPPER);
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-
-// 03001234567 / 3001234567 / 923001234567 / +923001234567 -> 03001234567
-function normalize(raw: string): string | null {
-  let d = raw.replace(/\D/g, "");
-  if (/^923\d{9}$/.test(d)) d = "0" + d.slice(2);
-  else if (/^3\d{9}$/.test(d)) d = "0" + d;
-  return /^03\d{9}$/.test(d) ? d : null;
-}
 
 async function hmac(text: string) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(PEPPER), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -91,7 +84,7 @@ Deno.serve(async (req) => {
       return json({ sms_ready: smsReady(), verified_phone });
     }
 
-    const phone = normalize(body.phone);
+    const phone = normalizePhone(body.phone);
     if (!phone) return json({ error: "invalid_phone" }, 400);
 
     if (body.action === "send") {
@@ -105,14 +98,10 @@ Deno.serve(async (req) => {
       await admin.from("webauthn_challenges").insert({ challenge: `otp:${phone}:${digest}`, kind: "phone_otp", expires_at: inMinutes(5) });
       await admin.from("webauthn_challenges").insert({ challenge: `send:${phone}:${crypto.randomUUID()}`, kind: "phone_otp_send", expires_at: inMinutes(60) });
 
-      let host = "easylife.apnahub.online";
-      try { host = new URL(req.headers.get("origin") ?? "").hostname || host; } catch { /* default */ }
-      // Last line follows the WebOTP format so Chrome on Android can offer one-tap fill.
-      const message = `EasyLife code: ${code}\nDo not share this code.\n\n@${host} #${code}`;
       const res = await fetch(`https://api.textbee.dev/api/v1/gateway/devices/${SMS_DEVICE}/send-sms`, {
         method: "POST",
         headers: { "x-api-key": SMS_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({ recipients: ["+92" + phone.slice(1)], message }),
+        body: JSON.stringify(smsPayload(phone, code)),
       });
       if (!res.ok) {
         console.error("sms gateway", res.status, (await res.text()).slice(0, 300));

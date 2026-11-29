@@ -219,4 +219,10 @@
 
 ## Phone OTP (2026-11-29)
 - [x] Phone sign-in/sign-up by SMS code, verified checkout phone
-- [ ] Connect spare Android phone (TextBee API key + device ID) — waits on user; then live end-to-end SMS test
+- [x] TextBee credentials connected; gateway acceptance is not carrier delivery.
+- [ ] Confirm real SMS reception and OTP sign-in — requires receiving device; prior messages failed in carrier history.
+
+## Current request — Narrow SMS transport experiment
+- [x] User explicitly approved only phone-otp transport changes: local 03 recipient and plain SMS without domain/hash footer; no database/schema/permission changes.
+- [x] 15 automated tests passed; real mobile browser send returned HTTP 200/accepted, OTP entry and resend countdown visible, no overflow/runtime errors; worker booted without module import errors. Build OK. See docs/phone-otp-local-transport-verification-2026-11-29.md.
+- [ ] Receiver delivery and successful OTP sign-in await the receiving device; carrier/filter cause remains unproven. Removing the footer disables domain-bound WebOTP autofill.
