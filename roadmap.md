@@ -216,3 +216,7 @@
 ## Current request — Delivery route monitoring finding
 - [x] Confirm current route request and test suggested POST endpoint: both reach deprecated provider host and return 410.
 - [ ] Restore supported routing connection and verify authorized rider/customer maps — blocked by connector base URL migration and standing server-change freeze while migration history remains broken; approval plan prepared.
+
+## Phone OTP (2026-11-29)
+- [x] Phone sign-in/sign-up by SMS code, verified checkout phone
+- [ ] Connect spare Android phone (TextBee API key + device ID) — waits on user; then live end-to-end SMS test
