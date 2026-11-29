@@ -3,6 +3,7 @@ import { applyOperationFilters, operationDates, operationRange, safeOperationSea
 import { tr } from "@/lib/i18n/tr";
 import { foodCancellationAvailable } from "@/lib/foodOperations";
 import TicketsQueue from "@/components/support/TicketsQueue";
+import RestaurantManageDialog from "@/components/admin/RestaurantManageDialog";
 import BusinessLocationDialog from "@/components/admin/BusinessLocationDialog";
 import { staffWorkspace, staffLanding } from "@/lib/staffAccess";
 import CompanySettingsTab from "@/components/admin/CompanySettingsTab";
@@ -811,18 +812,21 @@ const RestaurantsTab = ({ initialQuery = "" }: { initialQuery?: string }) => {
   const [editingOwner, setEditingOwner] = useState<string | null>(null);
   const [ownerInput, setOwnerInput] = useState("");
 
-  const fetchRests = async () => {
-    setLoading(true);
-    const [{ data: rests }, { data: profs }] = await Promise.all([
+  const restRequest = useRef(0);
+  const fetchRests = async (showLoading = false) => {
+    const seq = ++restRequest.current;
+    if (showLoading) setLoading(true);
+    const [rests, profs] = await Promise.all([
       supabase.from("restaurants").select("*").order("created_at", { ascending: false }),
       supabase.from("profiles").select("id, full_name"),
     ]);
-    setRestaurants(rests || []);
-    setAllProfiles(profs || []);
+    if (seq !== restRequest.current) return;
+    if (rests.error || profs.error) toast.error(tr("Could not refresh; existing records retained", "تازہ معلومات نہیں آئیں؛ موجودہ ریکارڈ محفوظ ہیں"));
+    else { setRestaurants(rests.data || []); setAllProfiles(profs.data || []); }
     setLoading(false);
   };
 
-  useEffect(() => { fetchRests(); }, []);
+  useEffect(() => { void fetchRests(true); return () => { restRequest.current++; }; }, []);
 
   const getOwnerName = (ownerId: string) => allProfiles.find((p) => p.id === ownerId)?.full_name || ownerId.slice(0, 8);
 
@@ -891,7 +895,7 @@ const RestaurantsTab = ({ initialQuery = "" }: { initialQuery?: string }) => {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle>{tr("Restaurants", "ریسٹورنٹس")}</CardTitle>
-        <Button variant="outline" size="sm" onClick={fetchRests}><RefreshCw className="h-4 w-4" /></Button>
+        <Button variant="outline" size="sm" onClick={() => void fetchRests()}><RefreshCw className="h-4 w-4" /></Button>
       </CardHeader>
       <CardContent>
         <AdminListTools query={query} onQuery={v => { setQuery(v); setPage(1); }} count={filteredRestaurants.length} />
@@ -933,6 +937,7 @@ const RestaurantsTab = ({ initialQuery = "" }: { initialQuery?: string }) => {
                     </Badge>
                   </TableCell>
                   <TableCell data-label={tr("Actions", "ایکشنز")} className="flex flex-wrap items-center gap-1.5">
+                    <RestaurantManageDialog restaurantId={r.id} name={r.name} onChanged={fetchRests} />
                     <BusinessLocationDialog business={r} kind="restaurant" onChanged={fetchRests} />
                     <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => toggleActive(r.id, r.is_active)}>
                       {r.is_active ? <><Ban className="me-1 h-3 w-3" />{tr("Inactive", "غیر فعال")}</> : <><RotateCcw className="me-1 h-3 w-3" />{tr("Active", "فعال")}</>}

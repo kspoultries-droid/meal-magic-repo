@@ -1,3 +1,3 @@
 # Menu scanning
-- Combine at most 5 validated pages locally into one readable image while the server contract is frozen; never bypass the server quota or silently discard pages/items.
+- Scan one validated readable page per request while the server contract is frozen; reject extra pages explicitly, retain drafts and never bypass the quota or silently discard items.
 - Retain image and item drafts on failures and lock preparation, scan and save against duplicate submissions.

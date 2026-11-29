@@ -1,3 +1,9 @@
+# Current request — Unified restaurant onboarding and management
+- [x] Shared owner/admin menu tools: 100 name suggestions (no invented prices/photos), CSV/XLSX preview, single-page scanner, duplicate/serving checks and recoverable saves.
+- [x] Admin restaurant settings: timings, read-only owner contact (no restaurant phone column exists), banner, delivery/printing and existing location tool; no impersonation or permission bypass.
+- [x] 409 tests/86 suites passed; live admin hours/banner/quick-add/CSV/edit/star save/readbacks, photo extraction and quota retention verified. EN/UR mobile/desktop admin, XLSX preview and owner menu passed. See docs/unified-restaurant-verification-2026-11-29.md.
+- [ ] Hosted restaurant identity trigger repair blocked: migration-history inspection still refuses ambiguous 0113/0114 history; no alternative SQL route.
+
 # Roadmap — English Mode (Phase-wise Translation)
 
 ## Current request — Sequential delivery and load verification

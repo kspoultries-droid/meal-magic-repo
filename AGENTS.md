@@ -48,3 +48,6 @@
 
 - UI text: tr(en,ur); lang switch reloads page.
 - Checkout race probes require reviewed remaining slots and fail on excess successes, missing IDs or unrelated errors; response counts alone never establish persisted integrity or permit load escalation.
+
+- Restaurant onboarding shares one restaurant-scoped menu manager for owners/admins; catalog names and file/scan drafts use conservative name+serving conflicts and returned-row saves, never copied vendor prices/photos or impersonation.
+- Scan one clear page per call under the existing quota, display expected/found counts and require review; master/file entry complements scans without promising complete extraction.

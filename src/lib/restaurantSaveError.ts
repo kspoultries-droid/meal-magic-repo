@@ -5,8 +5,8 @@ export function restaurantSaveErrorMessage(raw: string | null | undefined): stri
   const msg = String(raw || "");
   if (/has no field "category"/i.test(msg) || /guard_business_identity/i.test(msg)) {
     return tr(
-      "Saving is blocked by a server rule being repaired. Your change was not saved; admin can change it meanwhile.",
-      "سرور کا ایک اصول ٹھیک ہو رہا ہے، اس لیے تبدیلی محفوظ نہیں ہوئی۔ تب تک ایڈمن یہ تبدیلی کر سکتا ہے۔",
+      "A server rule blocked this change. It was not saved; an authorized admin may retry from restaurant management.",
+      "سرور کے ایک اصول نے تبدیلی روکی؛ یہ محفوظ نہیں ہوئی۔ مجاز ایڈمن ریسٹورنٹ کی ترتیب سے دوبارہ کوشش کر سکتا ہے۔",
     );
   }
   if (/only admin can change the business name/i.test(msg)) {
