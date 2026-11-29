@@ -25,6 +25,7 @@ const Auth = () => {
   const [referralCode, setReferralCode] = useState(() => { captureRefFromUrl(); return getStoredRef(); });
   const [loading, setLoading] = useState(false);
   const [signupNotice, setSignupNotice] = useState("");
+  const [existingNotice, setExistingNotice] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
   const [forgotNotice, setForgotNotice] = useState("");
   const navigate = useNavigate();
@@ -33,6 +34,7 @@ const Auth = () => {
     e.preventDefault();
     setLoading(true);
     setSignupNotice("");
+    setExistingNotice(false);
     try {
       if (isLogin) {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -62,6 +64,11 @@ const Auth = () => {
           },
         });
         if (error) throw error;
+        // Existing accounts come back without identities (enumeration protection).
+        if (data.user && !data.session && (data.user.identities?.length ?? 0) === 0) {
+          setExistingNotice(true);
+          return;
+        }
         if (data.session) {
           toast.success(t("auth.accountCreated"));
           navigate(pendingShopping()?.path || "/");
@@ -173,6 +180,16 @@ const Auth = () => {
                   if (error) toast.error(error.message); else toast.success(t("auth.resendSuccess"));
                 }}>{t("auth.resend")}</Button>
                 <Button type="button" size="sm" variant="ghost" onClick={() => setSignupNotice("")}>{t("auth.changeEmail")}</Button>
+              </div>
+            </div>
+          )}
+          {existingNotice && (
+            <div role="alert" className="mb-4 space-y-2 rounded-md border border-primary/40 bg-muted p-3 text-center text-sm text-foreground">
+              <p className="font-semibold">{t("auth.accountExists")}</p>
+              <p className="font-semibold break-all" dir="ltr">{email}</p>
+              <div className="flex justify-center gap-2">
+                <Button type="button" size="sm" onClick={() => { setExistingNotice(false); setIsLogin(true); setForgotMode(false); setPassword(""); setConfirmPassword(""); }}>{t("auth.login")}</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => { setExistingNotice(false); setIsLogin(true); setForgotMode(true); setForgotNotice(""); }}>{t("auth.forgotPassword")}</Button>
               </div>
             </div>
           )}
