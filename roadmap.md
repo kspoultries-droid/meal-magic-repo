@@ -1,3 +1,8 @@
+# Current request — Simplified restaurant operations
+- [x] Keep restaurant banner, featured selection, onboarding/catalog/file/scan and scheduled settings in the admin workspace.
+- [x] Owner menu retains only existing-price editing and availability; preserve variants/options and daily orders, print, pauses and reports.
+- [x] 415 automated tests / 87 suites, 11 authenticated UI checks and 4 stable bilingual responsive readbacks passed. QA dish created, prices/availability persisted and deleted through admin UI; server authorization unchanged. See docs/restaurant-operations-simplification-2026-11-29.md.
+
 # Current request — Unified restaurant onboarding and management
 - [x] Shared owner/admin menu tools: 100 name suggestions (no invented prices/photos), CSV/XLSX preview, single-page scanner, duplicate/serving checks and recoverable saves.
 - [x] Admin restaurant settings: timings, read-only owner contact (no restaurant phone column exists), banner, delivery/printing and existing location tool; no impersonation or permission bypass.

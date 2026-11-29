@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import MenuPriceFields from "@/components/menu/MenuPriceFields";
+import { isRestaurantOnboardingWorkspace, menuPricingDraft, menuPricingPatch, type MenuPricingDraft } from "@/lib/restaurantMenuWorkspace";
 import { matchesSearch } from "@/lib/searchMatch";
 import { tr } from "@/lib/i18n/tr";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -26,6 +28,8 @@ import { assertMenuBatch, featuredSelection } from "@/lib/menuOnboarding";
 export default function RestaurantMenuManager({ restaurantId }: { restaurantId?: string }) {
   const { user, isAdmin } = useAuth();
   const queryClient = useQueryClient();
+  const onboarding = isRestaurantOnboardingWorkspace(restaurantId, isAdmin);
+  const [priceDraft, setPriceDraft] = useState<MenuPricingDraft | null>(null);
   const [featured, setFeatured] = useState<string[]>([]);
   const featuredLock = useRef(false);
   const itemLock = useRef(false);
@@ -81,7 +85,7 @@ export default function RestaurantMenuManager({ restaurantId }: { restaurantId?:
   }, [selectedRest, restaurants]);
 
   const toggleFeatured = async (item: any) => {
-    if (featuredLock.current) return;
+    if (!onboarding || featuredLock.current) return;
     if (!featured.includes(item.id) && !item.image_url) { toast.error(tr("Add real photo for main dish first", "مرکزی ڈش کے لیے پہلے اصل تصویر لگائیں")); return; }
     if (!featured.includes(item.id) && featured.length >= 4) { toast.error(tr("Select up to 4 main dishes", "زیادہ سے زیادہ 4 مرکزی ڈشیں منتخب کریں")); return; }
     const next = featuredSelection(featured, item);
@@ -98,6 +102,7 @@ export default function RestaurantMenuManager({ restaurantId }: { restaurantId?:
   };
 
   const uploadImage = async (file: File): Promise<string | null> => {
+    if (!onboarding) return null;
     if (!selectedRest) { toast.error(tr("Select restaurant first", "پہلے ریسٹورنٹ منتخب کریں")); return null; }
     if (file.size > 5 * 1024 * 1024) throw new Error(tr("Image must be less than 5MB", "تصویر 5MB سے کم ہونی چاہیے"));
     setUploading(true);
@@ -122,7 +127,7 @@ export default function RestaurantMenuManager({ restaurantId }: { restaurantId?:
   };
 
   const addItem = async () => {
-    if (itemLock.current || uploading) return;
+    if (!onboarding || itemLock.current || uploading) return;
     const invalid = validateMenuDraft(form, selectedRest);
     if (invalid) { toast.error(invalid === "restaurant" ? tr("Select restaurant first", "پہلے ریسٹورنٹ منتخب کریں") : tr("Enter an item name and a positive price", "آئٹم کا نام اور 0 سے زیادہ قیمت درج کریں")); return; }
     itemLock.current = true;
@@ -160,6 +165,7 @@ export default function RestaurantMenuManager({ restaurantId }: { restaurantId?:
   };
 
   const deleteItem = async (id: string) => {
+    if (!onboarding) return;
     if (!window.confirm(tr("Delete this menu item? This cannot be undone.", "یہ مینو آئٹم حذف کریں؟ اسے واپس نہیں لایا جا سکے گا۔"))) return;
     const { error } = await supabase.from("menu_items").delete().eq("id", id).eq("restaurant_id", selectedRest);
     if (error) { toast.error(error.message); return; }
@@ -169,6 +175,7 @@ export default function RestaurantMenuManager({ restaurantId }: { restaurantId?:
 
   const openEdit = (item: any) => {
     setEditItem(item);
+    setPriceDraft(menuPricingDraft(item));
     setEditForm({
       name: item.name,
       description: item.description || "",
@@ -183,6 +190,22 @@ export default function RestaurantMenuManager({ restaurantId }: { restaurantId?:
 
   const saveEdit = async () => {
     if (itemLock.current || uploading || !editItem) return;
+    if (!onboarding) {
+      if (!priceDraft) return;
+      let patch;
+      try { patch = menuPricingPatch(editItem, priceDraft); }
+      catch { toast.error(tr("Enter valid prices; dish and size prices must be above 0", "درست قیمتیں درج کریں؛ ڈش اور سائز کی قیمت 0 سے زیادہ ہو")); return; }
+      itemLock.current = true; setSavingItem(true);
+      try {
+        const { data, error } = await supabase.from("menu_items").update(patch as any).eq("id", editItem.id).eq("restaurant_id", selectedRest).select("id").single();
+        if (error || !data) throw error || new Error(tr("Price not saved", "قیمت محفوظ نہیں ہوئی"));
+        toast.success(tr("Prices updated", "قیمتیں اپڈیٹ ہو گئیں"));
+        setEditItem(null); setPriceDraft(null); await fetchMenu();
+        void queryClient.invalidateQueries({ queryKey: ["food-restaurant-detail", selectedRest] });
+      } catch (error) { toast.error((error as Error).message); }
+      finally { itemLock.current = false; setSavingItem(false); }
+      return;
+    }
     if (validateMenuDraft(editForm, selectedRest)) { toast.error(tr("Enter an item name and a positive price", "آئٹم کا نام اور 0 سے زیادہ قیمت درج کریں")); return; }
     itemLock.current = true;
     setSavingItem(true);
@@ -241,6 +264,7 @@ export default function RestaurantMenuManager({ restaurantId }: { restaurantId?:
             {restaurants.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
         </div>
+        {onboarding && <>
         <MenuQuickAdd key={`quick-${selectedRest}`} existing={menuItems} onSave={async items => { await saveMenuBatch(selectedRest, items); toast.success(tr(`${items.length} dishes saved`, `${items.length} ڈشیں محفوظ ہو گئیں`)); await fetchMenu(); }} />
         <AiSetupAssistant key={`scan-${selectedRest}`} kind="menu" existingMenu={menuItems} onSave={async items => { await saveMenuBatch(selectedRest, items); toast.success(tr(`${items.length} dishes saved`, `${items.length} ڈشیں محفوظ ہو گئیں`)); await fetchMenu(); }} />
         <Dialog open={showAdd} onOpenChange={open => { if (!savingItem && !uploading) setShowAdd(open); }}>
@@ -268,6 +292,7 @@ export default function RestaurantMenuManager({ restaurantId }: { restaurantId?:
             </div>
           </DialogContent>
         </Dialog>
+        </>}
       </CardHeader>
       <CardContent>
         <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -286,7 +311,7 @@ export default function RestaurantMenuManager({ restaurantId }: { restaurantId?:
             {categories.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
           <span className="text-[11px] text-muted-foreground">{visibleItems.length} {t("rest.items")}</span>
-          <span className="flex items-center gap-1 text-xs font-semibold text-primary"><Star className="h-3.5 w-3.5" />{tr("Main dishes", "مرکزی ڈشیں")} {featured.length}/4</span>
+          {onboarding && <span className="flex items-center gap-1 text-xs font-semibold text-primary"><Star className="h-3.5 w-3.5" />{tr("Main dishes", "مرکزی ڈشیں")} {featured.length}/4</span>}
           {selected.length > 0 && (
             <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-2 py-1">
               <span className="text-[11px]">{selected.length} {t("rest.selected")}</span>
@@ -325,16 +350,16 @@ export default function RestaurantMenuManager({ restaurantId }: { restaurantId?:
                     </Badge>
                   </TableCell>
                   <TableCell className="flex gap-1">
-                    <Button size="icon" variant={featured.includes(m.id) ? "default" : "outline"} className="h-7 w-7 shrink-0" disabled={savingFeatured} title={tr("Main dish", "مرکزی ڈش")} aria-label={`${m.name} ${tr("Main dish", "مرکزی ڈش")}`} aria-pressed={featured.includes(m.id)} onClick={() => void toggleFeatured(m)}><Star className={`h-3.5 w-3.5 ${featured.includes(m.id) ? "fill-current" : ""}`} /></Button>
+                    {onboarding && <Button size="icon" variant={featured.includes(m.id) ? "default" : "outline"} className="h-7 w-7 shrink-0" disabled={savingFeatured} title={tr("Main dish", "مرکزی ڈش")} aria-label={`${m.name} ${tr("Main dish", "مرکزی ڈش")}`} aria-pressed={featured.includes(m.id)} onClick={() => void toggleFeatured(m)}><Star className={`h-3.5 w-3.5 ${featured.includes(m.id) ? "fill-current" : ""}`} /></Button>}
                     <Button size="sm" variant="outline" className="h-7 text-xs" aria-label={`${m.name} ${tr("Edit", "ترمیم")}`} onClick={() => openEdit(m)}>
                       <Pencil className="h-3 w-3" />
                     </Button>
                     <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => toggleAvailability(m.id, m.is_available)}>
                       {m.is_available ? t("rest.disable") : t("rest.enable")}
                     </Button>
-                    <Button size="sm" variant="destructive" className="h-7 text-xs" onClick={() => deleteItem(m.id)}>
+                    {onboarding && <Button size="sm" variant="destructive" className="h-7 text-xs" onClick={() => deleteItem(m.id)}>
                       <Trash2 className="h-3 w-3" />
-                    </Button>
+                    </Button>}
                   </TableCell>
                 </TableRow>
               ))}
@@ -346,8 +371,9 @@ export default function RestaurantMenuManager({ restaurantId }: { restaurantId?:
         {/* Edit Dialog */}
         <Dialog open={!!editItem} onOpenChange={(open) => { if (!open && !savingItem && !uploading) setEditItem(null); }}>
           <DialogContent className="max-h-[90vh] overflow-y-auto">
-            <DialogHeader><DialogTitle>{t("rest.editItem")}</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>{onboarding ? t("rest.editItem") : tr("Update prices", "قیمتیں بدلیں")} — {editItem?.name}</DialogTitle></DialogHeader>
             <div className="space-y-3">
+              {onboarding ? <>
               <MenuBasicFields value={editForm} onChange={setEditForm} />
               <div className="space-y-2">
                 <Input placeholder={t("rest.imageUrl")} value={editForm.image_url} onChange={(e) => setEditForm({ ...editForm, image_url: e.target.value })} />
@@ -363,6 +389,7 @@ export default function RestaurantMenuManager({ restaurantId }: { restaurantId?:
               </div>
               <VariantsEditor value={editVariants} onChange={setEditVariants} />
               <OptionGroupsEditor value={editGroups} onChange={setEditGroups} />
+              </> : editItem && priceDraft ? <MenuPriceFields item={editItem} draft={priceDraft} onChange={setPriceDraft} disabled={savingItem} /> : null}
               <Button className="w-full" disabled={savingItem || uploading} onClick={saveEdit}>{savingItem ? tr("Saving…", "محفوظ ہو رہا ہے…") : t("rest.update")}</Button>
             </div>
           </DialogContent>

@@ -1,4 +1,3 @@
-import BannerPicker from "@/components/media/BannerPicker";
 import { deliveryClosed } from "@/lib/riderOperations";
 import { tr } from "@/lib/i18n/tr";
 import RestaurantMenuManager from "@/components/menu/RestaurantMenuManager";
@@ -124,7 +123,7 @@ const RestaurantOwnerDashboard = () => {
         </div>
       </header>
       <div className="p-3 sm:p-6">
-        <Tabs defaultValue="restaurant">
+        <Tabs defaultValue="orders">
           <div className="-mx-3 mb-4 overflow-x-auto px-3 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <TabsList className="inline-flex w-max gap-1">
               <TabsTrigger value="restaurant" className="gap-1 whitespace-nowrap text-xs"><Store className="h-4 w-4" /> {t("rest.myRestaurant")}</TabsTrigger>
@@ -166,7 +165,6 @@ const MyRestaurantTab = () => {
   const { isAdmin } = useAuth();
   const [restaurants, setRestaurants] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [uploading, setUploading] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [cities, setCities] = useState<any[]>([]);
   const [newForm, setNewForm] = useState({ name: "", city: "", address: "", phone: "" });
@@ -174,7 +172,8 @@ const MyRestaurantTab = () => {
 
   const fetchAll = async () => {
     setLoading(true);
-    const { data: rests } = await supabase.from("restaurants").select("*").eq("owner_id", user!.id);
+    if (!user) { setLoading(false); return; }
+    const { data: rests } = await supabase.from("restaurants").select("*").eq("owner_id", user.id);
     setRestaurants(rests || []);
     setLoading(false);
   };
@@ -217,19 +216,6 @@ const MyRestaurantTab = () => {
     return true;
   };
 
-  const uploadBanner = async (restaurantId: string, file: File) => {
-    setUploading(true);
-    const ext = (file.name.split(".").pop() || "webp").toLowerCase();
-    const path = `restaurants/${restaurantId}/${crypto.randomUUID()}.${ext}`;
-    const { error } = await supabase.storage.from("product-images").upload(path, file);
-    if (error) { setUploading(false); toast.error(tr("Upload failed: ", "اپلوڈ ناکام: ") + error.message); return; }
-    const { data } = supabase.storage.from("product-images").getPublicUrl(path);
-    const { error: updErr } = await supabase.from("restaurants").update({ image_url: data.publicUrl }).eq("id", restaurantId);
-    setUploading(false);
-    if (updErr) { toast.error(updErr.message); return; }
-    toast.success(tr("Restaurant photo updated", "ریسٹورنٹ کی تصویر اپڈیٹ ہو گئی"));
-    fetchAll();
-  };
 
   return (
     <Card>
@@ -274,12 +260,7 @@ const MyRestaurantTab = () => {
                       {t("rest.noPhoto")}
                     </div>
                   )}
-                  <BannerPicker vertical="restaurant" category={`${r.name} ${r.description || ""} ${(r as any).cuisine || ""}`} hasBanner={!!r.image_url} folder={`restaurants/${r.id}`} recordId={r.id} onSave={async (url) => {
-                    const { data: saved, error } = await supabase.from("restaurants").update({ image_url: url }).eq("id", r.id).select("id").single();
-                    if (error || !saved) throw new Error(error?.message || tr("Banner not saved", "بینر محفوظ نہیں ہو سکا"));
-                    await fetchAll();
-                  }} />
-                  {uploading && <p className="text-[10px] text-muted-foreground">{t("rest.uploading")}</p>}
+
                 </div>
                 <div className="flex-1 min-w-0 w-full">
                   <h3 className="font-bold text-foreground break-words">{r.name}</h3>
@@ -295,38 +276,16 @@ const MyRestaurantTab = () => {
                   {/* Timing & Open/Close Toggle */}
                   <div className="mt-2 flex items-center gap-2 flex-wrap bg-secondary/50 rounded-lg px-3 py-2">
                     <span className="text-xs font-bold text-muted-foreground">🕐</span>
-                    <input
-                      type="time"
-                      className="h-7 text-xs border rounded-md px-2 bg-background text-foreground"
-                      defaultValue={(r as any).opening_time || "08:00"}
-                      onChange={async (e) => {
-                        if (!(await saveRest(r.id, { opening_time: e.target.value } as any))) return;
-                        toast.success(tr("Timing updated", "ٹائمنگ اپڈیٹ")); fetchAll();
-                      }}
-                    />
-                    <span className="text-xs text-muted-foreground">{t("rest.to")}</span>
-                    <input
-                      type="time"
-                      className="h-7 text-xs border rounded-md px-2 bg-background text-foreground"
-                      defaultValue={(r as any).closing_time || "22:00"}
-                      onChange={async (e) => {
-                        if (!(await saveRest(r.id, { closing_time: e.target.value } as any))) return;
-                        toast.success(tr("Timing updated", "ٹائمنگ اپڈیٹ")); fetchAll();
-                      }}
-                    />
-                    <button
+                    <span className="text-xs font-semibold">{r.opening_time || "08:00"} — {r.closing_time || "22:00"}</span>
+                    <Button size="sm" variant="outline"
                       onClick={async () => {
                         if (!(await saveRest(r.id, { is_active: !r.is_active }))) return;
                         toast.success(r.is_active ? tr("Closed", "بند ہو گیا") : tr("Opened", "کھل گیا")); fetchAll();
                       }}
-                      className={`text-xs font-bold px-3 py-1.5 rounded-full transition-colors ${
-                        r.is_active
-                          ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-                          : "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
-                      }`}
+                      className="h-8 text-xs"
                     >
                       {r.is_active ? t("rest.open") : t("rest.closed")}
-                    </button>
+                    </Button>
                   </div>
 
                   {/* Printing & tax */}
@@ -334,14 +293,11 @@ const MyRestaurantTab = () => {
                     <label className="flex items-center gap-1.5 font-bold">
                       <input type="checkbox" defaultChecked={!!r.auto_print} onChange={async (e) => {
                         if (!(await saveRest(r.id, { auto_print: e.target.checked } as any))) return;
-                        toast.success(e.target.checked ? tr("Kitchen slip will print upon order acceptance", "آرڈر قبول کرتے ہی کچن سلپ پرنٹ ہوگی") : tr("Auto-print Off", "خودکار پرنٹ بند"));
+                        toast.success(e.target.checked ? tr("Open kitchen slip upon order acceptance", "آرڈر قبول کرتے ہی کچن سلپ کھلے گی") : tr("Auto-print Off", "خودکار پرنٹ بند"));
                       }} />
                       {tr("🖨️ Auto Print", "🖨️ خودکار پرنٹ")}
                     </label>
-                    <input placeholder="NTN" defaultValue={r.ntn || ""} className="h-7 w-28 border rounded-md px-2 bg-background"
-                      onBlur={async (e) => { if (!(await saveRest(r.id, { ntn: e.target.value.trim() || null } as any))) return; }} />
-                    <input type="number" min={0} max={30} placeholder={tr("Tax %", "ٹیکس %")} defaultValue={r.tax_percent || ""} className="h-7 w-20 border rounded-md px-2 bg-background"
-                      onBlur={async (e) => { if (!(await saveRest(r.id, { tax_percent: Math.min(30, Math.max(0, Number(e.target.value) || 0)) } as any))) return; }} />
+
                   </div>
 
 
@@ -382,41 +338,10 @@ const MyRestaurantTab = () => {
                     )}
                   </div>
 
-                  {/* Delivery Mode */}
-                  <div className="mt-2 flex items-center gap-2 flex-wrap bg-primary/5 border border-primary/20 rounded-lg px-3 py-2">
-                    <span className="text-xs font-bold text-muted-foreground">{t("rest.deliveryLabel")}</span>
-                    <select
-                      className="h-7 text-xs border rounded-md px-2 bg-background text-foreground w-full min-w-0 max-w-full"
-                      value={(r as any).delivery_mode || "platform"}
-                      onChange={async (e) => {
-                        if (!(await saveRest(r.id, { delivery_mode: e.target.value } as any))) return;
-                        toast.success(tr("Update Delivery Mode", "ڈلیوری موڈ اپڈیٹ")); fetchAll();
-                      }}
-                    >
-                      <option value="platform">{t("rest.modePlatform")}</option>
-                      <option value="self">{t("rest.modeSelf")}</option>
-                      <option value="both">{t("rest.modeBoth")}</option>
-                    </select>
+                  <div className="mt-2 space-y-1 border-t border-border pt-2 text-xs text-muted-foreground">
+                    <p>{t("rest.deliveryLabel")}: {r.delivery_mode === "self" ? t("rest.modeSelf") : r.delivery_mode === "both" ? t("rest.modeBoth") : t("rest.modePlatform")}</p>
+                    <p>{t("rest.paysFeeTitle")}: {r.pays_delivery_fee ? t("rest.on") : t("rest.off")}</p>
                   </div>
-
-                  {/* Who pays the delivery fee */}
-                  <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-secondary/40 px-3 py-2">
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold">{t("rest.paysFeeTitle")}</p>
-                      <p className="text-[10px] text-muted-foreground">{t("rest.paysFeeHint")}</p>
-                    </div>
-                    <button
-                      type="button"
-                      className={`h-7 shrink-0 rounded-full px-3 text-[11px] font-bold ${(r as any).pays_delivery_fee ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
-                      onClick={async () => {
-                        if (!(await saveRest(r.id, { pays_delivery_fee: !(r as any).pays_delivery_fee } as any))) return;
-                        toast.success(tr("Updated", "اپڈیٹ ہو گیا")); fetchAll();
-                      }}
-                    >
-                      {(r as any).pays_delivery_fee ? t("rest.on") : t("rest.off")}
-                    </button>
-                  </div>
-
 
                   {/* Pickup Address (for riders) */}
                   <div className="mt-2 bg-secondary/40 border border-border/60 rounded-lg px-3 py-2 space-y-2">
