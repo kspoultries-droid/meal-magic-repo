@@ -532,6 +532,7 @@ export const translations = {
   "auth.signup": { ur: "سائن اپ", en: "Sign up", hi: "साइन अप", bn: "সাইন আপ", ar: "إنشاء حساب" },
   "auth.showPassword": { ur: "پاسورڈ دیکھیں", en: "Show password", hi: "पासवर्ड देखें", bn: "পাসওয়ার্ড দেখুন", ar: "إظهار كلمة المرور" },
   "auth.forgotPassword": { ur: "پاسورڈ بھول گئے ہیں؟", en: "Forgot password?", hi: "पासवर्ड भूल गए?", bn: "পাসওয়ার্ড ভুলে গেছেন?", ar: "نسيت كلمة المرور؟" },
+  "auth.phoneSignup": { ur: "موبائل نمبر سے سائن اپ کریں", en: "Sign up with mobile number", hi: "Sign up with mobile number", bn: "Sign up with mobile number", ar: "التسجيل برقم الجوال" },
   "auth.phoneTab": { ur: "فون", en: "Phone", hi: "फ़ोन", bn: "ফোন", ar: "الهاتف" },
   "auth.biometricTab": { ur: "فنگر پرنٹ", en: "Fingerprint", hi: "फिंगरप्रिंट", bn: "ফিঙ্গারপ্রিন্ট", ar: "البصمة" },
   "auth.comingSoon": { ur: "جلد آ رہا ہے!", en: "Coming soon!", hi: "जल्द आ रहा है!", bn: "শীঘ্রই আসছে!", ar: "قريباً!" },

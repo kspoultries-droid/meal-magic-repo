@@ -16,6 +16,8 @@ import BoughtTogether from "@/components/checkout/BoughtTogether";
 import { setStoredLocation } from "@/hooks/useDeliveryLocation";
 import { readDeliveryLocation } from "@/lib/deliveryLocationStorage";
 import { useLanguage } from "@/contexts/LanguageContext";
+import PhoneOtpForm from "@/components/auth/PhoneOtpForm";
+import { otpStatus, type OtpStatus } from "@/lib/phoneOtp";
 
 const Checkout = () => {
   const { user, loading: authLoading } = useAuth();
@@ -52,6 +54,15 @@ const Checkout = () => {
   const [receiverName, setReceiverName] = useState("");
   const [receiverPhone, setReceiverPhone] = useState("");
   const [myPhone, setMyPhone] = useState("");
+  const [otp, setOtp] = useState<OtpStatus | null>(null);
+  const [changingPhone, setChangingPhone] = useState(false);
+  useEffect(() => {
+    if (!user) return;
+    let live = true;
+    otpStatus().then((s) => { if (!live) return; setOtp(s); if (s.verified_phone) setMyPhone(s.verified_phone); }).catch(() => { /* status unknown: legacy entry stays */ });
+    return () => { live = false; };
+  }, [user?.id]);
+  const verifiedPhone = otp?.verified_phone ?? null;
 
   useEffect(() => {
     if (!authLoading && !user) navigate("/auth");
@@ -302,7 +313,9 @@ const Checkout = () => {
     if (/^923\d{9}$/.test(cleanPhone)) cleanPhone = "0" + cleanPhone.slice(2);
     else if (/^3\d{9}$/.test(cleanPhone)) cleanPhone = "0" + cleanPhone;
     if (!/^03\d{9}$/.test(cleanPhone)) { toast.error(L("Enter a valid 11-digit mobile number (e.g. 03001234567)", "درست 11 ہندسوں کا موبائل نمبر لکھیں (مثلاً 03001234567)")); return; }
-    if (user) {
+    if (otp?.sms_ready && !verifiedPhone) { toast.error(L("Verify your mobile number with the SMS code first", "پہلے SMS کوڈ سے اپنا موبائل نمبر تصدیق کریں")); return; }
+    if (verifiedPhone && cleanPhone !== verifiedPhone) { toast.error(L("Verify the new number with the SMS code first", "نئے نمبر کی پہلے SMS کوڈ سے تصدیق کریں")); return; }
+    if (user && !verifiedPhone) {
       const { error: phoneErr } = await supabase.from("profiles").update({ phone: cleanPhone }).eq("id", user.id);
       if (phoneErr) {
         if ((phoneErr as any).code === "23505") {
@@ -636,9 +649,22 @@ const Checkout = () => {
           <label htmlFor="my-phone" className="flex items-center gap-2 text-sm font-extrabold text-foreground">
             <Phone className="w-4 h-4 text-primary" /> {L("Your mobile number", "آپ کا موبائل نمبر")}
           </label>
+          {verifiedPhone && !changingPhone ? (
+            <div className="flex items-center justify-between rounded-xl border border-primary/40 bg-primary/5 px-3 h-11">
+              <span id="my-phone" className="font-semibold" dir="ltr">{verifiedPhone}</span>
+              <span className="text-xs font-bold text-primary">✓ {L("Verified", "تصدیق شدہ")}</span>
+              <button type="button" className="text-xs text-primary underline" onClick={() => setChangingPhone(true)}>{L("Change", "تبدیل کریں")}</button>
+            </div>
+          ) : otp?.sms_ready || changingPhone ? (
+            <PhoneOtpForm purpose="link" initialPhone={myPhone} onDone={(p) => {
+              setOtp((o) => ({ sms_ready: o?.sms_ready ?? true, verified_phone: p })); setMyPhone(p); setChangingPhone(false);
+              toast.success(L("Mobile number verified", "موبائل نمبر تصدیق ہو گیا"));
+            }} />
+          ) : (
           <Input id="my-phone" type="tel" inputMode="numeric" maxLength={11} placeholder="03001234567"
             value={myPhone} onChange={(e) => setMyPhone(e.target.value.replace(/\D/g, "").slice(0, 11))}
             className="h-11 rounded-xl bg-background/80" />
+          )}
           <p className="text-[11px] text-muted-foreground">{multiShop ? L("Each shop sends its own parcel; pay each on arrival. Up to 10 Bazar packages can be active.", "ہر دکان کا پارسل الگ آئے گا، رقم ہر پارسل پہنچنے پر دیں۔ بازار کے 10 پیکیج تک ایک ساتھ چل سکتے ہیں۔") : L("You can have at most 2 active orders at a time.", "ایک وقت میں زیادہ سے زیادہ 2 آرڈر چل سکتے ہیں۔")}</p>
         </div>
 
