@@ -1,4 +1,9 @@
-# Current request — Simplified restaurant operations
+# Current request — Phone account profile clarity
+- [ ] Hide the synthetic phone-auth email from display and updates so future OTP sign-in remains intact.
+- [ ] Add persistent bilingual labels, clear optional-address guidance and a read-only verified phone field.
+- [ ] Run focused regressions and an authenticated mobile profile-dialog browser check.
+
+# Previous request — Simplified restaurant operations
 - [x] Keep restaurant banner, featured selection, onboarding/catalog/file/scan and scheduled settings in the admin workspace.
 - [x] Owner menu retains only existing-price editing and availability; preserve variants/options and daily orders, print, pauses and reports.
 - [x] 415 automated tests / 87 suites, 11 authenticated UI checks and 4 stable bilingual responsive readbacks passed. QA dish created, prices/availability persisted and deleted through admin UI; server authorization unchanged. See docs/restaurant-operations-simplification-2026-11-29.md.

@@ -4,7 +4,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { displayEmail, emailChangeForAccount, isInternalPhoneEmail } from "@/lib/profilePresentation";
 import { toast } from "sonner";
 import { Settings, ShoppingBag, MapPin, ChevronRight, Gift, LogOut, Pencil, Fingerprint, Wrench, Headphones, Copy, Trash2, Star, Store, Bike, Package, RefreshCw, Smartphone } from "lucide-react";
 import { startRegistration } from "@simplewebauthn/browser";
@@ -68,7 +70,7 @@ const Profile = () => {
       full_name: d.profile?.full_name || "",
       phone: d.profile?.phone || "",
       address: d.profile?.address || "",
-      email: user?.email || "",
+      email: displayEmail(user?.email),
     });
   };
 
@@ -153,10 +155,12 @@ const Profile = () => {
 
   const updateProfile = async () => {
     if (!user) return;
-    const { email, ...profileFields } = form;
+    const { email: requestedEmail, ...profileFields } = form;
+    if (isInternalPhoneEmail(user.email)) profileFields.phone = profile?.phone || form.phone;
     const { error } = await supabase.from("profiles").upsert({ id: user.id, ...profileFields }, { onConflict: "id" });
     if (error) { toast.error(error.message); return; }
-    if (email && email !== user.email) {
+    const email = emailChangeForAccount(user.email, requestedEmail);
+    if (email) {
       const { error: eErr } = await supabase.auth.updateUser({ email });
       if (eErr) { toast.error("ای میل: " + eErr.message); }
       else toast.success(L("Email confirmation sent", "ای میل تصدیقی لنک بھیج دیا گیا"));
@@ -284,7 +288,8 @@ const Profile = () => {
   ];
   if (!user || !profile) return <div className="min-h-screen bg-background p-4 space-y-4"><div className="h-36 bg-muted animate-pulse rounded-lg"/><div className="h-28 bg-muted animate-pulse rounded-lg"/></div>;
   const activeOrder = orders.find(o=>o.id&&(()=>{const k=orderTabOf(o.status,o.delivery_stage);return k==="processing"||k==="onway";})());
-  const title = profile.full_name || user.email?.split("@")[0] || L("My account", "میرا اکاؤنٹ");
+  const phoneOnlyAccount = isInternalPhoneEmail(user.email);
+  const title = profile.full_name || (!phoneOnlyAccount ? user.email?.split("@")[0] : "") || L("My account", "میرا اکاؤنٹ");
   return <div className="account-page min-h-screen pb-24" dir={dir}>
     <header className="sticky top-0 z-40 bg-card/95 backdrop-blur border-b"><div className="mx-auto max-w-3xl h-14 flex items-center justify-between px-4"><h1 className="font-bold text-base">{t("profile.account")}</h1><div className="flex items-center gap-1"><LanguageSwitcher/></div></div></header>
     <main className="max-w-3xl mx-auto">
@@ -295,7 +300,7 @@ const Profile = () => {
             {photoUrl ? <img src={photoUrl} alt={title} className="h-20 w-20 rounded-full object-cover"/> : <span className="text-3xl font-bold text-primary">{title.charAt(0).toUpperCase()}</span>}
             <span className="absolute bottom-0 end-0 rounded-full bg-primary text-primary-foreground p-1.5 border-2 border-card"><Camera className="h-3.5 w-3.5"/></span>
           </Button>
-          <div className="min-w-0 flex-1"><h2 className="text-2xl font-extrabold break-words leading-snug">{title}</h2><button type="button" dir="ltr" onClick={()=>{navigator.clipboard.writeText(user.id);toast.success(L("UID copied","UID کاپی ہو گئی"));}} className="mt-1 inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-mono text-muted-foreground" aria-label={L("Copy UID","UID کاپی کریں")}>UID: {user.id.slice(0,8).toUpperCase()}<Copy className="h-3 w-3"/></button><Button variant="link" className="h-auto p-0 text-muted-foreground text-xs mt-1" onClick={()=>setEditing(true)}>{t("profile.viewEdit")} <Pencil className="h-3 w-3 ms-1"/></Button><div className="flex gap-3 mt-2 text-xs text-muted-foreground"><span><b className="text-foreground">{orders.length}</b> {t("profile.ordersCount")}</span><span>·</span><span><b className="text-foreground">{coinBalance ?? "—"}</b> {L("Coins","سکے")}</span><span>·</span><span><b className="text-foreground">Rs {walletBalance.toLocaleString("en-US")}</b></span></div>{(profile.phone||user.email)&&<p className="mt-1 w-fit max-w-full truncate text-xs text-muted-foreground" dir="ltr">{profile.phone||user.email}</p>}</div>
+          <div className="min-w-0 flex-1"><h2 className="text-2xl font-extrabold break-words leading-snug">{title}</h2><button type="button" dir="ltr" onClick={()=>{navigator.clipboard.writeText(user.id);toast.success(L("UID copied","UID کاپی ہو گئی"));}} className="mt-1 inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-mono text-muted-foreground" aria-label={L("Copy UID","UID کاپی کریں")}>UID: {user.id.slice(0,8).toUpperCase()}<Copy className="h-3 w-3"/></button><Button variant="link" className="h-auto p-0 text-muted-foreground text-xs mt-1" onClick={()=>setEditing(true)}>{t("profile.viewEdit")} <Pencil className="h-3 w-3 ms-1"/></Button><div className="flex gap-3 mt-2 text-xs text-muted-foreground"><span><b className="text-foreground">{orders.length}</b> {t("profile.ordersCount")}</span><span>·</span><span><b className="text-foreground">{coinBalance ?? "—"}</b> {L("Coins","سکے")}</span><span>·</span><span><b className="text-foreground">Rs {walletBalance.toLocaleString("en-US")}</b></span></div>{(profile.phone||displayEmail(user.email))&&<p className="mt-1 w-fit max-w-full truncate text-xs text-muted-foreground" dir="ltr">{profile.phone||displayEmail(user.email)}</p>}</div>
         </div>
       </section>
       <section className="bg-card px-4 pb-5 grid grid-cols-2 gap-3">
@@ -314,7 +319,12 @@ const Profile = () => {
       <section className="account-band p-4"><h3 className="font-bold mb-3">{t("profile.security")}</h3><Button variant="ghost" disabled={passkeyBusy} onClick={registerPasskey} className="w-full h-auto py-3 justify-start gap-3 text-start"><Fingerprint className="h-6 w-6 text-primary shrink-0"/><span className="flex-1 whitespace-normal"><b className="block text-sm">{native?L("Passkey in browser","براؤزر میں فنگر پرنٹ"):t("profile.registerFingerprint")}</b><span className="block text-xs text-muted-foreground mt-1">{native?L("APK passkeys are not supported yet","APK میں فنگر پرنٹ کی سہولت ابھی دستیاب نہیں"):t("profile.fingerprintSub")}</span></span><ChevronRight className="h-4 w-4 rtl:rotate-180"/></Button>{!installed&&<Button variant="ghost" className="w-full justify-start gap-3" onClick={()=>navigate("/install")}><Smartphone className="h-5 w-5 text-primary"/>{L("Install app","ایپ انسٹال کریں")}</Button>}</section>
       <div className="p-4"><AlertDialog><AlertDialogTrigger asChild><Button variant="outline" className="w-full text-destructive"><LogOut className="h-4 w-4 me-2"/>{t("profile.logout")}</Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{t("profile.logoutQ")}</AlertDialogTitle><AlertDialogDescription>{t("profile.logoutConfirm")}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{t("profile.cancel")}</AlertDialogCancel><AlertDialogAction onClick={async()=>{localStorage.removeItem(cacheKey);await signOut();navigate("/");}}>{t("profile.yesLogout")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog><div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground"><Button variant="link" className="h-auto p-0 text-xs text-muted-foreground" onClick={()=>navigate("/company/privacy")}>{L("Privacy policy","رازداری کی پالیسی")}</Button><Button variant="link" className="h-auto p-0 text-xs text-muted-foreground" onClick={()=>navigate("/company/terms")}>{L("Terms","شرائط و ضوابط")}</Button></div><p className="mt-2 text-center text-[10px] text-muted-foreground">EasyLife</p></div>
     </main>
-    <Dialog open={editing} onOpenChange={setEditing}><DialogContent><DialogHeader><DialogTitle>{t("profile.viewEdit")}</DialogTitle></DialogHeader><div className="space-y-3"><Input aria-label={t("profile.fullName")} placeholder={t("profile.fullName")} value={form.full_name} onChange={e=>setForm({...form,full_name:e.target.value})}/><Input placeholder={t("profile.phone")} value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})}/><Input type="email" placeholder={t("profile.email")} value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/><Input placeholder={t("profile.address")} value={form.address} onChange={e=>setForm({...form,address:e.target.value})}/><p className="text-xs text-muted-foreground">{t("profile.emailNote")}</p><Button className="w-full" onClick={updateProfile}>{t("profile.save")}</Button></div></DialogContent></Dialog>
+    <Dialog open={editing} onOpenChange={setEditing}><DialogContent><DialogHeader><DialogTitle>{t("profile.viewEdit")}</DialogTitle></DialogHeader><div className="space-y-4">
+      <div className="space-y-2"><Label htmlFor="profile-full-name">{t("profile.fullName")}</Label><Input id="profile-full-name" autoComplete="name" placeholder={t("profile.fullName")} value={form.full_name} onChange={e=>setForm({...form,full_name:e.target.value})}/></div>
+      <div className="space-y-2"><div className="flex items-center justify-between gap-2"><Label htmlFor="profile-phone">{t("profile.phone")}</Label>{phoneOnlyAccount&&<Badge variant="secondary">{L("Verified","تصدیق شدہ")}</Badge>}</div><Input id="profile-phone" type="tel" inputMode="tel" dir="ltr" readOnly={phoneOnlyAccount} aria-readonly={phoneOnlyAccount} className={phoneOnlyAccount?"bg-muted text-muted-foreground":undefined} placeholder={t("profile.phone")} value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})}/>{phoneOnlyAccount&&<p className="text-xs text-muted-foreground">{L("This number was verified by SMS code.","یہ نمبر SMS کوڈ سے تصدیق شدہ ہے۔")}</p>}</div>
+      {!phoneOnlyAccount&&<div className="space-y-2"><Label htmlFor="profile-email">{t("profile.email")}</Label><Input id="profile-email" type="email" autoComplete="email" dir="ltr" placeholder={t("profile.email")} value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/></div>}
+      <div className="space-y-2"><Label htmlFor="profile-address">{t("profile.address")}</Label><Input id="profile-address" autoComplete="street-address" placeholder={L("House, street, area (optional)","مکان، گلی، علاقہ (اختیاری)")} value={form.address} onChange={e=>setForm({...form,address:e.target.value})}/></div>
+      {!phoneOnlyAccount&&<p className="text-xs text-muted-foreground">{t("profile.emailNote")}</p>}<Button className="w-full" onClick={updateProfile}>{t("profile.save")}</Button></div></DialogContent></Dialog>
     <Dialog open={showAddresses} onOpenChange={setShowAddresses}><DialogContent className="max-h-[85vh] overflow-auto"><DialogHeader><DialogTitle>{t("profile.savedAddresses")}</DialogTitle></DialogHeader>{addresses.map(a=><div key={a.id} className="border-b py-2"><div className="flex items-center justify-between"><b className="text-sm">{a.label}</b><div>{!a.is_default&&<Button variant="ghost" size="icon" aria-label={t("profile.default")} onClick={()=>makeDefault(a.id)}><Star className="h-4 w-4"/></Button>}<Button variant="ghost" size="icon" aria-label={L("Delete address","پتہ حذف کریں")} onClick={()=>deleteAddress(a.id)}><Trash2 className="h-4 w-4 text-destructive"/></Button></div></div><p className="text-xs text-muted-foreground">{a.address}</p></div>)}<Input placeholder={L("Label (Home / Office)","نام (گھر / دفتر)")} value={newAddr.label} onChange={e=>setNewAddr({...newAddr,label:e.target.value})}/><Input placeholder={t("profile.fullAddress")} value={newAddr.address} onChange={e=>setNewAddr({...newAddr,address:e.target.value})}/><Button variant="outline" disabled={locBusy} onClick={useMyLocation}>{t("profile.useLocation")}</Button><Button onClick={saveAddress}>{t("profile.save")}</Button></DialogContent></Dialog>
     <Dialog open={showCoins} onOpenChange={setShowCoins}><DialogContent><DialogHeader><DialogTitle>{L("EasyLife Coins","ایزی لائف سکے")}</DialogTitle></DialogHeader><img src={rewardsImage} alt="" className="h-32 w-32 mx-auto rounded-lg"/><p className="text-3xl font-bold text-center text-primary">{coinBalance ?? "—"}</p><p className="text-sm text-center">{L("1 coin per daily account visit. Today's visit is recorded automatically.","روزانہ اکاؤنٹ کھولنے پر 1 سکہ۔ آج کی حاضری خودکار محفوظ ہو جاتی ہے۔")}</p><p className="text-xs text-muted-foreground text-center">{L("Coins are not cash. Redemption is not available yet.","سکے نقد رقم نہیں؛ انہیں خرچ کرنے کی سہولت ابھی دستیاب نہیں۔")}</p></DialogContent></Dialog>
     <Dialog open={showRecent} onOpenChange={setShowRecent}><DialogContent className="max-h-[85vh] overflow-auto"><DialogHeader><DialogTitle>{L("Recently viewed","حال ہی میں دیکھی گئی اشیا")}</DialogTitle></DialogHeader>{recent.map(item=><Button key={item.id} variant="ghost" className="justify-start" onClick={()=>navigate(`/product/${item.id}`)}>{item.name}</Button>)}</DialogContent></Dialog>
