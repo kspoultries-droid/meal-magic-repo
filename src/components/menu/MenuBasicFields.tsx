@@ -30,7 +30,7 @@ export default function MenuBasicFields({ value, onChange }: { value: MenuBasicD
         <Input id={`${id}-price`} type="number" min="0.01" step="any" inputMode="decimal" value={value.price} onChange={e => field("price", e.target.value)} />
       </div>
       <div className="space-y-1">
-        <label htmlFor={`${id}-unit`} className="text-sm font-medium">{tr("Size / serving", "سائز / مقدار")}</label>
+        <label htmlFor={`${id}-unit`} className="text-sm font-medium">{tr("First size (e.g. Small / Half)", "پہلا سائز (مثلاً اسمال / ہاف)")}</label>
         <Input id={`${id}-unit`} placeholder={tr('e.g. 12 inch, 2 lb, 1 piece', 'مثلاً 12 انچ، 2 پاؤنڈ، 1 عدد')} value={value.unit} onChange={e => field("unit", e.target.value)} />
       </div>
     </div>

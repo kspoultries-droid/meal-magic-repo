@@ -29,6 +29,8 @@ export default function RestaurantMenuManager({ restaurantId }: { restaurantId?:
   const { user, isAdmin } = useAuth();
   const queryClient = useQueryClient();
   const onboarding = isRestaurantOnboardingWorkspace(restaurantId, isAdmin);
+  // Owners add and edit their own dishes (sizes, photo, options); RLS limits rows to their restaurant.
+  const canEditDishes = Boolean(user);
   const [priceDraft, setPriceDraft] = useState<MenuPricingDraft | null>(null);
   const [featured, setFeatured] = useState<string[]>([]);
   const featuredLock = useRef(false);
@@ -102,7 +104,7 @@ export default function RestaurantMenuManager({ restaurantId }: { restaurantId?:
   };
 
   const uploadImage = async (file: File): Promise<string | null> => {
-    if (!onboarding) return null;
+    if (!canEditDishes) return null;
     if (!selectedRest) { toast.error(tr("Select restaurant first", "پہلے ریسٹورنٹ منتخب کریں")); return null; }
     if (file.size > 5 * 1024 * 1024) throw new Error(tr("Image must be less than 5MB", "تصویر 5MB سے کم ہونی چاہیے"));
     setUploading(true);
@@ -127,7 +129,7 @@ export default function RestaurantMenuManager({ restaurantId }: { restaurantId?:
   };
 
   const addItem = async () => {
-    if (!onboarding || itemLock.current || uploading) return;
+    if (!canEditDishes || itemLock.current || uploading) return;
     const invalid = validateMenuDraft(form, selectedRest);
     if (invalid) { toast.error(invalid === "restaurant" ? tr("Select restaurant first", "پہلے ریسٹورنٹ منتخب کریں") : tr("Enter an item name and a positive price", "آئٹم کا نام اور 0 سے زیادہ قیمت درج کریں")); return; }
     itemLock.current = true;
@@ -165,7 +167,7 @@ export default function RestaurantMenuManager({ restaurantId }: { restaurantId?:
   };
 
   const deleteItem = async (id: string) => {
-    if (!onboarding) return;
+    if (!canEditDishes) return;
     if (!window.confirm(tr("Delete this menu item? This cannot be undone.", "یہ مینو آئٹم حذف کریں؟ اسے واپس نہیں لایا جا سکے گا۔"))) return;
     const { error } = await supabase.from("menu_items").delete().eq("id", id).eq("restaurant_id", selectedRest);
     if (error) { toast.error(error.message); return; }
@@ -190,7 +192,7 @@ export default function RestaurantMenuManager({ restaurantId }: { restaurantId?:
 
   const saveEdit = async () => {
     if (itemLock.current || uploading || !editItem) return;
-    if (!onboarding) {
+    if (!canEditDishes) {
       if (!priceDraft) return;
       let patch;
       try { patch = menuPricingPatch(editItem, priceDraft); }
@@ -267,6 +269,8 @@ export default function RestaurantMenuManager({ restaurantId }: { restaurantId?:
         {onboarding && <>
         <MenuQuickAdd key={`quick-${selectedRest}`} existing={menuItems} onSave={async items => { await saveMenuBatch(selectedRest, items); toast.success(tr(`${items.length} dishes saved`, `${items.length} ڈشیں محفوظ ہو گئیں`)); await fetchMenu(); }} />
         <AiSetupAssistant key={`scan-${selectedRest}`} kind="menu" existingMenu={menuItems} onSave={async items => { await saveMenuBatch(selectedRest, items); toast.success(tr(`${items.length} dishes saved`, `${items.length} ڈشیں محفوظ ہو گئیں`)); await fetchMenu(); }} />
+        </>}
+        {canEditDishes && <>
         <Dialog open={showAdd} onOpenChange={open => { if (!savingItem && !uploading) setShowAdd(open); }}>
           <DialogTrigger asChild>
             <Button size="sm"><Plus className="h-4 w-4 mr-1" /> {t("rest.newItem")}</Button>
@@ -357,7 +361,7 @@ export default function RestaurantMenuManager({ restaurantId }: { restaurantId?:
                     <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => toggleAvailability(m.id, m.is_available)}>
                       {m.is_available ? t("rest.disable") : t("rest.enable")}
                     </Button>
-                    {onboarding && <Button size="sm" variant="destructive" className="h-7 text-xs" onClick={() => deleteItem(m.id)}>
+                    {canEditDishes && <Button size="sm" variant="destructive" className="h-7 text-xs" onClick={() => deleteItem(m.id)}>
                       <Trash2 className="h-3 w-3" />
                     </Button>}
                   </TableCell>
@@ -371,9 +375,9 @@ export default function RestaurantMenuManager({ restaurantId }: { restaurantId?:
         {/* Edit Dialog */}
         <Dialog open={!!editItem} onOpenChange={(open) => { if (!open && !savingItem && !uploading) setEditItem(null); }}>
           <DialogContent className="max-h-[90vh] overflow-y-auto">
-            <DialogHeader><DialogTitle>{onboarding ? t("rest.editItem") : tr("Update prices", "قیمتیں بدلیں")} — {editItem?.name}</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>{canEditDishes ? t("rest.editItem") : tr("Update prices", "قیمتیں بدلیں")} — {editItem?.name}</DialogTitle></DialogHeader>
             <div className="space-y-3">
-              {onboarding ? <>
+              {canEditDishes ? <>
               <MenuBasicFields value={editForm} onChange={setEditForm} />
               <div className="space-y-2">
                 <Input placeholder={t("rest.imageUrl")} value={editForm.image_url} onChange={(e) => setEditForm({ ...editForm, image_url: e.target.value })} />

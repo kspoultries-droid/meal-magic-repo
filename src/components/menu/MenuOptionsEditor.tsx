@@ -17,13 +17,13 @@ export const VariantsEditor = ({ value, onChange }: { value: VariantRow[]; onCha
     <div className="border rounded-lg p-3 space-y-2 bg-secondary/30">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <p className="text-sm font-bold">{tr("Additional sizes (optional)", "اضافی سائز (اختیاری)")}</p>
+          <p className="text-sm font-bold">{tr("More sizes / weights (Half, Full, Large…)", "مزید سائز / وزن (ہاف، فل، لارج…)")}</p>
         </div>
         <Button type="button" size="sm" variant="outline" onClick={add}><Plus className="h-3 w-3 mr-1" /> {tr("Size", "سائز")}</Button>
       </div>
       {(value || []).map((v, i) => (
         <div key={v.id} className="flex gap-2">
-          <Input aria-label={tr("Additional size", "اضافی سائز")} placeholder={tr("e.g. 6 pieces", "مثلاً 6 عدد")} value={v.label} onChange={(e) => update(i, { label: e.target.value })} />
+          <Input aria-label={tr("Additional size", "اضافی سائز")} placeholder={tr("e.g. Large / Full / 1 kg", "مثلاً لارج / فل / 1 کلو")} value={v.label} onChange={(e) => update(i, { label: e.target.value })} />
           <Input type="number" aria-label={tr("Size price", "سائز کی قیمت")} placeholder={tr("Price", "قیمت")} value={v.price || ""} onChange={(e) => update(i, { price: Number(e.target.value) })} className="w-24 shrink-0" />
           <Button type="button" size="sm" variant="ghost" aria-label={tr("Remove size", "سائز ہٹائیں")} onClick={() => remove(i)}><Trash2 className="h-3 w-3 text-destructive" /></Button>
         </div>
