@@ -14,6 +14,7 @@ import MenuItemSheet, { type MenuItemLike } from "@/components/menu/MenuItemShee
 import restaurantFallback from "@/assets/hero-food.jpg";
 import { foodStartingPrice } from "@/lib/foodPresentation";
 import { matchesSearch } from "@/lib/searchMatch";
+import { pickCompanions } from "@/lib/menuCompanions";
 
 const RestaurantDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -93,22 +94,20 @@ const RestaurantDetail = () => {
       <main className="container mx-auto max-w-5xl px-4 py-5">
         {categories.map((category, index) => <section key={category} id={`menu-section-${index}`} data-menu-section data-category={category} className="mb-8 scroll-mt-48">
           <h2 className="mb-4 text-lg font-bold">{category}</h2>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          <div className="grid gap-3 md:grid-cols-2">
             {filtered.filter(item => (item.category || L("Main", "مرکزی")) === category).map(item => {
               const quantity = items.filter(line => line.menu_item_id === item.id && line.line_type !== "addon").reduce((sum,line) => sum + line.quantity, 0);
               const price = foodStartingPrice([item]);
-              return <article key={item.id} className="relative flex min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-card">
-                <Button variant="ghost" className="h-auto w-full rounded-none p-0" aria-label={L(`View ${item.name}`, `${item.name} دیکھیں`)} onClick={() => setSheetItem(item as unknown as MenuItemLike)} disabled={closed}>
-                  {item.image_url ? <img src={img(item.image_url,480)} alt={item.name} loading="lazy" className="aspect-[4/3] w-full object-cover" onError={event => { event.currentTarget.hidden = true; }} /> : <div className="flex aspect-[4/3] w-full items-center justify-center bg-muted text-xs text-muted-foreground">{L("Photo unavailable", "تصویر دستیاب نہیں")}</div>}
-                </Button>
-                <div className="flex flex-1 flex-col gap-2 p-3">
+              return <article key={item.id} data-testid="menu-item-card" className={`relative flex min-w-0 gap-3 rounded-xl border bg-card p-3 shadow-sm transition-shadow hover:shadow-md ${quantity > 0 ? "border-primary" : "border-border"}`}>
+                <button type="button" className="flex min-w-0 flex-1 flex-col gap-1 text-start disabled:opacity-60" aria-label={L(`View ${item.name}`, `${item.name} دیکھیں`)} onClick={() => setSheetItem(item as unknown as MenuItemLike)} disabled={closed}>
                   <h3 className="break-words text-sm font-bold">{item.name}</h3>
                   {item.description && <p className="line-clamp-2 break-words text-xs text-muted-foreground">{item.description}</p>}
-                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-extrabold text-primary">{price !== null ? `${item.variants.length ? L("From ", "سے ") : ""}Rs. ${price}` : "—"}</p>
-                    <Button size="icon" className="size-9 shrink-0" disabled={closed || price === null} aria-label={L(`Add ${item.name}`, `${item.name} شامل کریں`)} onClick={() => add(item)}><Plus className="size-4" /></Button>
-                  </div>
-                  {quantity > 0 && <p className="flex items-center gap-1 text-xs font-semibold text-primary"><Check className="size-3" />{quantity} {L("in cart", "کارٹ میں")}</p>}
+                  <p className="mt-auto pt-1 text-sm font-extrabold text-primary">{price !== null ? `${item.variants.length ? L("From ", "سے ") : ""}Rs. ${price}` : "—"}</p>
+                  {quantity > 0 && <p className="flex items-center gap-1 text-xs font-semibold text-primary"><Check className="size-3" />{quantity} {L("in cart · tap to add more", "کارٹ میں · مزید کے لیے ٹیپ کریں")}</p>}
+                </button>
+                <div className="relative size-28 shrink-0 rounded-lg bg-muted">
+                  {item.image_url ? <img src={img(item.image_url,320)} alt={item.name} loading="lazy" className="size-28 rounded-lg object-cover" onError={event => { event.currentTarget.hidden = true; }} /> : <div className="flex size-28 items-center justify-center rounded-lg bg-muted text-center text-xs text-muted-foreground">{L("Photo unavailable", "تصویر دستیاب نہیں")}</div>}
+                  <Button size="icon" className="absolute -bottom-2 end-1 size-9 rounded-full shadow-md" disabled={closed || price === null} aria-label={L(`Add ${item.name}`, `${item.name} شامل کریں`)} onClick={() => add(item)}>{quantity > 0 ? <span className="text-sm font-bold">{quantity}</span> : <Plus className="size-4" />}</Button>
                 </div>
               </article>;
             })}
@@ -117,7 +116,7 @@ const RestaurantDetail = () => {
         {filtered.length === 0 && <div className="py-12 text-center text-muted-foreground"><p>{query ? L("No matching dishes", "کوئی مماثل ڈش نہیں ملی") : L("Menu not available yet", "مینو ابھی دستیاب نہیں")}</p>{query && <Button variant="link" onClick={() => setQuery("")}>{L("Clear search", "تلاش صاف کریں")}</Button>}</div>}
       </main>
       <div className="container mx-auto max-w-5xl px-4"><ShoppingAssistant inline /></div>
-      <MenuItemSheet companions={menuItems.filter(item => item.id !== sheetItem?.id && item.price > 0 && item.variants.length === 0 && item.option_groups.length === 0 && /drink|beverage|cola|fries|رائتہ|فرائز|ڈرنک/i.test(`${item.name} ${item.category}`)).slice(0,6) as unknown as MenuItemLike[]} item={sheetItem} restaurant={{ id: restaurant.id, name: restaurant.name, image_url: restaurant.image_url }} onClose={() => setSheetItem(null)} />
+      <MenuItemSheet companions={pickCompanions(menuItems, sheetItem as never) as unknown as MenuItemLike[]} item={sheetItem} restaurant={{ id: restaurant.id, name: restaurant.name, image_url: restaurant.image_url }} onClose={() => setSheetItem(null)} />
     </>}
   </div>;
 };
