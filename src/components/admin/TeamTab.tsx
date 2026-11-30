@@ -1,3 +1,4 @@
+import { staffAccountEmail, isInternalPhoneEmail, displayEmail } from "@/lib/profilePresentation";
 import { tr } from "@/lib/i18n/tr";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -47,9 +48,10 @@ const TeamTab = () => {
   useEffect(() => { load(); }, []);
 
   const add = async () => {
-    if (!email.trim()) return toast.error(tr("Enter email", "ای میل لکھیں"));
+    const account = staffAccountEmail(email);
+    if (!account) return toast.error(tr("Enter phone number or email", "فون نمبر یا ای میل لکھیں"));
     setBusy(true);
-    const { error } = await db.rpc("staff_add", { _email: email.trim(), _role: role, _city_ids: cityIds });
+    const { error } = await db.rpc("staff_add", { _email: account, _role: role, _city_ids: cityIds });
     setBusy(false);
     if (error) return toast.error(error.message);
     toast.success(tr("Staff added", "عملہ شامل ہو گیا"));
@@ -87,8 +89,8 @@ const TeamTab = () => {
       <Card>
         <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><UserPlus className="h-4 w-4" /> {tr("Add new staff", "نیا عملہ شامل کریں")}</CardTitle></CardHeader>
         <CardContent className="space-y-3">
-          <p className="text-xs text-muted-foreground">{tr("The user must create an account in the app first, then enter their email here.", "پہلے وہ شخص ایپ میں اپنا اکاؤنٹ بنائے، پھر اس کی ای میل یہاں لکھیں۔")}</p>
-          <Input placeholder={tr("Email", "ای میل")} value={email} onChange={(e) => setEmail(e.target.value)} dir="ltr" />
+          <p className="text-xs text-muted-foreground">{tr("The user must create an account in the app first, then enter their phone number or email here.", "پہلے وہ شخص ایپ میں اپنا اکاؤنٹ بنائے، پھر اس کا فون نمبر یا ای میل یہاں لکھیں۔")}</p>
+          <Input placeholder={tr("Phone (03…) or email", "فون (03…) یا ای میل")} value={email} onChange={(e) => setEmail(e.target.value)} dir="ltr" />
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {Object.entries(STAFF_ROLES).map(([k, v]) => (
               <Button variant="outline" key={k} onClick={() => setRole(k)} className={`h-auto flex-col items-start whitespace-normal rounded-md border p-2 text-start ${role === k ? "border-primary bg-primary/10" : "bg-card"}`}>
@@ -120,8 +122,8 @@ const TeamTab = () => {
             <div key={s.user_id} className="rounded-xl border p-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-bold">{s.full_name || s.email}</p>
-                  <p className="truncate text-xs text-muted-foreground" dir="ltr">{s.email}</p>
+                  <p className="truncate text-sm font-bold">{s.full_name || displayEmail(s.email) || s.email.replace(/^p|@.*$/g, "")}</p>
+                  <p className="truncate text-xs text-muted-foreground" dir="ltr">{isInternalPhoneEmail(s.email) ? s.email.replace(/^p|@.*$/g, "") : s.email}</p>
                 </div>
                 <p className="shrink-0 text-[10px] text-muted-foreground">
                   {s.last_action_at ? `${tr("Last task:", "آخری کام:")} ${new Date(s.last_action_at).toLocaleString("ur-PK-u-nu-latn")}` : tr("No active tasks", "ابھی کوئی کام نہیں")}

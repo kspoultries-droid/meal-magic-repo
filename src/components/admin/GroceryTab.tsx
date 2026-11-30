@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { AdminListTools, AdminPagination } from "./AdminListTools";
 import { useAuth } from "@/hooks/useAuth";
 import BusinessLocationDialog from "./BusinessLocationDialog";
+import { uploadGroceryProductPhoto } from "@/lib/groceryProductImages";
 import { matchesSearch } from "@/lib/searchMatch";
 
 const GROCERY_CATEGORIES = [
@@ -33,6 +34,8 @@ const GroceryTab = ({ initialQuery = "" }: { initialQuery?: string }) => {
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedStore, setSelectedStore] = useState<string | null>(null);
+  const [newPhoto, setNewPhoto] = useState<File | null>(null);
+  const [savingProduct, setSavingProduct] = useState(false);
   const [showAddProduct, setShowAddProduct] = useState(false);
   const [showAddStore, setShowAddStore] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
@@ -154,15 +157,27 @@ const GroceryTab = ({ initialQuery = "" }: { initialQuery?: string }) => {
       toast.error(tr("Name and price required", "نام اور قیمت درکار ہے / Name and price required"));
       return;
     }
-    const { error } = await supabase.from("grocery_products").insert({
+    if (savingProduct) return;
+    setSavingProduct(true);
+    try {
+    const { data: saved, error } = await supabase.from("grocery_products").insert({
       store_id: selectedStore,
-      name: newProduct.name,
+      name: newProduct.name.trim(),
       price: Number(newProduct.price),
       category: newProduct.category,
       unit: newProduct.unit,
-    });
-    if (error) { toast.error(error.message); return; }
+    }).select("id").single();
+    if (error || !saved) { toast.error(error?.message || tr("Product not saved", "پروڈکٹ محفوظ نہیں ہوئی")); return; }
+    if (newPhoto) {
+      try {
+        const url = await uploadGroceryProductPhoto(saved.id, newPhoto);
+        const { error: photoError } = await supabase.from("grocery_products").update({ image_url: url }).eq("id", saved.id);
+        if (photoError) throw photoError;
+      } catch (e) { toast.error(tr("Product saved, photo failed: ", "پروڈکٹ محفوظ، تصویر ناکام: ") + (e as Error).message); }
+    }
     toast.success(tr("Product added", "پروڈکٹ شامل ہو گیا / Product added"));
+    setNewPhoto(null);
+    } finally { setSavingProduct(false); }
     setNewProduct({ name: "", price: "", category: "General", unit: "kg" });
     setShowAddProduct(false);
     fetchData();
@@ -457,9 +472,11 @@ ${tr("Share this link with your customers!", "یہ لنک اپنے کسٹمرز 
         </CardContent>
       </Card>
 
-      {selectedStore && (
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+      <Dialog open={!!selectedStore} onOpenChange={(open) => { if (!open) setSelectedStore(null); }}>
+        <DialogContent className="max-w-5xl w-[96vw] max-h-[92vh] overflow-y-auto p-0">
+        {selectedStore && (
+        <Card className="border-0 shadow-none">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pr-12">
             <CardTitle className="text-base">{tr("Products —", "پروڈکٹس / Products —")} {stores.find(s => s.id === selectedStore)?.name}</CardTitle>
             <div className="flex gap-2">
               <Dialog open={showAddProduct} onOpenChange={setShowAddProduct}>
@@ -475,7 +492,11 @@ ${tr("Share this link with your customers!", "یہ لنک اپنے کسٹمرز 
                       {GROCERY_CATEGORIES.map(cat => <option key={cat} value={cat}>{cat}</option>)}
                     </select>
                     <Input placeholder={tr("Unit (kg, piece, dozen)", "یونٹ / Unit (kg, piece, dozen)")} value={newProduct.unit} onChange={(e) => setNewProduct({...newProduct, unit: e.target.value})} />
-                    <Button onClick={addProduct} className="w-full">{tr("Add", "شامل کریں / Add")}</Button>
+                    <label className="block text-sm font-medium">{tr("Photo (optional)", "تصویر (اختیاری)")}
+                      <Input type="file" accept="image/*" className="mt-1" onChange={(e) => setNewPhoto(e.target.files?.[0] || null)} />
+                    </label>
+                    {newPhoto && <img src={URL.createObjectURL(newPhoto)} alt="" className="h-20 w-20 rounded-md object-cover" />}
+                    <Button onClick={addProduct} disabled={savingProduct} className="w-full">{tr("Add", "شامل کریں / Add")}</Button>
                   </div>
                 </DialogContent>
               </Dialog>
@@ -559,7 +580,9 @@ ${tr("Share this link with your customers!", "یہ لنک اپنے کسٹمرز 
             <AdminPagination page={productPage} count={filteredProducts.length} onPage={setProductPage} />
           </CardContent>
         </Card>
-      )}
+        )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

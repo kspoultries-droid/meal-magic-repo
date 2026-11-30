@@ -1,3 +1,5 @@
+import { normalizePkMobile } from "@/lib/phoneOtp";
+
 const PHONE_AUTH_EMAIL_SUFFIX = "@phone.easylife.app";
 
 /** Phone-OTP accounts use a private synthetic auth email; it is not customer data. */
@@ -15,4 +17,12 @@ export function emailChangeForAccount(currentEmail?: string | null, requestedEma
   const next = requestedEmail.trim();
   if (!next || next.toLowerCase() === currentEmail.toLowerCase()) return null;
   return next;
+}
+
+/** Staff lookup accepts a phone number (phone accounts) or an email; server staff_add stays authoritative. */
+export function staffAccountEmail(input: string): string | null {
+  const value = input.trim();
+  const phone = /[a-z@]/i.test(value) ? null : normalizePkMobile(value);
+  if (phone) return `p${phone}${PHONE_AUTH_EMAIL_SUFFIX}`;
+  return value.includes("@") ? value : null;
 }

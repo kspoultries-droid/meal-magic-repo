@@ -49,7 +49,7 @@
 - UI text: tr(en,ur); lang switch reloads page.
 - Checkout race probes require reviewed remaining slots and fail on excess successes, missing IDs or unrelated errors; response counts alone never establish persisted integrity or permit load escalation.
 
-- Restaurant menu workspaces share one manager: owners add/edit/delete their own dishes with sizes, options and photos (RLS owns_restaurant is authoritative); scanner, quick add and featured dishes stay in the explicit admin restaurant context. Removing owner dish entry made listing impossible without admin.
+- Restaurant menu workspaces share one manager: owners add/edit/delete their own dishes with sizes, options and photos (RLS owns_restaurant is authoritative); scanner, quick add and featured dishes stay in the explicit admin restaurant context.
 - Restaurant catalog names and file/scan drafts use conservative name+serving conflicts and returned-row saves, never copied vendor prices/photos or impersonation.
 - Scan one clear page per call under the existing quota, display expected/found counts and require review; master/file entry complements scans without promising complete extraction.
 
@@ -58,3 +58,4 @@
 - Restaurant operating hours use shared overnight-aware validation in owner/admin workspaces; relocation evidence reuses the existing support ticket queue and never updates business pins automatically.
 - Phone OTP uses the phone-otp function: random HMAC-stored 6-digit codes sent through the owner's Android SIM gateway (TextBee secrets), rate/attempt limits and verified-phone records in service-only webauthn_challenges because profiles.phone_verified is user-writable; phone sign-in never resets passwords of email accounts.
 - Keep SMS payload preparation in phone-otp/smsPayload.ts so transport formatting is testable without sending SMS; plain messages omit the domain-bound WebOTP footer.
+- Staff are added by phone (mapped to the phone-account auth email) or email; staff_add stays the authoritative lookup.
