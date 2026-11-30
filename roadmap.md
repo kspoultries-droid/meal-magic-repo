@@ -226,3 +226,8 @@
 - [x] User explicitly approved only phone-otp transport changes: local 03 recipient and plain SMS without domain/hash footer; no database/schema/permission changes.
 - [x] 15 automated tests passed; real mobile browser send returned HTTP 200/accepted, OTP entry and resend countdown visible, no overflow/runtime errors; worker booted without module import errors. Build OK. See docs/phone-otp-local-transport-verification-2026-11-29.md.
 - [ ] Receiver delivery and successful OTP sign-in await the receiving device; carrier/filter cause remains unproven. Removing the footer disables domain-bound WebOTP autofill.
+
+## Current request — Two-line SMS transport
+- [x] Match the receiver-tested layout: brand on the first line, verification text on the next; retain local recipient, random code and existing security limits.
+- [x] 16 transport/phone regression tests passed; mobile phone-entry screen rendered without runtime errors; build OK. Real SMS reception and completed login are not verified.
+- [ ] Confirm the new application's SMS arrives on the receiving phone — requires receiver confirmation; manual-message success does not establish automated delivery or a carrier-filter cause.

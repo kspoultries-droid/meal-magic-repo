@@ -12,6 +12,6 @@ export function smsPayload(phone: string, code: string) {
   // Plain SMS pilot: no domain-bound WebOTP footer. Manual entry remains available.
   return {
     recipients: [recipient],
-    message: `EasyLife verification code: ${code}. Do not share this code.`,
+    message: `EasyLife\nverification code: ${code}. Do not share this code.`,
   };
 }

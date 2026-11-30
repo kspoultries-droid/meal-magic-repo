@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import { normalizePhone, smsPayload } from "../../supabase/functions/phone-otp/smsPayload";
 
 describe("phone OTP SMS transport", () => {
+  it("puts the brand on its own line before the verification text", () => {
+    expect(smsPayload("03028679895", "001234").message).toBe(
+      "EasyLife\nverification code: 001234. Do not share this code.",
+    );
+  });
   it.each(["03251400340", "3251400340", "923251400340", "+923251400340"])(
     "sends %s to the same local Pakistani recipient",
     (phone) => {
