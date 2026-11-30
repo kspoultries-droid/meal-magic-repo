@@ -1,7 +1,7 @@
 # Current request — Phone account profile clarity
-- [ ] Hide the synthetic phone-auth email from display and updates so future OTP sign-in remains intact.
-- [ ] Add persistent bilingual labels, clear optional-address guidance and a read-only verified phone field.
-- [ ] Run focused regressions and an authenticated mobile profile-dialog browser check.
+- [x] Hide the synthetic phone-auth email from display and updates so future OTP sign-in remains intact.
+- [x] Add persistent bilingual labels, clear optional-address guidance and a read-only verified phone field.
+- [x] 18 focused regressions passed; authenticated email-account and actual 03251400340 phone-account mobile dialogs, verified-phone lock, unchanged save/readback, no synthetic-email leak, overflow or runtime errors passed.
 
 # Previous request — Simplified restaurant operations
 - [x] Keep restaurant banner, featured selection, onboarding/catalog/file/scan and scheduled settings in the admin workspace.
@@ -225,7 +225,7 @@
 ## Phone OTP (2026-11-29)
 - [x] Phone sign-in/sign-up by SMS code, verified checkout phone
 - [x] TextBee credentials connected; gateway acceptance is not carrier delivery.
-- [ ] Confirm real SMS reception and OTP sign-in — requires receiving device; prior messages failed in carrier history.
+- [x] User confirmed real SMS reception and phone-account sign-in; subsequent profile verification used the actual 03251400340 account.
 
 ## Current request — Narrow SMS transport experiment
 - [x] User explicitly approved only phone-otp transport changes: local 03 recipient and plain SMS without domain/hash footer; no database/schema/permission changes.
@@ -235,4 +235,4 @@
 ## Current request — Two-line SMS transport
 - [x] Match the receiver-tested layout: brand on the first line, verification text on the next; retain local recipient, random code and existing security limits.
 - [x] 16 transport/phone regression tests passed; mobile phone-entry screen rendered without runtime errors; build OK. Real SMS reception and completed login are not verified.
-- [ ] Confirm the new application's SMS arrives on the receiving phone — requires receiver confirmation; manual-message success does not establish automated delivery or a carrier-filter cause.
+- [x] User confirmed the application's OTP SMS now arrives on the receiving phone and phone login completed.
