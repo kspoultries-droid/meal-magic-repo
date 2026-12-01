@@ -7,7 +7,7 @@ import { useCart } from "@/contexts/CartContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Star, Clock, Plus, Search, Bike, RefreshCw, Check } from "lucide-react";
+import { ArrowLeft, Star, Clock, Plus, Search, Bike, RefreshCw, Check, Info } from "lucide-react";
 import ShoppingAssistant from "@/components/assistant/ShoppingAssistant";
 import Navbar from "@/components/Navbar";
 import MenuItemSheet, { type MenuItemLike } from "@/components/menu/MenuItemSheet";
@@ -15,6 +15,8 @@ import restaurantFallback from "@/assets/hero-food.jpg";
 import { foodStartingPrice } from "@/lib/foodPresentation";
 import { matchesSearch } from "@/lib/searchMatch";
 import { pickCompanions } from "@/lib/menuCompanions";
+import { quickAddLine } from "@/lib/menuQuickAdd";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const RestaurantDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -24,6 +26,7 @@ const RestaurantDetail = () => {
   const L = (en: string, ur: string) => (lang === "ur" ? ur : en);
   const [sheetItem, setSheetItem] = useState<MenuItemLike | null>(null);
   const [query, setQuery] = useState("");
+  const [infoOpen, setInfoOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState("");
   useEffect(() => { setQuery(""); setSheetItem(null); setActiveCategory(""); }, [id]);
   const { data, isPending: loading, isError, refetch } = useQuery({
@@ -58,8 +61,9 @@ const RestaurantDetail = () => {
   const closed = restaurant?.is_active === false || paused;
   const add = (item: typeof menuItems[number]) => {
     if (!restaurant || closed) return;
-    if (item.variants.length || item.option_groups.length) { setSheetItem(item as unknown as MenuItemLike); return; }
-    addItem({ menu_item_id: item.id, name: item.name, restaurant: restaurant.name, price: item.price, image: item.image_url || "", source: "restaurant", sourceId: restaurant.id });
+    const line = quickAddLine(item as never);
+    if (!line) { setSheetItem(item as unknown as MenuItemLike); return; }
+    addItem({ menu_item_id: item.id, name: item.name, restaurant: restaurant.name, price: line.price, variant_id: line.variant_id, variant_label: line.variant_label, image: item.image_url || "", source: "restaurant", sourceId: restaurant.id });
   };
   return <div className="min-h-screen bg-background pb-28">
     <Navbar />
@@ -71,15 +75,22 @@ const RestaurantDetail = () => {
       </div>
       <section className="border-b border-border bg-card">
         <div className="container mx-auto max-w-5xl space-y-3 px-4 py-5">
-          <h1 className="break-words text-2xl font-extrabold md:text-3xl">{restaurant.name}</h1>
-          <p className="text-sm text-muted-foreground">{restaurant.cuisines?.join(" · ")}</p>
-          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-            <span className="flex items-center gap-1"><Star className="size-4 text-warning" />{restaurant.rating ? restaurant.rating : L("New", "نیا")}</span>
-            {restaurant.delivery_time && <span className="flex items-center gap-1"><Clock className="size-4" />{restaurant.delivery_time}</span>}
-            <span className="flex items-center gap-1"><Bike className="size-4" />{restaurant.pays_delivery_fee ? L("Free delivery", "فری ڈیلیوری") : L("Delivery fee at checkout", "ڈیلیوری فیس چیک آؤٹ پر")}</span>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="break-words text-2xl font-extrabold md:text-3xl">{restaurant.name}</h1>
+              <p className="text-sm text-muted-foreground">{restaurant.cuisines?.join(" · ")}</p>
+              <p className="mt-1 flex items-center gap-1 text-sm font-semibold"><Star className="size-4 fill-warning text-warning" />{restaurant.rating ? restaurant.rating : L("New", "نیا")}</p>
+            </div>
+            <Button variant="outline" size="icon" className="shrink-0 rounded-full" aria-label={L("Restaurant info", "ریسٹورنٹ کی معلومات")} onClick={() => setInfoOpen(true)}><Info className="size-5" /></Button>
           </div>
-          {restaurant.description && <p className="text-sm text-muted-foreground">{restaurant.description}</p>}
-          {restaurant.opening_time && restaurant.closing_time && <p className="text-xs text-muted-foreground">{L("Hours", "اوقات")}: {restaurant.opening_time.slice(0,5)} — {restaurant.closing_time.slice(0,5)}{restaurant.closing_time < restaurant.opening_time ? L(" (next day)", " (اگلے دن)") : ""}</p>}
+          <div data-testid="delivery-card" className="flex items-center gap-3 rounded-xl border border-border p-3">
+            <Bike className="size-6 shrink-0 text-primary" />
+            <div className="min-w-0">
+              <p className="font-bold">{L("Delivery", "ڈیلیوری")}{restaurant.delivery_time ? ` ${restaurant.delivery_time}` : ""}</p>
+              <p className="text-xs text-muted-foreground">{restaurant.pays_delivery_fee ? L("Free delivery", "فری ڈیلیوری") : L("Delivery fee shown at checkout", "ڈیلیوری فیس چیک آؤٹ پر دکھائی جائے گی")}</p>
+            </div>
+          </div>
+          {closed && restaurant.opening_time && restaurant.closing_time && <p className="flex items-center gap-1 text-xs font-semibold text-destructive"><Clock className="size-3" />{L("Opens", "کھلنے کا وقت")}: {restaurant.opening_time.slice(0,5)} — {restaurant.closing_time.slice(0,5)}</p>}
           {closed && <p role="status" className="text-sm font-semibold text-destructive">{paused ? L("Temporarily busy", "عارضی طور پر مصروف") : L("Restaurant is closed", "ریسٹورنٹ بند ہے")}</p>}
         </div>
       </section>
@@ -116,6 +127,16 @@ const RestaurantDetail = () => {
         {filtered.length === 0 && <div className="py-12 text-center text-muted-foreground"><p>{query ? L("No matching dishes", "کوئی مماثل ڈش نہیں ملی") : L("Menu not available yet", "مینو ابھی دستیاب نہیں")}</p>{query && <Button variant="link" onClick={() => setQuery("")}>{L("Clear search", "تلاش صاف کریں")}</Button>}</div>}
       </main>
       <div className="container mx-auto max-w-5xl px-4"><ShoppingAssistant inline /></div>
+      <Dialog open={infoOpen} onOpenChange={setInfoOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle className="pe-8">{restaurant.name}</DialogTitle></DialogHeader>
+          <div className="space-y-3 text-sm">
+            {restaurant.description && <p className="text-muted-foreground">{restaurant.description}</p>}
+            {restaurant.opening_time && restaurant.closing_time && <p className="flex items-center gap-2"><Clock className="size-4" />{L("Hours", "اوقات")}: {restaurant.opening_time.slice(0,5)} — {restaurant.closing_time.slice(0,5)}{restaurant.closing_time < restaurant.opening_time ? L(" (next day)", " (اگلے دن)") : ""}</p>}
+            {restaurant.pickup_address && <p className="text-muted-foreground">{restaurant.pickup_address}</p>}
+          </div>
+        </DialogContent>
+      </Dialog>
       <MenuItemSheet companions={pickCompanions(menuItems, sheetItem as never) as unknown as MenuItemLike[]} item={sheetItem} restaurant={{ id: restaurant.id, name: restaurant.name, image_url: restaurant.image_url }} onClose={() => setSheetItem(null)} />
     </>}
   </div>;
