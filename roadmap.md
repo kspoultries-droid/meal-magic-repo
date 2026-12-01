@@ -1,3 +1,16 @@
+# SERVER-BLOCKED — do after migration-history (0113/0114) repair
+- [ ] First-order free delivery for new customers: server-side in quote/create_order/create_shop_order (customer has no prior delivered order); UI text already updated.
+- [ ] Dish photo library (curated catalog of real dish photos) for owners.
+- [ ] Owner custom dish photo approval queue (not live until admin approves; category fallback).
+- [ ] Owner-editable restaurant delivery time (min–max minutes).
+- [ ] Restaurant logo and minimum-order fields on restaurant page.
+- [ ] Owner hours save: repair guard_business_identity trigger.
+- [ ] guard_phone_verified server security (profiles.phone_verified user-writable).
+- [ ] Checkout active-order serialization (proven race) + rider load escalation 5→10→20→30.
+- [ ] Terminal order-state protection; restaurant accept/pickup atomicity.
+- [ ] Service/finance RLS security fixes.
+- [ ] Delivery route connector (openrouteservice 410): switch to POST GeoJSON.
+
 # Current request — Phone account profile clarity
 - [x] Hide the synthetic phone-auth email from display and updates so future OTP sign-in remains intact.
 - [x] Add persistent bilingual labels, clear optional-address guidance and a read-only verified phone field.
