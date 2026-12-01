@@ -51,7 +51,7 @@ const Install = () => {
         <CardContent className="space-y-4">
           {ref && (
             <div className="p-4 rounded-lg bg-primary/10 border border-primary/30 text-center space-y-2">
-              <p className="text-sm text-muted-foreground">{tr("Your friend's code — Use when signing up to get Rs 50 reward on your first order", "آپ کے دوست کا کوڈ — اکاؤنٹ بناتے وقت لگائیں، پہلے آرڈر پر Rs 50 انعام")}</p>
+              <p className="text-sm text-muted-foreground">{tr("Your friend's code — Use when signing up — new customers get free delivery on their first order", "آپ کے دوست کا کوڈ — اکاؤنٹ بناتے وقت لگائیں، نئے صارف کے پہلے آرڈر پر مفت ڈیلیوری")}</p>
               <p className="text-3xl font-bold tracking-widest text-primary" dir="ltr">{ref}</p>
               <Button variant="outline" className="w-full" onClick={copyCode}>
                 {copied ? <Check className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />}

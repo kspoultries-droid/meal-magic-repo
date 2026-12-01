@@ -30,7 +30,7 @@ const AppShareButton = ({ section = "general", inline = false }: AppShareButtonP
   }, []);
 
   const handleShare = () => {
-    const extra = code ? `\n\nپہلے آرڈر پر Rs 50 انعام — میرا کوڈ: ${code}` : "";
+    const extra = code ? `\n\nنئے صارف کے پہلے آرڈر پر مفت ڈیلیوری — میرا کوڈ: ${code}` : "";
     const msg = `${SECTION_MESSAGES[section]}\n${shareLink(code)}${extra}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
   };
