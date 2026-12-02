@@ -44,9 +44,12 @@ Deno.serve(async req => {
     const connectionKey = Deno.env.get('UDC_OPENROUTESERVICE_API_KEY');
     if (!apiKey || !connectionKey) return reply({ error: 'Routing service is not configured' }, 503);
     // Riders use motorcycles: the two-wheeler profile takes lanes, galis and shortcuts that car routing avoids.
-    const query = new URLSearchParams({ start: `${rider.lng},${rider.lat}`, end: `${target.lng},${target.lat}` });
-    const response = await fetch(`https://connector-gateway.lovable.dev/udc_openrouteservice/v2/directions/cycling-regular?${query}`, {
-      headers: { Authorization: `Bearer ${apiKey}`, 'X-Connection-Api-Key': connectionKey }, signal: AbortSignal.timeout(15000),
+    // The legacy GET form was retired (410); POST GeoJSON returns the same feature shape.
+    const response = await fetch('https://connector-gateway.lovable.dev/udc_openrouteservice/v2/directions/cycling-regular/geojson', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'X-Connection-Api-Key': connectionKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ coordinates: [[rider.lng, rider.lat], [target.lng, target.lat]] }),
+      signal: AbortSignal.timeout(15000),
     });
     if (!response.ok) {
       const details = await response.text();

@@ -2,14 +2,14 @@
 - [ ] First-order free delivery for new customers: server-side in quote/create_order/create_shop_order (customer has no prior delivered order); UI text already updated.
 - [ ] Dish photo library (curated catalog of real dish photos) for owners.
 - [ ] Owner custom dish photo approval queue (not live until admin approves; category fallback).
-- [ ] Owner-editable restaurant delivery time (min–max minutes).
+- [x] Owner-editable restaurant delivery time (min–max minutes) — done without migration (existing delivery_time column).
 - [ ] Restaurant logo and minimum-order fields on restaurant page.
 - [ ] Owner hours save: repair guard_business_identity trigger.
 - [ ] guard_phone_verified server security (profiles.phone_verified user-writable).
 - [ ] Checkout active-order serialization (proven race) + rider load escalation 5→10→20→30.
 - [ ] Terminal order-state protection; restaurant accept/pickup atomicity.
 - [ ] Service/finance RLS security fixes.
-- [ ] Delivery route connector (openrouteservice 410): switch to POST GeoJSON.
+- [ ] Delivery route connector: code now uses POST GeoJSON, but the Lovable routing connector itself still answers 410 "Deprecated HeiGIT API URL" for every format; needs platform connector fix. Map keeps marker-only fallback.
 
 # Current request — Phone account profile clarity
 - [x] Hide the synthetic phone-auth email from display and updates so future OTP sign-in remains intact.

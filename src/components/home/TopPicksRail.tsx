@@ -5,6 +5,8 @@ import { useNavigate } from "react-router-dom";
 import { Star, Clock, Crown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { useDeliveryLocation } from "@/hooks/useDeliveryLocation";
+import { filterStoresByReach } from "@/lib/groceryReach";
 
 interface Pick {
   id: string;
@@ -12,6 +14,8 @@ interface Pick {
   image: string;
   rating: number;
   deliveryTime: string;
+  pickup_lat: number | null;
+  pickup_lng: number | null;
 }
 
 const fallbackImg =
@@ -19,15 +23,15 @@ const fallbackImg =
 
 const TopPicksRail = () => {
   const navigate = useNavigate();
-  const { data: picks = [], isPending: loading } = useQuery({
+  const { data: allPicks = [], isPending: loading } = useQuery({
     queryKey: ["food-top-picks"],
     queryFn: async (): Promise<Pick[]> => {
       const { data, error } = await supabase
         .from("restaurants")
-        .select("id, name, image_url, rating, delivery_time, is_active")
+        .select("id, name, image_url, rating, delivery_time, is_active, pickup_lat, pickup_lng")
         .eq("is_active", true)
         .order("rating", { ascending: false })
-        .limit(8);
+        .limit(40);
       if (error) throw error;
       return (data || []).map((r) => ({
           id: r.id,
@@ -35,9 +39,15 @@ const TopPicksRail = () => {
           image: r.image_url || fallbackImg,
           rating: r.rating || 0,
           deliveryTime: r.delivery_time || "30-45 min",
+          pickup_lat: r.pickup_lat ?? null,
+          pickup_lng: r.pickup_lng ?? null,
         }));
     },
   });
+
+  // Same 10 km display reach as the restaurant list, so far-away cities never appear as top picks.
+  const { location } = useDeliveryLocation();
+  const picks = filterStoresByReach(allPicks.map(p => ({ ...p, city_id: "food" })), location, { food: 10 }, false).slice(0, 8);
 
   if (loading) {
     return (
