@@ -20,6 +20,7 @@ import { StoreGridSkeleton } from "@/components/ui/skeleton-card";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useDeliveryLocation } from "@/hooks/useDeliveryLocation";
+import OutOfAreaCard from "@/components/common/OutOfAreaCard";
 import { filterStoresByReach, etaFromKm } from "@/lib/groceryReach";
 import { useCart } from "@/contexts/CartContext";
 import { availableShopQuantity } from "@/lib/shopOrders";
@@ -387,11 +388,7 @@ const Grocery = () => {
           debounced || activeCategory || openOnly || topRated || offersOnly ? (
             <div className="rounded-xl border bg-card py-6 text-center text-xs text-muted-foreground">{L("No shop matches — clear search or filters", "کوئی دکان نہیں ملی — تلاش یا فلٹر ہٹائیں")}</div>
           ) : (
-          <div className="rounded-lg bg-gradient-primary p-6 text-center shadow-glow">
-            <ShoppingBasket className="w-10 h-10 text-primary-foreground mx-auto mb-2" />
-            <h3 className="text-lg font-extrabold text-primary-foreground mb-1">{t("grocery.comingSoon")}</h3>
-            <p className="text-primary-foreground/80 text-xs">{t("grocery.noStores")}</p>
-          </div>
+          <OutOfAreaCard />
           )
         ) : (
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">

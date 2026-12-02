@@ -14,6 +14,12 @@ import { useState } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { foodStartingPrice } from "@/lib/foodPresentation";
 import { matchesSearch } from "@/lib/searchMatch";
+import { useDeliveryLocation } from "@/hooks/useDeliveryLocation";
+import { filterStoresByReach } from "@/lib/groceryReach";
+import OutOfAreaCard from "@/components/common/OutOfAreaCard";
+
+/** Display-only food radius; the server eligibility predicate stays authoritative at checkout. */
+const FOOD_DISPLAY_KM = 10;
 
 export interface MenuItem {
   id: string;
@@ -42,6 +48,8 @@ export interface Restaurant {
   deliveryMode?: string | null;
   minPrice?: number | null;
   paysDeliveryFee?: boolean;
+  pickup_lat?: number | null;
+  pickup_lng?: number | null;
 }
 
 interface RestaurantGridProps {
@@ -64,7 +72,7 @@ const RestaurantGrid = ({ searchQuery, activeCategory, quickFilter = null, onCle
     queryFn: async (): Promise<Restaurant[]> => {
       const { data: rests, error: restError } = await supabase
         .from("restaurants")
-        .select("id, name, image_url, rating, delivery_time, cuisines, is_active, created_at, pickup_address, delivery_mode, description, pays_delivery_fee");
+        .select("id, name, image_url, rating, delivery_time, cuisines, is_active, created_at, pickup_address, delivery_mode, description, pays_delivery_fee, pickup_lat, pickup_lng");
 
       if (restError) throw restError;
       if (rests?.length) {
@@ -89,6 +97,8 @@ const RestaurantGrid = ({ searchQuery, activeCategory, quickFilter = null, onCle
           pickupAddress: r.pickup_address,
           deliveryMode: r.delivery_mode,
           paysDeliveryFee: r.pays_delivery_fee === true,
+          pickup_lat: (r as any).pickup_lat ?? null,
+          pickup_lng: (r as any).pickup_lng ?? null,
           minPrice: foodStartingPrice((menus || []).filter((m) => m.restaurant_id === r.id)),
           menuItems: (menus || []).filter((m) => m.restaurant_id === r.id).map((m) => ({
             id: m.id, name: m.name, price: m.price,
@@ -105,7 +115,10 @@ const RestaurantGrid = ({ searchQuery, activeCategory, quickFilter = null, onCle
     },
   });
 
-  const filtered = restaurants.filter((r) => {
+  const { location: deliveryLoc } = useDeliveryLocation();
+  const nearby = filterStoresByReach(restaurants.map(r => ({ ...r, city_id: "food" })), deliveryLoc, { food: FOOD_DISPLAY_KM }, false);
+  const outOfArea = !loading && !isError && restaurants.length > 0 && nearby.length === 0;
+  const filtered = nearby.filter((r) => {
     const matchesCategory = matchesFoodCategory(activeCategory, [...r.cuisines, ...r.menuItems.flatMap(item => [item.name, item.category])]);
     const query = searchQuery.trim().toLowerCase();
     const matchesQuery = matchesSearch(query, r.name, ...r.cuisines) || r.menuItems.some(item => matchesSearch(query, item.name, item.description, item.category));
@@ -129,6 +142,10 @@ const RestaurantGrid = ({ searchQuery, activeCategory, quickFilter = null, onCle
   const dishes = filtered.flatMap(restaurant => restaurant.menuItems
     .filter(item => matchesFoodCategory(activeCategory, [item.name, item.category]) && matchesSearch(searchQuery, item.name, item.description, item.category, restaurant.name))
     .map(item => ({ item, restaurant })));
+
+  if (outOfArea) return (
+    <section className="container mx-auto max-w-xl px-4 pt-5 pb-16"><OutOfAreaCard /></section>
+  );
 
   if (dishesOnly && !loading) return (
     <section className="container mx-auto max-w-5xl px-4 pb-16">
