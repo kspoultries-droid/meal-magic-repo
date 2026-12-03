@@ -1,6 +1,6 @@
 # SERVER-BLOCKED — do after migration-history (0113/0114) repair
 - [ ] Restaurant-only new-customer first-order subsidy capped at Rs 150: authorized quote/create_order/settlement; do not advertise as active before enforcement. Bazar has separate first-eligible-order-only support capped at Rs 150, never unlimited heavy/courier delivery.
-- [ ] Dish photo library (curated catalog of real dish photos) for owners.
+- [x] Dish photo library for owners — done without migration: 15 CDN sample photos in add/edit dish forms, name-matched first.
 - [ ] Owner custom dish photo approval queue (not live until admin approves; category fallback).
 - [x] Owner-editable restaurant delivery time (min–max minutes) — done without migration (existing delivery_time column).
 - [ ] Restaurant logo and minimum-order fields on restaurant page.
@@ -217,7 +217,7 @@
 - [x] All dashboards + admin/rider/support/services/vendor/media/common components — verified 0 Urdu UI text in EN mode on admin, restaurant, rider, support dashboards
 
 ## Phase 4: Remaining
-- [ ] Partner.tsx, Services.tsx, Reels.tsx, Install.tsx, ResetPassword.tsx, StandaloneStore.tsx, CompanyInfo.tsx
+- [x] Partner.tsx, Services.tsx, Reels.tsx, Install.tsx, ResetPassword.tsx, StandaloneStore.tsx, CompanyInfo.tsx — source scan 2026-12-03: every Urdu UI string is wrapped in tr/L.
 
 ## Rider map, cards, shop accounts, banner (Nov 8)
 - [x] Two-wheeler route, faster redraw from rider GPS, dashed last leg to exact pin

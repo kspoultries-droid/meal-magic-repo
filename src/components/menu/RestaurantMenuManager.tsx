@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { Plus, Trash2, Pencil, Star } from "lucide-react";
 import ProductPhotoUploader from "@/components/media/ProductPhotoUploader";
 import PhotoTips from "@/components/media/PhotoTips";
+import DishPhotoLibrary from "@/components/menu/DishPhotoLibrary";
 import { VariantsEditor, OptionGroupsEditor, sanitizeVariants, sanitizeGroups, type VariantRow, type OptionGroupRow } from "@/components/menu/MenuOptionsEditor";
 import { useQueryClient } from "@tanstack/react-query";
 import MenuBasicFields from "@/components/menu/MenuBasicFields";
@@ -286,6 +287,7 @@ export default function RestaurantMenuManager({ restaurantId }: { restaurantId?:
                   const url = await uploadImage(photo.file);
                   if (url) setForm((prev) => ({ ...prev, image_url: url }));
                 }} />
+                <DishPhotoLibrary dishName={form.name} value={form.image_url} disabled={uploading || savingItem} onPick={(url) => setForm((prev) => ({ ...prev, image_url: url }))} />
                 <PhotoTips />
                 {uploading && <p className="text-[11px] text-muted-foreground">{t("rest.uploading")}</p>}
                 {form.image_url && <img src={form.image_url} alt="preview" className="w-20 h-20 rounded-lg object-cover" />}
@@ -387,6 +389,7 @@ export default function RestaurantMenuManager({ restaurantId }: { restaurantId?:
                   if (!url) return;
                   setEditForm((prev) => ({ ...prev, image_url: url }));
                 }} />
+                <DishPhotoLibrary dishName={editForm.name} value={editForm.image_url} disabled={uploading || savingItem} onPick={(url) => setEditForm((prev) => ({ ...prev, image_url: url }))} />
                 <PhotoTips />
                 {uploading && <p className="text-[11px] text-muted-foreground">{t("rest.uploading")}</p>}
                 {editForm.image_url && <img src={editForm.image_url} alt="preview" className="w-20 h-20 rounded-lg object-cover" />}
