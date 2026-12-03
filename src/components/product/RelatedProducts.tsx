@@ -1,5 +1,6 @@
 import { img } from "@/lib/imageUrl";
 import { useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import { Package } from "lucide-react";
 
 export interface RelatedItem {
@@ -18,15 +19,15 @@ const RelatedProducts = ({ items, title = "ملتی جلتی اشیاء" }: { it
   return (
     <section className="px-4 pt-4">
       <h2 className="text-sm font-extrabold text-foreground mb-2.5">{title}</h2>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+      <div className="no-scrollbar flex gap-2.5 overflow-x-auto pb-2">
         {items.map((p) => {
           const eff = p.wholesale_price ?? p.discount_price ?? p.price;
           const off = eff < p.price ? Math.round(((p.price - eff) / p.price) * 100) : 0;
           return (
-            <button
+            <Button variant="ghost"
               key={p.id}
               onClick={() => navigate(`/product/${p.id}`)}
-              className="text-left bg-card rounded-2xl border overflow-hidden active:scale-[0.98] transition-transform"
+              className="block h-auto w-40 shrink-0 whitespace-normal rounded-lg border bg-card p-0 text-start hover:bg-card"
             >
               <div className="relative aspect-square bg-secondary flex items-center justify-center overflow-hidden">
                 {p.image_url ? (
@@ -47,7 +48,7 @@ const RelatedProducts = ({ items, title = "ملتی جلتی اشیاء" }: { it
                   {off > 0 && <span className="text-[10px] text-muted-foreground line-through">Rs {p.price}</span>}
                 </div>
               </div>
-            </button>
+            </Button>
           );
         })}
       </div>

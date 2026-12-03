@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/tr";
 import { img } from "@/lib/imageUrl";
 import { useState } from "react";
 import { Package, Star } from "lucide-react";
@@ -10,6 +11,7 @@ interface Props {
 }
 
 const ProductGallery = ({ images, name, rating = 0, soldCount = 0 }: Props) => {
+  const [failed, setFailed] = useState<string[]>([]);
   const [active, setActive] = useState(0);
   const list = images.filter(Boolean);
 
@@ -19,7 +21,7 @@ const ProductGallery = ({ images, name, rating = 0, soldCount = 0 }: Props) => {
         className="flex overflow-x-auto snap-x snap-mandatory scrollbar-hide aspect-square"
         onScroll={(e) => {
           const el = e.currentTarget;
-          setActive(Math.round(el.scrollLeft / el.clientWidth));
+          setActive(Math.round(Math.abs(el.scrollLeft) / el.clientWidth));
         }}
       >
         {list.length === 0 ? (
@@ -28,13 +30,9 @@ const ProductGallery = ({ images, name, rating = 0, soldCount = 0 }: Props) => {
           </div>
         ) : (
           list.map((src, i) => (
-            <img
-              key={i}
-              src={img(src, 900)}
-              alt={`${name} ${i + 1}`}
-              loading={i === 0 ? "eager" : "lazy"}
-              className="w-full h-full shrink-0 snap-center object-cover"
-            />
+            <div key={src} className="flex h-full w-full shrink-0 snap-center items-center justify-center bg-card">
+              {failed.includes(src) ? <Package className="size-16 text-muted-foreground" /> : <img src={img(src, 900)} alt={`${name} ${i + 1}`} loading={i === 0 ? "eager" : "lazy"} onError={() => setFailed(prev => [...prev, src])} className="h-full w-full object-contain" />}
+            </div>
           ))
         )}
       </div>
@@ -43,12 +41,12 @@ const ProductGallery = ({ images, name, rating = 0, soldCount = 0 }: Props) => {
       <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
         {list.length > 1 && (
           <span className="rounded-full bg-foreground/60 backdrop-blur-md px-3 py-1 text-[11px] font-bold text-background">
-            Item {active + 1}/{list.length}
+            {tr("Image", "تصویر")} {active + 1}/{list.length}
           </span>
         )}
         <span className="ml-auto flex items-center gap-1.5 rounded-full bg-foreground/60 backdrop-blur-md px-3 py-1 text-[11px] font-bold text-background">
           <Star className="w-3 h-3 fill-warning text-warning" />
-          {rating > 0 ? rating.toFixed(1) : "New"}
+          {rating > 0 ? rating.toFixed(1) : tr("New", "نئی")}
           {soldCount > 0 && <span className="opacity-80">· {soldCount} فروخت</span>}
         </span>
       </div>

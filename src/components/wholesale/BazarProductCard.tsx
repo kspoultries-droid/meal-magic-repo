@@ -22,6 +22,7 @@ export interface BazarProduct {
   rating?: number | null;
   category?: string | null;
   sold_count?: number | null;
+  stock_qty?: number | null;
   storeName?: string;
 }
 
@@ -44,11 +45,11 @@ const BazarProductCard = ({ product, onClick, compact, list = false, isWishliste
   const showImage = Boolean(imageUrl) && !imageFailed;
 
   return (
-    <article className={`group relative h-full overflow-hidden rounded-2xl border border-border bg-card shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-card ${compact ? "w-[10.5rem] shrink-0" : ""}`}>
+    <article className={`group relative h-full overflow-hidden rounded-lg border border-border bg-card transition-all hover:-translate-y-0.5 hover:shadow-card ${compact ? "w-[9.5rem] shrink-0" : ""}`}>
       <Button variant="ghost" onClick={onClick} className={list ? "flex h-auto w-full items-center justify-start gap-3 whitespace-normal p-2 text-start hover:bg-card" : "block h-auto w-full whitespace-normal p-0 text-start hover:bg-card"} aria-label={tr(`View ${displayText(product.name)}`, `${product.name} دیکھیں`)}>
         <div className={`relative shrink-0 overflow-hidden bg-accent ${list ? "size-24 rounded-md" : compact ? "aspect-square w-full" : "aspect-square w-full"}`}>
           {showImage ? (
-            <><img src={img(imageUrl as string, 400)} alt={product.name} loading="lazy" onError={() => setImageFailed(true)} className="relative h-full w-full object-contain p-1.5 bg-card transition-transform duration-500 group-hover:scale-105" /></>
+            <><img src={img(imageUrl as string, 400)} alt={product.name} loading="lazy" onError={() => setImageFailed(true)} className="relative h-full w-full object-contain p-1 bg-card transition-transform duration-500 group-hover:scale-105" /></>
           ) : (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-card via-secondary to-accent px-3 text-center text-accent-foreground">
               {(() => { const Icon = iconFor(product.category); return <span className="grid size-12 place-items-center rounded-2xl bg-primary/10 shadow-soft"><Icon className="size-6 text-primary" /></span>; })()}
@@ -57,11 +58,12 @@ const BazarProductCard = ({ product, onClick, compact, list = false, isWishliste
               {imageUrl && <ImageOff className="absolute bottom-2 right-2 size-3.5 text-muted-foreground" />}
             </div>
           )}
+          {product.stock_qty != null && product.stock_qty > 0 && product.stock_qty <= 5 && <span className="absolute bottom-0 inset-x-0 bg-background/95 px-2 py-1 text-[10px] font-semibold text-destructive">{tr(`Only ${product.stock_qty} left`, `صرف ${product.stock_qty} باقی`)}</span>}
           {off > 0 && <span className="absolute left-1.5 top-1.5 rounded-md bg-destructive px-1.5 py-1 text-[10px] font-bold text-destructive-foreground" dir="ltr">-{off}%</span>}
         </div>
         <div className={`min-w-0 space-y-1 ${list ? "flex-1 py-1" : "p-2"}`}>
-          <p dir="auto" className={`line-clamp-2 text-xs font-semibold leading-tight text-card-foreground ${list ? "min-h-0" : "min-h-[2.25rem]"}`}>{displayText(product.name)}</p>
-          <div className={list ? "" : "min-h-[2.5rem]"}>
+          <p dir="auto" className={`line-clamp-2 text-xs font-semibold leading-tight text-card-foreground ${list ? "min-h-0" : "h-8"}`}>{displayText(product.name)}</p>
+          <div className={list ? "" : "min-h-[2rem]"}>
             <p className="font-display text-base font-extrabold leading-none text-primary">Rs {effective.toLocaleString()}</p>
             <p className="mt-1 flex min-h-4 items-center gap-1 text-[10px]">{hasDiscount ? <><span className="text-muted-foreground line-through">Rs {product.price.toLocaleString()}</span><bdi dir="ltr" className="font-bold text-destructive">-{off}%</bdi></> : "\u00a0"}</p>
           </div>

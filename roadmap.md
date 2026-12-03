@@ -1,5 +1,5 @@
 # SERVER-BLOCKED — do after migration-history (0113/0114) repair
-- [ ] First-order free delivery for new customers: server-side in quote/create_order/create_shop_order (customer has no prior delivered order); UI text already updated.
+- [ ] Restaurant-only new-customer first-order subsidy capped at Rs 150: authorized quote/create_order/settlement; do not advertise as active before enforcement. Bazar has separate capped Rs 150 support, never unlimited heavy/courier delivery.
 - [ ] Dish photo library (curated catalog of real dish photos) for owners.
 - [ ] Owner custom dish photo approval queue (not live until admin approves; category fallback).
 - [x] Owner-editable restaurant delivery time (min–max minutes) — done without migration (existing delivery_time column).
@@ -250,3 +250,13 @@
 - [x] 16 transport/phone regression tests passed; mobile phone-entry screen rendered without runtime errors; build OK. Real SMS reception and completed login are not verified.
 - [x] User confirmed the application's OTP SMS now arrives on the receiving phone and phone login completed.
 - SERVER-BLOCKED security: drop direct customer INSERT policies "Customers create orders" (orders), "Customers create order items" (order_items), "Customers create grocery cart orders" (grocery_cart_orders); checkout RPCs are SECURITY DEFINER so they keep working.
+
+# Current request — Unified Bazar and product presentation
+- [x] Product persistent Store/Ask/Cart/Buy controls, selected-variant cart and same-store recommendations.
+- [x] Live rating/sold/stock, readable details, functional search and shared wishlist.
+- [x] Bazar functional quick channels, compact cards and synchronized filters.
+- [x] Actual voucher-expiry countdown and honest collection/terms; no artificial sale deadline.
+- [x] 473 tests / 100 suites; 4 signed-in responsive EN/UR scenarios and real variant/collected-voucher checkout readback; read-only backend verified. See docs/bazar-product-verification-2026-12-03.md. No order submitted.
+- [ ] Newly posted question → owner answer → customer notification end-to-end certification — live test writes not performed; public reads and isolated failure retention only verified.
+- [ ] Scheduled flash-sale lifecycle and promotion funding enforcement — blocked by migration freeze.
+- [ ] Cash coins, return guarantees and guaranteed delivery dates — blocked by absent approved/enforced policies.

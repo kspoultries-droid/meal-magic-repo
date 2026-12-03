@@ -1,3 +1,4 @@
+import { voucherIsVisible, promotionCountdown } from "@/lib/promotionWindow";
 import { tr } from "@/lib/i18n/tr";
 import { displayText } from "@/lib/i18n/displayText";
 import { useEffect, useState } from "react";
@@ -22,6 +23,9 @@ interface Voucher {
   min_order: number;
   scope: string;
   valid_until: string | null;
+  valid_from?: string | null;
+  usage_limit?: number | null;
+  used_count?: number | null;
 }
 
 const gradients = [
@@ -33,6 +37,7 @@ const gradients = [
 
 const BazarDeals = () => {
   const { isAdmin } = useAuth();
+  const [now, setNow] = useState(Date.now());
   const [vouchers, setVouchers] = useState<Voucher[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -47,7 +52,8 @@ const BazarDeals = () => {
     setLoaded(true);
   };
 
-  useEffect(() => { fetchVouchers(); }, []);
+  useEffect(() => { fetchVouchers(); const timer = window.setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
+  const activeVouchers = vouchers.filter(v => voucherIsVisible(v, now));
 
   const createVoucher = async () => {
     if (!form.code.trim() || !form.title.trim() || !form.discountValue) {
@@ -103,7 +109,7 @@ const BazarDeals = () => {
   };
 
   if (!loaded) return null;
-  if (vouchers.length === 0 && !isAdmin) return null;
+  if (activeVouchers.length === 0 && !isAdmin) return null;
 
   const daysLeft = (until: string | null) => {
     if (!until) return null;
@@ -117,20 +123,20 @@ const BazarDeals = () => {
     localStorage.setItem("bazar_collected_vouchers", JSON.stringify([...collected]));
     try { await navigator.clipboard.writeText(list.map((v) => v.code).join(" ")); } catch { /* ignore */ }
     setCopiedId(list.length === 1 ? list[0].id : "all");
-    toast.success(list.length === 1 ? tr(`Collected ${list[0].code} — auto-applies at checkout`, `${list[0].code} حاصل — چیک آؤٹ پر خود لگ جائے گا`) : tr("All vouchers collected — codes copied", "تمام واؤچر حاصل — کوڈ کاپی ہو گئے"));
+    toast.success(list.length === 1 ? tr(`Collected ${list[0].code} — saved — eligibility checked at checkout`, `${list[0].code} حاصل — محفوظ — اہلیت چیک آؤٹ پر طے ہوگی`) : tr("All vouchers collected — codes copied", "تمام واؤچر حاصل — کوڈ کاپی ہو گئے"));
   };
   const amount = (v: Voucher) => <bdi dir="ltr">{v.discount_type === "percent" ? <>{v.discount_value}<span className="text-sm">% OFF</span></> : <><span className="text-sm">Rs.</span>{v.discount_value}</>}</bdi>;
   const done = (v: Voucher) => collected.has(v.code) || copiedId === v.id || copiedId === "all";
 
-  const top = vouchers[0];
+  const top = activeVouchers[0];
   return (
     <section className="px-3 pt-2 sm:px-6">
-      <button onClick={() => setSheetOpen(true)} className="flex h-9 w-full items-center gap-2 rounded-lg border border-warning/40 bg-gradient-to-r from-warning/15 to-destructive/10 px-3 text-start">
+      <Button variant="ghost" onClick={() => setSheetOpen(true)} className="flex h-9 w-full items-center gap-2 rounded-lg border border-warning/40 bg-gradient-to-r from-warning/15 to-destructive/10 px-3 text-start">
         <Ticket className="size-4 shrink-0 text-destructive" />
-        {top ? <span className="min-w-0 flex-1 truncate text-xs font-bold text-foreground"><span className="text-destructive">{amount(top)}</span> · {tr(top.title, top.title_ur || top.title)}{vouchers.length > 1 && <span className="text-muted-foreground"> +{vouchers.length - 1}</span>}</span>
+        {top ? <span className="min-w-0 flex-1 truncate text-xs font-bold text-foreground"><span className="text-destructive">{amount(top)}</span> · {tr(top.title, top.title_ur || top.title)}{activeVouchers.length > 1 && <span className="text-muted-foreground"> +{activeVouchers.length - 1}</span>}</span>
           : <span className="flex-1 text-xs text-muted-foreground">{tr("No vouchers yet", "ابھی کوئی واؤچر نہیں")}</span>}
         <span className="shrink-0 text-[11px] font-extrabold text-destructive">{tr("Collect All ›", "سب حاصل کریں ›")}</span>
-      </button>
+      </Button>
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent side="bottom" className="max-h-[75vh] overflow-y-auto rounded-t-2xl">
@@ -138,9 +144,9 @@ const BazarDeals = () => {
             <SheetTitle className="flex items-center gap-1.5 text-base"><Ticket className="size-4 text-destructive" /> {tr("Voucher Hub", "واؤچر سینٹر")}</SheetTitle>
             {isAdmin && <button onClick={() => setDialogOpen(true)} className="me-8 flex items-center gap-0.5 rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold"><Plus className="size-3" /> {tr("New", "نیا")}</button>}
           </SheetHeader>
-          {vouchers.length > 1 && <Button size="sm" onClick={() => collect(vouchers)} className="mt-3 w-full rounded-full bg-gradient-to-r from-warning to-destructive text-xs font-extrabold text-destructive-foreground">{copiedId === "all" ? <Check className="size-4" /> : tr("Collect All", "سب حاصل کریں")}</Button>}
+          {activeVouchers.length > 1 && <Button size="sm" onClick={() => collect(activeVouchers)} className="mt-3 w-full rounded-full bg-gradient-to-r from-warning to-destructive text-xs font-extrabold text-destructive-foreground">{copiedId === "all" ? <Check className="size-4" /> : tr("Collect All", "سب حاصل کریں")}</Button>}
           <div className="mt-3 space-y-2">
-            {vouchers.map((v) => { const left = daysLeft(v.valid_until); return (
+            {activeVouchers.map((v) => { const left = daysLeft(v.valid_until); return (
               <div key={v.id} className="relative flex overflow-hidden rounded-xl border border-border bg-card">
                 <div className="flex w-24 shrink-0 flex-col items-center justify-center border-e border-dashed border-destructive/30 p-2 text-center">
                   <p className="text-xl font-black leading-none text-destructive">{amount(v)}</p>
@@ -148,7 +154,8 @@ const BazarDeals = () => {
                 </div>
                 <div className="flex min-w-0 flex-1 items-center justify-between gap-2 p-2">
                   <div className="min-w-0"><p className="truncate text-xs font-bold text-foreground">{tr(v.title, v.title_ur || v.title)}</p>
-                  <p className="flex items-center gap-1 text-[10px] text-muted-foreground"><Clock className="size-2.5" />{left !== null ? <>{left} {tr("days left", "دن باقی")}</> : v.code}</p></div>
+                  {v.max_discount != null && <p className="text-[10px] text-muted-foreground">{tr(`Up to Rs ${v.max_discount}`, `زیادہ سے زیادہ Rs ${v.max_discount}`)}</p>}
+                  <p className="flex flex-wrap items-center gap-1 text-[10px] text-muted-foreground"><Clock className="size-2.5" />{promotionCountdown(v.valid_until, now) ? <bdi dir="ltr" className="tabular-nums">{promotionCountdown(v.valid_until, now)}</bdi> : left !== null ? <>{left} {tr("days left", "دن باقی")}</> : v.code}</p></div>
                   <Button size="sm" variant={done(v) ? "outline" : "destructive"} onClick={() => collect([v])} className="h-7 shrink-0 rounded-full px-3 text-[11px] font-bold">{done(v) ? <><Check className="size-3" /> {tr("Collected", "حاصل")}</> : tr("Collect", "حاصل کریں")}</Button>
                 </div>
                 {isAdmin && <div className="absolute end-1 top-1 flex gap-0.5"><button onClick={() => closeVoucher(v.id)} title={tr("Close", "بند کریں")} className="grid size-5 place-items-center rounded-full bg-muted"><X className="size-3" /></button><button onClick={() => deleteVoucher(v.id)} title={tr("Delete", "حذف کریں")} className="grid size-5 place-items-center rounded-full bg-muted text-destructive"><Trash2 className="size-3" /></button></div>}

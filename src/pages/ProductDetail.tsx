@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, BadgeCheck, Check, ChevronRight, Clock3, Heart, MapPin, Minus, Plus, Share2, ShoppingBag, Star, Store, Truck } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, Check, ChevronRight, Clock3, Heart, MapPin, MessageCircle, Minus, Plus, Share2, ShoppingBag, Star, Store, Truck } from "lucide-react";
 import type { ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -18,6 +18,8 @@ import ProductQuickEdit from "@/components/product/ProductQuickEdit";
 import { useCityServices } from "@/hooks/useCityServices";
 import { deliveryPromise } from "@/lib/deliveryPromise";
 import SellerScoreCard from "@/components/product/SellerScoreCard";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import useBazarPrefs from "@/hooks/useBazarPrefs";
 import ReviewInsights from "@/components/product/ReviewInsights";
 
 
@@ -41,14 +43,18 @@ const ProductDetail = () => {
    const [activeTab, setActiveTab] = useState(new URLSearchParams(window.location.search).get("tab") || "overview");
    const [reviewSummary, setReviewSummary] = useState({ rating: 0, count: 0 });
    const [shopRating, setShopRating] = useState({ rating: 0, count: 0 });
-   const [liked, setLiked] = useState(false);
+   const { wishlist, toggleWishlist } = useBazarPrefs();
+   const [questionsOpen, setQuestionsOpen] = useState(false);
    const [selectedVariantId, setSelectedVariantId] = useState<string>("");
 
   useEffect(() => {
     if (!id) return;
+    let cancelled = false;
+    setQuestionsOpen(false);
     const load = async () => {
       setLoading(true);
       const { data: productDataRaw, error } = await supabase.from("grocery_products").select("*").eq("id", id).maybeSingle();
+      if (cancelled) return;
       const productData = productDataRaw as any;
       if (error || !productData) {
         setProduct(null);
@@ -62,6 +68,7 @@ const ProductDetail = () => {
        ]);
        const { data: shopSummary } = await supabase.rpc("shop_public_reviews", { _store_id: productData.store_id, _limit: 1 });
        setShopRating({ rating: Number((shopSummary as any)?.rating || 0), count: Number((shopSummary as any)?.count || 0) });
+       if (cancelled) return;
        recordRecent(productData, user?.id);
        setProduct(productData);
        setStore(storeData);
@@ -72,6 +79,7 @@ const ProductDetail = () => {
        setLoading(false);
     };
     load();
+    return () => { cancelled = true; };
   }, [id]);
 
   const [pickColor, setPickColor] = useState("");
@@ -155,13 +163,13 @@ const ProductDetail = () => {
   const cleanBrand = rawBrand && rawBrand !== store.name && !/(کریانہ|اسٹور|سٹور|مارٹ|جنرل|mart|store|kiryana|karyana|general)/i.test(rawBrand) ? rawBrand : "";
 
   return (
-    <div className="min-h-screen bg-secondary/40 pb-28">
+    <div className="min-h-screen bg-background pb-32">
       <header className="sticky top-0 z-40 border-b border-border/60 bg-background/90 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-5xl items-center gap-2 px-4">
           <Button variant="ghost" size="icon" aria-label={L("Back", "واپس")} onClick={() => navigate(-1)}><ArrowLeft className="h-5 w-5" /></Button>
-          <div className="flex-1 rounded-xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground">{L("Search products", "پروڈکٹ تلاش کریں")}</div>
+          <Button variant="outline" className="min-w-0 flex-1 justify-start text-xs text-muted-foreground" onClick={() => navigate(store.store_type === "wholesale" ? "/bazar" : "/grocery")}>{L("Search products", "پروڈکٹ تلاش کریں")}</Button>
           {(isAdmin || (user && store.owner_id === user.id)) && <ProductQuickEdit product={product} L={L} onSaved={setProduct} />}
-          <Button variant="ghost" size="icon" aria-label={L("Favourite", "پسندیدہ")} onClick={() => setLiked((value) => !value)}><Heart className={`h-5 w-5 ${liked ? "fill-destructive text-destructive" : ""}`} /></Button>
+          <Button variant="ghost" size="icon" aria-label={L("Favourite", "پسندیدہ")} onClick={() => toggleWishlist(product.id)}><Heart className={`h-5 w-5 ${wishlist.includes(product.id) ? "fill-destructive text-destructive" : ""}`} /></Button>
           <Button variant="ghost" size="icon" aria-label={L("Cart", "کارٹ")} onClick={() => setIsOpen(true)}><ShoppingBag className="h-5 w-5" /></Button>
         </div>
       </header>
@@ -183,16 +191,22 @@ const ProductDetail = () => {
               <Button variant="outline" size="icon" aria-label={L("Share", "شیئر کریں")} onClick={() => navigator.share?.({ title: product.name, url: window.location.href })}><Share2 className="h-4 w-4" /></Button>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-baseline gap-2">
+            <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+              <Button variant="ghost" size="sm" className="h-7 gap-1 px-0 text-xs" onClick={() => { setActiveTab("reviews"); document.getElementById("product-tabs")?.scrollIntoView({ block: "start", behavior: "smooth" }); }}>
+                <Star className="size-3.5 text-warning" />{reviewSummary.count > 0 ? `${reviewSummary.rating.toFixed(1)} (${reviewSummary.count})` : L("No reviews yet", "ابھی کوئی رائے نہیں")}
+              </Button>
+              {Number(product.sold_count) > 0 && <span>{Number(product.sold_count).toLocaleString()} {L("sold", "فروخت")}</span>}
+            </div>
+            <div className="mt-3 flex flex-wrap items-baseline gap-2">
               <span className="text-3xl font-black text-primary">Rs. {effectivePrice.toLocaleString()}</span>
               {hasDiscount && <span className="text-sm text-muted-foreground line-through">Rs. {listPrice.toLocaleString()}</span>}
             </div>
             {hasDiscount && <p className="mt-1 inline-flex rounded-lg bg-success/10 px-2.5 py-1 text-xs font-extrabold text-success">{L(`You save Rs. ${(listPrice - effectivePrice).toLocaleString()}`, `آپ کی بچت Rs. ${(listPrice - effectivePrice).toLocaleString()}`)}</p>}
             {availableQuantity !== null && availableQuantity > 0 && availableQuantity <= 5 && <p className="mt-2 text-xs font-extrabold text-destructive">{L(`Hurry! Only ${availableQuantity} left`, `جلدی کریں! صرف ${availableQuantity} باقی`)}</p>}
-            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-border/60 py-2 text-[11px] font-semibold text-muted-foreground">
-              {[L("Cash on delivery", "کیش آن ڈیلیوری"), L("Verified shop", "تصدیق شدہ دکان"), L("Check at delivery", "وصولی پر جانچ"), (() => { const dp = deliveryPromise(buyerCityId, store.city_id, !!store.ships_nationwide, cities.find((c: any) => c.id === store.city_id)?.name); return L(dp.en, dp.ur); })()].map((t) => <span key={t} className="inline-flex items-center gap-1"><Check className="h-3 w-3 text-success" />{t}</span>)}
+            <div className="mt-4 space-y-2 border-y border-border py-3 text-xs">
+              <div className="flex items-start gap-2"><Truck className="mt-0.5 size-4 shrink-0 text-primary" /><div><p className="font-semibold">{L("Delivery", "ڈیلیوری")}</p><p className="mt-1 text-muted-foreground">{product.delivery_days || L("Delivery estimate confirmed at checkout", "ڈیلیوری کا تخمینہ چیک آؤٹ پر معلوم ہوگا")}</p><p className="mt-1 text-muted-foreground">{L("Charges depend on destination, weight and vehicle; confirmed at checkout.", "کرایہ مقام، وزن اور گاڑی کے مطابق چیک آؤٹ پر طے ہوگا۔")}</p></div></div>
+              {(store.pays_delivery_fee || Number(store.free_delivery_above) > 0) && <div className="flex items-start gap-2"><BadgeCheck className="mt-0.5 size-4 shrink-0 text-success" /><p className="text-muted-foreground">{store.pays_delivery_fee ? L("Shop pays eligible local bike delivery.", "اہل مقامی بائیک ڈیلیوری کا کرایہ دکان دے گی۔") : L(`Shop pays eligible local bike delivery on orders from Rs ${Number(store.free_delivery_above).toLocaleString()}.`, `Rs ${Number(store.free_delivery_above).toLocaleString()} کی خریداری سے اہل مقامی بائیک ڈیلیوری کا کرایہ دکان دے گی۔`)} {L("Courier and larger vehicles excluded.", "کوریئر اور بڑی گاڑی شامل نہیں۔")}</p></div>}
             </div>
-            {product.delivery_days && <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground"><Truck className="h-3.5 w-3.5 text-primary" />{L(`Delivery: ${product.delivery_days}`, `ڈیلیوری: ${product.delivery_days}`)}</p>}
             {product.min_order_qty > 1 && <p className="mt-2 text-xs font-bold text-destructive">{L(`Minimum order: ${product.min_order_qty} pcs`, `کم از کم آرڈر: ${product.min_order_qty} عدد`)}</p>}
             {matrix && (
               <div className="mt-4 space-y-4">
@@ -242,12 +256,12 @@ const ProductDetail = () => {
           </div>
         </section>
 
-        <nav className="sticky top-14 z-30 mt-3 border-y border-border/60 bg-background/95 px-4 backdrop-blur-xl sm:rounded-2xl sm:border">
+        <nav id="product-tabs" className="scroll-mt-14 sticky top-14 z-30 mt-3 border-y border-border/60 bg-background/95 px-4 backdrop-blur-xl sm:rounded-2xl sm:border">
            <div className="flex gap-5 overflow-x-auto scrollbar-hide">
              {[{ id: "overview", label: L("Overview", "جائزہ") }, { id: "details", label: L("Details", "تفصیل") }, { id: "reviews", label: L("Ratings", "ریٹنگز") }, { id: "questions", label: L("Questions", "سوالات") }, { id: "related", label: L("Similar items", "ملتی جلتی اشیاء") }].map((tab) => (
-               <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`shrink-0 border-b-2 py-3 text-xs font-bold transition-colors ${activeTab === tab.id ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}>
+               <Button variant="ghost" key={tab.id} onClick={() => setActiveTab(tab.id)} className={`shrink-0 border-b-2 py-3 text-xs font-bold transition-colors ${activeTab === tab.id ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}>
                  {tab.label}
-               </button>
+               </Button>
              ))}
            </div>
         </nav>
@@ -256,7 +270,7 @@ const ProductDetail = () => {
           <section className="mt-3 space-y-3 px-4">
             {activeTab === "overview" && (
               <>
-                <div className="rounded-2xl border border-border bg-card p-4">
+                <div className="border-b border-border py-4">
                   <h2 className="text-sm font-extrabold text-foreground">{L("About this product", "اس پروڈکٹ کے بارے میں")}</h2>
                   {product.description ? (
                     <p dir="auto" className="mt-2 whitespace-pre-line text-start text-sm leading-7 text-muted-foreground">{product.description}</p>
@@ -266,11 +280,12 @@ const ProductDetail = () => {
                       {product.weight && <li>{L("Weight / size", "وزن / سائز")}: {product.weight}</li>}
                       {product.unit && <li>{L("Unit", "یونٹ")}: {L(`per ${U(product.unit)}`, `فی ${product.unit}`)}</li>}
                       <li>{L("Price", "قیمت")}: Rs. {effectivePrice.toLocaleString()}{product.min_order_qty > 1 ? L(` · min ${product.min_order_qty} pcs`, ` · کم از کم ${product.min_order_qty} عدد`) : ""}</li>
-                      <li>{L(`Verified by ${store.name}, delivered with safe packing.`, `${store.name} سے تصدیق شدہ، محفوظ پیکنگ کے ساتھ ڈیلیوری۔`)}</li>
+
                     </ul>
                   )}
                   {Array.isArray(product.tags) && product.tags.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{product.tags.map((tag: string) => <span key={tag} className="rounded-full bg-accent px-3 py-1 text-[10px] font-bold text-accent-foreground">{tag}</span>)}</div>}
                 </div>
+                {Array.isArray(product.tags) && product.tags.length > 0 && <div className="py-3"><h2 className="text-sm font-bold">{L("Highlights", "اہم خصوصیات")}</h2><ul className="mt-2 list-inside list-disc space-y-1 text-sm text-muted-foreground">{product.tags.map((tag: string) => <li key={tag}>{tag}</li>)}</ul></div>}
                 <DetailsBlock specs={product.specs} sku={product.sku} brand={cleanBrand} weight={product.weight || (product.weight_kg ? `${product.weight_kg} kg` : undefined)} unit={U(product.unit)} warranty={warrantyFrom(product.description)} />
               </>
             )}
@@ -286,39 +301,26 @@ const ProductDetail = () => {
           <SellerScoreCard storeId={store.id} name={store.name} L={L} onOpen={() => navigate(store.store_type === "wholesale" ? `/bazar/${store.id}` : `/grocery/${store.id}`)} />
         </section>
 
-        <RelatedProducts items={related} title={L("Similar items", "ملتی جلتی اشیاء")} />
+        <RelatedProducts items={related} title={L("More from this store", "اسی دکان کی مزید اشیاء")} />
       </main>
 
       <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border/60 bg-background/95 px-3 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_hsl(var(--foreground)/0.25)] backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-5xl items-center gap-2 overflow-hidden">
-          {quantity > 0 && (
-            <div className="flex h-11 shrink-0 items-center gap-1 rounded-xl border border-border bg-card px-1">
-              <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={L("Decrease", "کم کریں")} onClick={() => cartLine && updateQuantity(cartLine.id, quantity - 1)}><Minus className="h-4 w-4" /></Button>
-              <span className="w-5 text-center text-sm font-extrabold">{quantity}</span>
-              <Button variant="ghost" size="icon" className="h-8 w-8 text-primary" aria-label={L("Increase", "بڑھائیں")} onClick={addToCart}><Plus className="h-4 w-4" /></Button>
-            </div>
-          )}
-          {quantity > 0 ? (<>
-            <Button variant="outline" className="h-11 min-w-0 flex-1 rounded-xl border-primary/40 px-2 text-[13px] font-extrabold text-primary shadow-sm" onClick={() => navigate(store.store_type === "wholesale" ? `/bazar/${store.id}` : `/grocery/${store.id}`)}>
-              <Store className="me-1.5 h-4 w-4 shrink-0" />
-              <span className="truncate">{L("Add more items", "مزید اشیاء لیں")}</span>
-            </Button>
-            <Button className="h-11 min-w-0 flex-1 rounded-xl bg-gradient-to-l from-primary to-primary/80 px-2 text-[13px] font-extrabold shadow-lg shadow-primary/25" disabled={selectedItems.length === 0} onClick={() => { if (selectedItems.length > 0) navigate("/checkout"); }}>
-              <span className="truncate">{L("Checkout", "چیک آؤٹ")} ({selectedItems.reduce((n, i) => n + i.quantity, 0)})</span>
-              <ArrowRight className="ms-1.5 h-4 w-4 shrink-0 rtl:rotate-180" />
-            </Button>
-          </>) : (<>
-          <Button variant="outline" className="h-11 min-w-0 flex-1 rounded-xl border-primary/40 px-2 text-[13px] font-extrabold text-primary shadow-sm" onClick={addToCart}>
-            <ShoppingBag className="me-1.5 h-4 w-4 shrink-0" />
-            <span className="truncate">{L("Add to cart", "کارٹ میں شامل")}</span>
-          </Button>
-          <Button className="h-11 min-w-0 flex-1 rounded-xl bg-gradient-to-l from-primary to-primary/80 px-2 text-[13px] font-extrabold shadow-lg shadow-primary/25" onClick={buyNow}>
-            <span className="truncate">{L("Buy now", "ابھی خریدیں")}</span>
-            <ArrowRight className="ms-1.5 h-4 w-4 shrink-0 rtl:rotate-180" />
-          </Button>
-          </>)}
+        <div className="mx-auto w-full max-w-5xl">
+          {quantity > 0 && <div className="mb-2 flex items-center justify-between text-xs"><span className="font-semibold">{L("In cart", "کارٹ میں")} · Rs {(effectivePrice * quantity).toLocaleString()}</span><div className="flex items-center gap-2"><Button variant="outline" size="icon" className="size-7" aria-label={L("Decrease", "کم کریں")} onClick={() => cartLine && updateQuantity(cartLine.id, quantity - 1)}><Minus className="size-3" /></Button><span className="w-6 text-center font-bold">{quantity}</span><Button variant="outline" size="icon" className="size-7" aria-label={L("Increase", "بڑھائیں")} onClick={addToCart}><Plus className="size-3" /></Button></div></div>}
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" className="h-12 w-11 shrink-0 flex-col gap-1 px-0 text-[10px]" aria-label={L("Visit store", "دکان کھولیں")} onClick={() => navigate(store.store_type === "wholesale" ? `/bazar/${store.id}` : `/grocery/${store.id}`)}><Store className="size-5" />{L("Store", "دکان")}</Button>
+            <Button variant="ghost" className="h-12 w-11 shrink-0 flex-col gap-1 px-0 text-[10px]" aria-label={L("Ask seller", "دکاندار سے پوچھیں")} onClick={() => setQuestionsOpen(true)}><MessageCircle className="size-5" />{L("Ask", "سوال")}</Button>
+            <Button variant="outline" className="h-12 min-w-0 flex-1 whitespace-normal px-2 text-xs font-bold text-primary" disabled={availableQuantity === 0} onClick={addToCart}>{L("Add to cart", "کارٹ میں شامل")}</Button>
+            <Button className="h-12 min-w-0 flex-1 whitespace-normal px-2 text-xs font-bold" disabled={availableQuantity === 0} onClick={quantity > 0 ? () => { if (selectedItems.length) navigate("/checkout"); else setIsOpen(true); } : buyNow}>{quantity > 0 ? L("Checkout", "چیک آؤٹ") : L("Buy now", "ابھی خریدیں")}</Button>
+          </div>
         </div>
       </div>
+      <Sheet open={questionsOpen} onOpenChange={setQuestionsOpen}>
+        <SheetContent side="bottom" className="z-[60] max-h-[85dvh] overflow-y-auto">
+          <SheetHeader><SheetTitle>{L("Ask seller", "دکاندار سے پوچھیں")}</SheetTitle><SheetDescription>{product.name} · {store.name}</SheetDescription></SheetHeader>
+          {questionsOpen && <ProductQuestions key={product.id} productId={product.id} storeId={store.id} storeOwnerId={store.owner_id} />}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 };
@@ -335,7 +337,7 @@ const warrantyFrom = (text?: string | null) => { const m = String(text || "").ma
    const entries = specs && typeof specs === "object" && !Array.isArray(specs) ? Object.entries(specs as Record<string, unknown>) : [];
    const dupKey = (k: string) => (/^(brand|برانڈ)$/i.test(k.trim()) && !!brand) || (/^(weight|وزن)$/i.test(k.trim()) && !!weight) || (/^(unit|یونٹ)$/i.test(k.trim()) && !!unit);
   const hasWarrantySpec = entries.some(([k]) => /warrant/i.test(k));
-   return <div className="rounded-2xl border border-border bg-card p-4"><h2 className="text-sm font-extrabold text-foreground">{L("Specifications", "خصوصیات")}</h2><div className="mt-3 divide-y divide-border">{[[L("Brand", "برانڈ"), brand], [L("Weight", "وزن"), weight], [L("Unit", "یونٹ"), unit], [L("Warranty", "وارنٹی"), hasWarrantySpec ? undefined : warranty], ["SKU", sku], ...entries.filter(([key]) => !dupKey(key)).map(([key, value]) => [key, String(value)])].filter(([, value]) => value).map(([key, value]) => <div key={String(key)} className="flex items-center justify-between gap-4 py-2 text-xs"><span className="text-muted-foreground">{key}</span><bdi dir="auto" className="font-bold text-foreground">{/warrant|وارنٹی/i.test(String(key)) ? fmtWarranty(String(value), lang) : value}</bdi></div>)}</div></div>;
+   return <div className="border-b border-border py-4"><h2 className="text-sm font-extrabold text-foreground">{L("Specifications", "خصوصیات")}</h2><div className="mt-3 divide-y divide-border">{[[L("Brand", "برانڈ"), brand], [L("Weight", "وزن"), weight], [L("Unit", "یونٹ"), unit], [L("Warranty", "وارنٹی"), hasWarrantySpec ? undefined : warranty], ["SKU", sku], ...entries.filter(([key]) => !dupKey(key)).map(([key, value]) => [key, String(value)])].filter(([, value]) => value).map(([key, value]) => <div key={String(key)} className="flex items-center justify-between gap-4 py-2 text-xs"><span className="text-muted-foreground">{key}</span><bdi dir="auto" className="font-bold text-foreground">{/warrant|وارنٹی/i.test(String(key)) ? fmtWarranty(String(value), lang) : value}</bdi></div>)}</div></div>;
  };
 
  const ReviewList = ({ reviews, summary, store, shop }: { reviews: any[]; summary: { rating: number; count: number }; store: any; shop: { rating: number; count: number } }) => {
