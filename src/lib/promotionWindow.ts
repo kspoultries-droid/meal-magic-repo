@@ -15,3 +15,27 @@ export function voucherIsVisible(v: { valid_until?: string | null; valid_from?: 
   if (v.valid_from && (!Number.isFinite(Date.parse(v.valid_from)) || Date.parse(v.valid_from) > now)) return false;
   return v.usage_limit == null || Number(v.used_count || 0) < v.usage_limit;
 }
+
+export type VoucherScheduleError = "invalid-start" | "invalid-end" | "end-before-start" | null;
+
+export function localDateTimeToIso(value: string): string | null {
+  if (!value) return null;
+  const time = new Date(value).getTime();
+  return Number.isFinite(time) ? new Date(time).toISOString() : null;
+}
+
+export function isoToLocalDateTime(value: string | null | undefined): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "";
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
+export function voucherScheduleError(validFrom: string, validUntil: string): VoucherScheduleError {
+  const from = validFrom ? localDateTimeToIso(validFrom) : null;
+  const until = validUntil ? localDateTimeToIso(validUntil) : null;
+  if (validFrom && !from) return "invalid-start";
+  if (validUntil && !until) return "invalid-end";
+  if (from && until && Date.parse(until) <= Date.parse(from)) return "end-before-start";
+  return null;
+}

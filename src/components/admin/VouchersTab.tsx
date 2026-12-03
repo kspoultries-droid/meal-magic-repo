@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Plus, Trash2, RefreshCw, Ticket, Eye, EyeOff } from "lucide-react";
+import { isoToLocalDateTime, localDateTimeToIso, voucherIsVisible, voucherScheduleError } from "@/lib/promotionWindow";
 
 const SCOPE_LABELS: Record<string, string> = {
   all: tr("🌐 Everywhere", "🌐 ہر جگہ"),
@@ -32,6 +33,7 @@ const VouchersTab = () => {
   const [maxDiscount, setMaxDiscount] = useState("");
   const [minOrder, setMinOrder] = useState("0");
   const [scope, setScope] = useState("all");
+  const [validFrom, setValidFrom] = useState("");
   const [validUntil, setValidUntil] = useState("");
   const [usageLimit, setUsageLimit] = useState("");
   const [sortOrder, setSortOrder] = useState("0");
@@ -48,13 +50,17 @@ const VouchersTab = () => {
   const resetForm = () => {
     setCode(""); setTitle(""); setTitleUr(""); setDescription("");
     setDiscountType("percent"); setDiscountValue(""); setMaxDiscount("");
-    setMinOrder("0"); setScope("all"); setValidUntil(""); setUsageLimit(""); setSortOrder("0");
+    setMinOrder("0"); setScope("all"); setValidFrom(""); setValidUntil(""); setUsageLimit(""); setSortOrder("0");
     setEditId(null);
   };
 
   const saveVoucher = async () => {
     if (!code.trim() || !title.trim() || !discountValue) {
       toast.error(tr("Code, title, and discount value are required", "کوڈ، ٹائٹل اور رعایت کی قیمت ضروری ہے"));
+      return;
+    }
+    if (voucherScheduleError(validFrom, validUntil)) {
+      toast.error(tr("End time must be after the start time", "اختتامی وقت شروع کے وقت کے بعد ہونا چاہیے"));
       return;
     }
     const payload: any = {
@@ -65,7 +71,8 @@ const VouchersTab = () => {
       max_discount: maxDiscount ? parseFloat(maxDiscount) : null,
       min_order: parseFloat(minOrder) || 0,
       scope,
-      valid_until: validUntil ? new Date(validUntil + "T23:59:59").toISOString() : null,
+      valid_from: localDateTimeToIso(validFrom) || new Date().toISOString(),
+      valid_until: localDateTimeToIso(validUntil),
       usage_limit: usageLimit ? parseInt(usageLimit) : null,
       sort_order: parseInt(sortOrder) || 0,
     };
@@ -88,7 +95,8 @@ const VouchersTab = () => {
     setDescription(v.description || ""); setDiscountType(v.discount_type);
     setDiscountValue(v.discount_value?.toString()); setMaxDiscount(v.max_discount?.toString() || "");
     setMinOrder(v.min_order?.toString() || "0"); setScope(v.scope);
-    setValidUntil(v.valid_until ? v.valid_until.split("T")[0] : "");
+    setValidFrom(isoToLocalDateTime(v.valid_from));
+    setValidUntil(isoToLocalDateTime(v.valid_until));
     setUsageLimit(v.usage_limit?.toString() || ""); setSortOrder(v.sort_order?.toString() || "0");
     setDialogOpen(true);
   };
@@ -160,8 +168,12 @@ const VouchersTab = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="text-xs text-muted-foreground">{tr("Expiry date", "میعاد ختم (تاریخ)")}</label>
-                    <Input type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />
+                    <label className="text-xs text-muted-foreground">{tr("Starts (optional)", "آغاز (اختیاری)")}</label>
+                    <Input aria-label={tr("Start date and time", "شروع کی تاریخ اور وقت")} type="datetime-local" step={60} value={validFrom} onChange={(e) => setValidFrom(e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground">{tr("Ends (optional)", "اختتام (اختیاری)")}</label>
+                    <Input aria-label={tr("End date and time", "ختم ہونے کی تاریخ اور وقت")} type="datetime-local" step={60} value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />
                   </div>
                 </div>
 
@@ -196,7 +208,8 @@ const VouchersTab = () => {
                   <TableHead>{tr("Section", "سیکشن")}</TableHead>
                   <TableHead>{tr("Min", "کم از کم")}</TableHead>
                   <TableHead>{tr("Usage", "استعمال")}</TableHead>
-                  <TableHead>{tr("Expiry", "میعاد")}</TableHead>
+                  <TableHead>{tr("Starts", "آغاز")}</TableHead>
+                  <TableHead>{tr("Ends", "اختتام")}</TableHead>
                   <TableHead>{tr("Status", "سٹیٹس")}</TableHead>
                   <TableHead>{tr("Actions", "ایکشنز")}</TableHead>
                 </TableRow>
@@ -215,10 +228,11 @@ const VouchersTab = () => {
                     <TableCell><Badge variant="outline" className="text-xs">{SCOPE_LABELS[v.scope] || v.scope}</Badge></TableCell>
                     <TableCell className="text-xs">Rs {v.min_order}</TableCell>
                     <TableCell className="text-xs">{v.used_count}{v.usage_limit ? ` / ${v.usage_limit}` : ""}</TableCell>
-                    <TableCell className="text-xs">{v.valid_until ? v.valid_until.split("T")[0] : "—"}</TableCell>
+                    <TableCell className="text-xs"><bdi dir="ltr">{v.valid_from ? new Date(v.valid_from).toLocaleString() : "—"}</bdi></TableCell>
+                    <TableCell className="text-xs"><bdi dir="ltr">{v.valid_until ? new Date(v.valid_until).toLocaleString() : "—"}</bdi></TableCell>
                     <TableCell>
-                      <Badge className={v.is_active ? "bg-success text-success-foreground" : "bg-muted text-muted-foreground"}>
-                        {v.is_active ? tr("Active", "فعال") : tr("Inactive", "غیر فعال")}
+                      <Badge className={v.is_active && voucherIsVisible(v) ? "bg-success text-success-foreground" : "bg-muted text-muted-foreground"}>
+                        {!v.is_active ? tr("Inactive", "غیر فعال") : voucherIsVisible(v) ? tr("Active", "فعال") : v.valid_from && Date.parse(v.valid_from) > Date.now() ? tr("Scheduled", "شیڈول شدہ") : tr("Ended", "ختم شدہ")}
                       </Badge>
                     </TableCell>
                     <TableCell>

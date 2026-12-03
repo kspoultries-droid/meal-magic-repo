@@ -1,5 +1,5 @@
 # SERVER-BLOCKED — do after migration-history (0113/0114) repair
-- [ ] Restaurant-only new-customer first-order subsidy capped at Rs 150: authorized quote/create_order/settlement; do not advertise as active before enforcement. Bazar has separate capped Rs 150 support, never unlimited heavy/courier delivery.
+- [ ] Restaurant-only new-customer first-order subsidy capped at Rs 150: authorized quote/create_order/settlement; do not advertise as active before enforcement. Bazar has separate first-eligible-order-only support capped at Rs 150, never unlimited heavy/courier delivery.
 - [ ] Dish photo library (curated catalog of real dish photos) for owners.
 - [ ] Owner custom dish photo approval queue (not live until admin approves; category fallback).
 - [x] Owner-editable restaurant delivery time (min–max minutes) — done without migration (existing delivery_time column).
@@ -10,6 +10,13 @@
 - [ ] Terminal order-state protection; restaurant accept/pickup atomicity.
 - [ ] Service/finance RLS security fixes.
 - [ ] Delivery route connector: code now uses POST GeoJSON, but the Lovable routing connector itself still answers 410 "Deprecated HeiGIT API URL" for every format; needs platform connector fix. Map keeps marker-only fallback.
+
+# Current request — Remaining Bazar/product work
+- [x] Verify live product question → owner answer → customer notification and deep link on the Alfalah test shop; QA row dc07bfb7-4cd9-4f96-96fa-6dd7ab1ae774 retained on that intentional test product. Same permanent owner account was asker/answerer; separate-account delivery not claimed.
+- [x] Add exact optional voucher start/end minute scheduling in admin and Bazar quick-create, reject reversed schedules, hide future/expired/exhausted vouchers in Bazar and Profile, and delete all 3 temporary QA vouchers through authorized UI.
+- [x] 479 automated tests / 100 suites passed, including 13 focused schedule/promotion tests; Urdu-mobile/English-desktop create/readback/hide/delete checks passed without runtime errors. Build OK and diff check clean.
+- [ ] Product-price flash-sale scheduling and Food/Bazar first-eligible-order Rs 150 delivery support remain server-blocked by the 0113/0114 migration-history failure and standing schema/function freeze; no decorative activation.
+- [ ] Cash coin redemption, 14-day returns, guaranteed dates and sold-percent progress still require approved enforceable policy/data rather than display-only claims.
 
 # Current request — Phone account profile clarity
 - [x] Hide the synthetic phone-auth email from display and updates so future OTP sign-in remains intact.

@@ -1,4 +1,4 @@
-import { voucherIsVisible, promotionCountdown } from "@/lib/promotionWindow";
+import { voucherIsVisible, promotionCountdown, localDateTimeToIso, voucherScheduleError } from "@/lib/promotionWindow";
 import { tr } from "@/lib/i18n/tr";
 import { displayText } from "@/lib/i18n/displayText";
 import { useEffect, useState } from "react";
@@ -43,7 +43,7 @@ const BazarDeals = () => {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [form, setForm] = useState({ code: "", title: "", discountType: "percent", discountValue: "", minOrder: "0", validUntil: "" });
+  const [form, setForm] = useState({ code: "", title: "", discountType: "percent", discountValue: "", minOrder: "0", validFrom: "", validUntil: "" });
 
   const fetchVouchers = async () => {
     const { data } = await (supabase.from("vouchers" as any).select("*").eq("is_active", true).order("sort_order") as any);
@@ -60,6 +60,10 @@ const BazarDeals = () => {
       toast.error(tr("Code, title and discount are required", "کوڈ، ٹائٹل اور رعایت ضروری ہے"));
       return;
     }
+    if (voucherScheduleError(form.validFrom, form.validUntil)) {
+      toast.error(tr("End time must be after the start time", "اختتامی وقت شروع کے وقت کے بعد ہونا چاہیے"));
+      return;
+    }
     const { error } = await (supabase.from("vouchers" as any).insert({
       code: form.code.trim().toUpperCase(),
       title: form.title.trim(),
@@ -68,11 +72,12 @@ const BazarDeals = () => {
       discount_value: parseFloat(form.discountValue),
       min_order: parseFloat(form.minOrder) || 0,
       scope: "wholesale",
-      valid_until: form.validUntil ? new Date(form.validUntil + "T23:59:59").toISOString() : null,
+      valid_from: localDateTimeToIso(form.validFrom) || new Date().toISOString(),
+      valid_until: localDateTimeToIso(form.validUntil),
     }) as any);
     if (error) { toast.error(error.message); return; }
     toast.success(tr("Bazar voucher created", "بازار واؤچر بن گیا 🎟️"));
-    setForm({ code: "", title: "", discountType: "percent", discountValue: "", minOrder: "0", validUntil: "" });
+    setForm({ code: "", title: "", discountType: "percent", discountValue: "", minOrder: "0", validFrom: "", validUntil: "" });
     setDialogOpen(false);
     fetchVouchers();
   };
@@ -186,9 +191,10 @@ const BazarDeals = () => {
               </select>
               <Input type="number" placeholder={tr("Discount *", "رعایت *")} value={form.discountValue} onChange={(e) => setForm({ ...form, discountValue: e.target.value })} />
             </div>
+            <Input type="number" placeholder={tr("Minimum order", "کم از کم آرڈر")} value={form.minOrder} onChange={(e) => setForm({ ...form, minOrder: e.target.value })} />
             <div className="grid grid-cols-2 gap-2">
-              <Input type="number" placeholder={tr("Minimum order", "کم از کم آرڈر")} value={form.minOrder} onChange={(e) => setForm({ ...form, minOrder: e.target.value })} />
-              <Input type="date" value={form.validUntil} onChange={(e) => setForm({ ...form, validUntil: e.target.value })} />
+              <label className="space-y-1 text-xs text-muted-foreground">{tr("Starts (optional)", "آغاز (اختیاری)")}<Input aria-label={tr("Start date and time", "شروع کی تاریخ اور وقت")} type="datetime-local" step={60} value={form.validFrom} onChange={(e) => setForm({ ...form, validFrom: e.target.value })} /></label>
+              <label className="space-y-1 text-xs text-muted-foreground">{tr("Ends (optional)", "اختتام (اختیاری)")}<Input aria-label={tr("End date and time", "ختم ہونے کی تاریخ اور وقت")} type="datetime-local" step={60} value={form.validUntil} onChange={(e) => setForm({ ...form, validUntil: e.target.value })} /></label>
             </div>
             <Button className="w-full" onClick={createVoucher}>{tr("Create", "بنائیں")}</Button>
           </div>
