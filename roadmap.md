@@ -249,3 +249,4 @@
 - [x] Match the receiver-tested layout: brand on the first line, verification text on the next; retain local recipient, random code and existing security limits.
 - [x] 16 transport/phone regression tests passed; mobile phone-entry screen rendered without runtime errors; build OK. Real SMS reception and completed login are not verified.
 - [x] User confirmed the application's OTP SMS now arrives on the receiving phone and phone login completed.
+- SERVER-BLOCKED security: drop direct customer INSERT policies "Customers create orders" (orders), "Customers create order items" (order_items), "Customers create grocery cart orders" (grocery_cart_orders); checkout RPCs are SECURITY DEFINER so they keep working.
