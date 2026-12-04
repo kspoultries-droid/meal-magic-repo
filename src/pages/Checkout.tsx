@@ -19,6 +19,8 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import PhoneOtpForm from "@/components/auth/PhoneOtpForm";
 import { otpStatus, type OtpStatus } from "@/lib/phoneOtp";
 
+const GIFT_DELIVERY_ENABLED = false;
+
 const Checkout = () => {
   const { user, loading: authLoading } = useAuth();
   const { items: cartItems, selectedItems: items, selectedTotal: totalPrice, clearSelected: clearCart, updateQuantity, setIsOpen } = useCart();
@@ -650,7 +652,7 @@ const Checkout = () => {
             <Phone className="w-4 h-4 text-primary" /> {L("Your mobile number", "آپ کا موبائل نمبر")}
           </label>
           {verifiedPhone && !changingPhone ? (
-            <div className="flex items-center justify-between rounded-xl border border-primary/40 bg-primary/5 px-3 h-11">
+            <div className="flex items-center justify-between rounded-xl border border-border bg-background px-3 h-11">
               <span id="my-phone" className="font-semibold" dir="ltr">{verifiedPhone}</span>
               <span className="text-xs font-bold text-primary">✓ {L("Verified", "تصدیق شدہ")}</span>
               <button type="button" className="text-xs text-primary underline" onClick={() => setChangingPhone(true)}>{L("Change", "تبدیل کریں")}</button>
@@ -668,14 +670,15 @@ const Checkout = () => {
           <p className="text-[11px] text-muted-foreground">{multiShop ? L("Each shop sends its own parcel; pay each on arrival. Up to 10 Bazar packages can be active.", "ہر دکان کا پارسل الگ آئے گا، رقم ہر پارسل پہنچنے پر دیں۔ بازار کے 10 پیکیج تک ایک ساتھ چل سکتے ہیں۔") : L("You can have at most 2 active orders at a time.", "ایک وقت میں زیادہ سے زیادہ 2 آرڈر چل سکتے ہیں۔")}</p>
         </div>
 
-        {/* Gift Delivery - Glass */}
+        {/* Gift delivery is hidden while payment is cash on delivery only (receiver must never pay). Re-enable with GIFT_DELIVERY_ENABLED once online prepayment exists. */}
+        {GIFT_DELIVERY_ENABLED && (
          <details className="glass rounded-2xl border border-border/50 shadow-card animate-fade-in" style={{ animationDelay: "120ms" }}>
            <summary className="flex cursor-pointer list-none items-center gap-2 p-4 text-sm font-extrabold text-foreground">
              <div className="w-7 h-7 rounded-lg bg-secondary text-primary flex items-center justify-center"><Gift className="w-3.5 h-3.5" /></div>
              {t("checkout.gift")} <span className="ms-auto text-[11px] font-normal text-muted-foreground">{t("checkout.optional")}</span>
            </summary>
            <div className="px-4 pb-4">
-          <label className={`flex items-center gap-3 p-3 border-2 rounded-xl cursor-pointer transition-all ${isGift ? "border-primary bg-primary/10 shadow-glow" : "border-border hover:border-primary/30"}`}>
+          <label className={`flex items-center gap-3 p-3 border-2 rounded-xl cursor-pointer transition-all ${isGift ? "border-primary/60 bg-background" : "border-border hover:border-primary/30"}`}>
             <input type="checkbox" checked={isGift} onChange={(e) => setIsGift(e.target.checked)} className="accent-primary w-4 h-4" />
             <span className="font-semibold text-sm">{t("checkout.giftToggle")} 🎁</span>
           </label>
@@ -694,17 +697,20 @@ const Checkout = () => {
            </div>
          </details>
 
+        )}
+
         {/* Payment - Glass */}
          <div className="glass rounded-2xl p-4 border border-border/50 shadow-card animate-fade-in" style={{ animationDelay: "180ms" }}>
           <h2 className="text-sm font-extrabold text-foreground mb-3 flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-gradient-primary text-primary-foreground flex items-center justify-center shadow-glow">
+            <div className="w-7 h-7 rounded-lg bg-secondary text-primary flex items-center justify-center">
               <CreditCard className="w-3.5 h-3.5" />
             </div>
             {t("checkout.payment")}
           </h2>
-          <div className="flex items-center gap-3 p-3 border-2 border-primary bg-primary/10 rounded-xl shadow-glow">
+          <div className="flex items-center gap-3 p-3 border border-border bg-background rounded-xl">
             <span className="text-lg">💵</span>
-            <span className="font-semibold text-sm">{t("checkout.cod")}</span>
+            <span className="font-semibold text-sm text-foreground">{t("checkout.cod")}</span>
+            <span className="ms-auto text-[11px] text-muted-foreground">{L("Only option", "واحد طریقہ")}</span>
           </div>
         </div>
 
