@@ -7,7 +7,8 @@ export function quickAddLine(item: QuickItem): { price: number; variant_id: stri
   const variants = (item.variants || []).filter(v => v && v.label);
   if (variants.length > 1) return null;
   // A real size next to a positive base price is a choice (base vs size), so open the sheet.
-  const genericLone = variants.length === 1 && Number(variants[0].price) === Number(item.price) && /^(portion|regular|base|single|بنیادی)$/i.test(String(variants[0].label).trim());
+  // A lone size at the base price (generic label or a currency code such as "PKR") is not a real choice.
+  const genericLone = variants.length === 1 && Number(variants[0].price) === Number(item.price);
   if (variants.length === 1 && Number(item.price) > 0 && !genericLone) return null;
   if (genericLone) return { price: Number(item.price), variant_id: null, variant_label: null };
   if (variants.length === 1) {
@@ -16,4 +17,11 @@ export function quickAddLine(item: QuickItem): { price: number; variant_id: stri
     return { price, variant_id: variants[0].id || null, variant_label: variants[0].label || null };
   }
   return Number(item.price) > 0 ? { price: Number(item.price), variant_id: null, variant_label: null } : null;
+}
+
+/** Real customer-facing sizes: drops a lone size that only repeats the base price. */
+export function realVariants<T extends Variant>(item: { price: number; variants?: T[] | null }): T[] {
+  const raw = (item.variants || []).filter(v => v && v.label);
+  if (raw.length === 1 && Number(raw[0].price) === Number(item.price)) return [];
+  return raw;
 }

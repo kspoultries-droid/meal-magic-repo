@@ -16,3 +16,9 @@ describe("quickAddLine base plus one size", () => {
     expect(quickAddLine({ price: 300, variants: [{ id: "p", label: "portion", price: 300 }] })).toEqual({ price: 300, variant_id: null, variant_label: null });
   });
 });
+
+describe("quickAddLine currency-only size", () => {
+  it("adds in one tap when the only size is PKR at the base price", () => {
+    expect(quickAddLine({ price: 80, variants: [{ id: "base", label: "PKR", price: 80 }] })).toEqual({ price: 80, variant_id: null, variant_label: null });
+  });
+});

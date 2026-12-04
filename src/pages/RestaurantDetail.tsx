@@ -15,7 +15,7 @@ import restaurantFallback from "@/assets/hero-food.jpg";
 import { foodStartingPrice } from "@/lib/foodPresentation";
 import { matchesSearch } from "@/lib/searchMatch";
 import { pickCompanions } from "@/lib/menuCompanions";
-import { quickAddLine } from "@/lib/menuQuickAdd";
+import { quickAddLine, realVariants } from "@/lib/menuQuickAdd";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const RestaurantDetail = () => {
@@ -113,7 +113,7 @@ const RestaurantDetail = () => {
                 <button type="button" className="flex min-w-0 flex-1 flex-col gap-1 text-start disabled:opacity-60" aria-label={L(`View ${item.name}`, `${item.name} دیکھیں`)} onClick={() => setSheetItem(item as unknown as MenuItemLike)} disabled={closed}>
                   <h3 className="break-words text-sm font-bold">{item.name}</h3>
                   {item.description && <p className="line-clamp-2 break-words text-xs text-muted-foreground">{item.description}</p>}
-                  <p className="mt-auto pt-1 text-sm font-extrabold text-primary">{price !== null ? `${item.variants.length ? L("From ", "سے ") : ""}Rs. ${price}` : "—"}</p>
+                  <p className="mt-auto pt-1 text-sm font-extrabold text-primary">{price !== null ? `${realVariants(item as never).length ? L("From ", "سے ") : ""}Rs. ${price}` : "—"}</p>
                   {quantity > 0 && <p className="flex items-center gap-1 text-xs font-semibold text-primary"><Check className="size-3" />{quantity} {L("in cart · tap to add more", "کارٹ میں · مزید کے لیے ٹیپ کریں")}</p>}
                 </button>
                 <div className="relative size-28 shrink-0 rounded-lg bg-muted">
