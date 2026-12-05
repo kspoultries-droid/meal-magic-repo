@@ -60,4 +60,4 @@
 - Keep SMS payload preparation in phone-otp/smsPayload.ts so transport formatting is testable without sending SMS; plain messages omit the domain-bound WebOTP footer.
 - Staff are added by phone (mapped to the phone-account auth email) or email; staff_add stays the authoritative lookup.
 - Out-of-area food/grocery: neutral OutOfAreaCard to Bazar; 10 km food radius is display-only, server decides.
-- Order cancellation follows physical custody (picked_up_at), not the status label; rider arrival GPS override is allowed only 150-500 m with an audited reason, refused beyond 500 m.
+- Cancel by custody (picked_up_at), not status; arrival GPS override only 150-500 m with audited reason.
