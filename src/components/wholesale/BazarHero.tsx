@@ -122,8 +122,8 @@ const BazarHero = ({ searchQuery, onSearchChange, hideAds }: Props) => {
         {total > 1 && <div dir="ltr" className="absolute inset-x-0 bottom-2 z-10 flex justify-center gap-1">{Array.from({ length: total }).map((_, i) => <button type="button" key={i} aria-label={`${i + 1}`} onClick={() => api?.scrollTo(i)} className={`h-1.5 rounded-full transition-all ${i === current ? "w-4 bg-primary" : "w-1.5 bg-card/80"}`} />)}</div>}
       </div>
       {config.showBadges && (
-        <div className="no-scrollbar mx-3 mt-2 flex gap-2 overflow-x-auto text-[11px] font-semibold text-foreground sm:mx-6">
-          {[[ShieldCheck, config.badge1], [Truck, config.badge2], [BadgeCheck, config.badge3]].map(([Icon, label], i) => { const I = Icon as LucideIcon; return <span key={i} className="flex shrink-0 items-center gap-1 rounded-full bg-accent px-3 py-1.5"><I className="size-3.5 text-primary" /> {displayText(label as string)}</span>; })}
+        <div className="no-scrollbar mx-3 mt-2 flex items-center justify-between gap-2 overflow-x-auto border-y border-border py-1.5 text-[11px] font-medium text-muted-foreground sm:mx-6">
+          {[[ShieldCheck, config.badge1], [Truck, config.badge2], [BadgeCheck, config.badge3]].map(([Icon, label], i) => { const I = Icon as LucideIcon; return <span key={i} className="flex shrink-0 items-center gap-1"><I className="size-3.5 text-primary" /> {displayText(label as string)}</span>; })}
         </div>
       )}
     </header>

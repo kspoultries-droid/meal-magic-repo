@@ -8,7 +8,6 @@ import { supabase } from "@/integrations/supabase/client";
 import PromotionalAds from "@/components/PromotionalAds";
 import { useStatusBarOverlay } from "@/hooks/useStatusBarOverlay";
 import BottomTabBar from "@/components/BottomTabBar";
-import AppShareButton from "@/components/AppShareButton";
 import BazarDeals from "@/components/wholesale/BazarDeals";
 import BazarHero from "@/components/wholesale/BazarHero";
 import BazarFilterBar, { BazarFilters } from "@/components/wholesale/BazarFilterBar";
@@ -21,7 +20,6 @@ import { matchesSearch } from "@/lib/searchMatch";
 import { useCart } from "@/contexts/CartContext";
 import { X } from "lucide-react";
 import BazarQuickAddSheet, { variantLabel, variantPrice, type BazarVariant } from "@/components/wholesale/BazarQuickAddSheet";
-import ShoppingAssistant from "@/components/assistant/ShoppingAssistant";
 import BazarQuickChannels, { CHANNEL_ICONS, QuickChannel } from "@/components/wholesale/BazarQuickChannels";
 
 const PAGE_SIZE = 60;
@@ -131,9 +129,8 @@ const Wholesale = () => {
     </section> : <>
     <BazarQuickChannels channels={channels} lang={lang} />
     {allCats.length > 0 && <section className="w-full px-3 py-2 sm:px-6"><div dir="ltr" className="no-scrollbar flex w-full gap-1.5 overflow-x-auto pb-1"><div dir={lang === "ur" ? "rtl" : "ltr"}><Button variant={!activeCategory && !activeShopCategory ? "default" : "outline"} onClick={() => { setActiveCategory(null); setActiveShopCategory(null); }} className="h-9 shrink-0 rounded-full px-4 text-xs font-bold">{t("bazar.all")}</Button></div>{allCats.map((cat: any) => { const Icon = (LucideIcons as any)[cat.icon] || Package; const isShop = cat.kind === "shop"; const isActive = isShop ? activeShopCategory === cat.name : activeCategory === cat.name; return <div dir={lang === "ur" ? "rtl" : "ltr"} key={cat.id}><Button variant={isActive ? "default" : "outline"} onClick={() => { if (isShop) { setActiveShopCategory(isActive ? null : cat.name); setActiveCategory(null); } else { setActiveCategory(isActive ? null : cat.name); setActiveShopCategory(null); } }} className="h-9 shrink-0 gap-1.5 rounded-full px-3 text-xs font-semibold shadow-soft"><span className="grid size-6 place-items-center rounded-full bg-accent text-primary"><Icon className="size-3.5" /></span><span>{lang === "ur" ? cat.name_ur || cat.name : displayText(cat.name)}</span></Button></div>; })}</div></section>}
-    <section className="flex w-full items-center gap-2 px-3 pb-1 sm:px-6"><ShoppingAssistant inline /><AppShareButton section="bazar" inline /></section>
     <div id="bazar-deals" className="scroll-mt-16"><BazarDeals /></div>
-    {flashDeals.length > 0 && <section id="bazar-flash" className="w-full scroll-mt-16 py-2"><div className="mb-2 flex items-center gap-2 px-3 sm:px-6"><Zap className="size-4 text-destructive" /><h2 className="font-display text-lg font-bold">{L("Today’s discounts", "آج کی رعایتیں")}</h2></div>{rail(flashDeals)}</section>}
+    {flashDeals.length > 0 && <section id="bazar-flash" className="w-full scroll-mt-16 py-2"><div className="mb-2 flex items-center gap-2 px-3 sm:px-6"><Zap className="size-4 text-destructive" /><h2 className="font-display text-lg font-bold">{L("Today’s discounts", "آج کی رعایتیں")}</h2></div><div className="grid grid-cols-3 gap-2 px-3 sm:grid-cols-5 sm:px-6">{flashDeals.slice(0, 6).map((p) => <BazarProductCard key={p.id} product={withCity(p)} onClick={() => openProduct(p)} isWishlisted={wishlist.includes(p.id)} onToggleWishlist={() => toggleWishlist(p.id)} onQuickAdd={() => quickAdd(p)} />)}</div></section>}
     {topRanked.length > 0 && <section className="w-full py-2"><div className="mb-2 flex items-center gap-2 px-3 sm:px-6"><Star className="size-4 text-primary" /><h2 className="font-display text-lg font-bold">{t("bazar.topRated")}</h2></div>{rail(topRanked)}</section>}
     {bestSelling.length > 0 && <section id="bazar-best" className="w-full scroll-mt-16 py-2"><div className="mb-2 flex items-center gap-2 px-3 sm:px-6"><Flame className="size-4 text-destructive" /><h2 className="font-display text-lg font-bold">{t("bazar.bestSelling")}</h2></div>{rail(bestSelling)}</section>}
     <PromotionalAds placement="bazar" className="mx-auto w-full max-w-7xl py-3 sm:px-6" />
