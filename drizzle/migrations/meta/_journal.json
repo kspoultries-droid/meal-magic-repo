@@ -820,6 +820,20 @@
       "when": 1796731351496,
       "tag": "0116_secure_selected_wallet_rider_and_shop_subscription_access",
       "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1796736330674,
+      "tag": "0117_separate_shop_approval_from_daily_availability",
+      "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1796736597088,
+      "tag": "0118_apply_shop_approval_to_public_bestsellers_and_hours",
+      "breakpoints": true
     }
   ]
 }

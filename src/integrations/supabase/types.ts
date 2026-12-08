@@ -1537,6 +1537,7 @@ export type Database = {
           id: string
           image_url: string | null
           is_active: boolean | null
+          is_approved: boolean
           minimum_order: number | null
           monthly_fee: number | null
           name: string
@@ -1573,6 +1574,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean | null
+          is_approved?: boolean
           minimum_order?: number | null
           monthly_fee?: number | null
           name: string
@@ -1608,6 +1610,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean | null
+          is_approved?: boolean
           minimum_order?: number | null
           monthly_fee?: number | null
           name?: string
@@ -6085,6 +6088,10 @@ export type Database = {
       }
       set_service_checklist: {
         Args: { _category_id: string; _items: Json }
+        Returns: undefined
+      }
+      set_shop_approval: {
+        Args: { _approved: boolean; _reason: string; _store_id: string }
         Returns: undefined
       }
       shop_delivery_quote: {

@@ -190,7 +190,7 @@ const StoreBanner = ({
        {/* Store details and owner controls */}
        <div className="border-b bg-card px-4 py-3">
          <div className="mb-2 min-w-0">
-           <p className="mb-1 flex items-center gap-1 text-[11px] font-bold text-primary"><ShoppingBasket className="size-3.5" /> {tr("Verified store", "تصدیق شدہ اسٹور")}</p>
+           <p className="mb-1 flex items-center gap-1 text-[11px] font-bold text-primary"><ShoppingBasket className="size-3.5" /> {(store as any).is_approved ? tr("Platform approved", "پلیٹ فارم سے منظور") : tr("Platform approval required", "پلیٹ فارم کی منظوری درکار ہے")}</p>
            <div className="flex items-start gap-2">
              <h1 className={`${nameSize.className} ${nameStyle.className} min-w-0 flex-1 break-words leading-tight text-foreground`}>{store.name}</h1>
            </div>
@@ -242,6 +242,7 @@ const StoreBanner = ({
               />
             </div>
             <button
+              disabled={!(store as any).is_approved}
               onClick={() => updateStore({ is_active: !store.is_active })}
               className={`text-xs font-bold px-3 py-1.5 rounded-full transition-colors ${
                 store.is_active
@@ -249,7 +250,7 @@ const StoreBanner = ({
                   : "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
               }`}
             >
-              {store.is_active ? tr("🟢 Open", "🟢 کھلی ہے") : tr("🔴 Closed", "🔴 بند ہے")}
+              {!(store as any).is_approved ? tr("Platform approval required", "پلیٹ فارم کی منظوری درکار ہے") : store.is_active ? tr("🟢 Open", "🟢 کھلی ہے") : tr("🔴 Closed", "🔴 بند ہے")}
             </button>
           </div>
         )}

@@ -43,6 +43,21 @@ const GroceryTab = ({ initialQuery = "" }: { initialQuery?: string }) => {
   const [cityNames, setCityNames] = useState<Record<string, string>>({});
   const [newStore, setNewStore] = useState({ name: "", category: "General", delivery_time: "20-30 min", image_url: "", store_type: "retail", ships_nationwide: false, shop_category: "" });
   const [shopCats, setShopCats] = useState<any[]>([]);
+  const [approvalDecision, setApprovalDecision] = useState<{ id: string; name: string; approved: boolean } | null>(null);
+  const [approvalReason, setApprovalReason] = useState("");
+  const [approvalSaving, setApprovalSaving] = useState(false);
+
+  const saveApproval = async () => {
+    if (!approvalDecision || approvalSaving || approvalReason.trim().length < 5) return;
+    setApprovalSaving(true);
+    const { error } = await supabase.rpc("set_shop_approval", { _store_id: approvalDecision.id, _approved: approvalDecision.approved, _reason: approvalReason.trim() });
+    setApprovalSaving(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success(tr("Platform approval updated", "پلیٹ فارم کی منظوری محفوظ ہوگئی"));
+    setApprovalDecision(null);
+    setApprovalReason("");
+    await fetchData();
+  };
 
   useEffect(() => {
     (supabase.from("wholesale_categories" as any).select("id,name,name_ur").eq("kind", "shop").eq("is_active", true).order("sort_order") as any)
@@ -123,6 +138,7 @@ const GroceryTab = ({ initialQuery = "" }: { initialQuery?: string }) => {
     if (!user) { toast.error(tr("Login required", "لاگ ان ضروری ہے")); return; }
     const { error } = await supabase.from("grocery_stores").insert({
       name: newStore.name,
+      is_active: false,
       category: newStore.category,
       delivery_time: newStore.delivery_time,
       image_url: newStore.image_url || null,
@@ -274,8 +290,8 @@ const GroceryTab = ({ initialQuery = "" }: { initialQuery?: string }) => {
                   <TableHead>{tr("Category", "کیٹیگری")}</TableHead>
                   <TableHead>{tr("Delivery", "ڈیلیوری")}</TableHead>
                   <TableHead>{tr("Fee", "فیس")}</TableHead>
-                  <TableHead>{tr("Status", "حالت")}</TableHead>
-                  <TableHead>{tr("Active", "ایکٹو")}</TableHead>
+                  <TableHead>{tr("Subscription", "رکنیت")}</TableHead>
+                  <TableHead>{tr("Approval / Daily status", "منظوری / روزمرہ حالت")}</TableHead>
                   <TableHead>{tr("Actions", "ایکشنز")}</TableHead>
                 </TableRow>
               </TableHeader>
@@ -404,7 +420,7 @@ ${tr("Share this link with your customers!", "یہ لنک اپنے کسٹمرز 
                       </div>
                       {s.fee_paid_until && <p className="text-[10px] text-muted-foreground">{tr("To:", "تک:")} {s.fee_paid_until}</p>}
                     </TableCell>
-                    <TableCell data-label={tr("Status", "حالت")}>
+                    <TableCell data-label={tr("Subscription", "رکنیت")}>
                       <Badge className={
                         s.subscription_status === 'active' ? "bg-success text-success-foreground" :
                         s.subscription_status === 'warned' ? "bg-yellow-500 text-white" :
@@ -413,7 +429,8 @@ ${tr("Share this link with your customers!", "یہ لنک اپنے کسٹمرز 
                         {s.subscription_status === 'active' ? tr("✅ Active", "✅ فعال") : s.subscription_status === 'warned' ? tr("⚠️ Warning", "⚠️ وارننگ") : tr("⏸️ Suspended", "⏸️ معطل")}
                       </Badge>
                     </TableCell>
-                    <TableCell data-label={tr("Active", "ایکٹو")}>
+                    <TableCell data-label={tr("Approval / Daily status", "منظوری / روزمرہ حالت")}>
+                      <Badge variant="outline" className="mb-1 block w-fit">{s.is_approved ? tr("Platform approved", "پلیٹ فارم سے منظور") : tr("Not approved", "غیر منظور شدہ")}</Badge>
                       <Badge className={s.is_active ? "bg-success text-success-foreground" : "bg-destructive text-destructive-foreground"}>
                         {s.is_active ? tr("Active", "ایکٹو") : tr("Closed", "بند")}
                       </Badge>
@@ -424,7 +441,7 @@ ${tr("Share this link with your customers!", "یہ لنک اپنے کسٹمرز 
                         <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setSelectedStore(selectedStore === s.id ? null : s.id)}>
                           <Eye className="h-3 w-3 mr-1" /> {tr("Products", "پروڈکٹس")}
                         </Button>
-                        <Button size="sm" variant={s.is_active ? "outline" : "default"} className="h-7 text-xs" onClick={() => toggleStoreActive(s.id, s.is_active)}>
+                        <Button size="sm" disabled={!s.is_approved} variant={s.is_active ? "outline" : "default"} className="h-7 text-xs" onClick={() => toggleStoreActive(s.id, s.is_active)}>
                           {s.is_active ? tr("Close", "بند کریں") : tr("Open", "کھولیں")}
                         </Button>
                         <DropdownMenu>
@@ -432,6 +449,10 @@ ${tr("Share this link with your customers!", "یہ لنک اپنے کسٹمرز 
                             <Button size="sm" variant="outline" className="h-7 px-2 text-xs" aria-label={tr("More actions", "مزید")}><MoreHorizontal className="h-3.5 w-3.5" /></Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-48">
+                            <DropdownMenuItem onSelect={() => { setApprovalReason(""); setApprovalDecision({ id: s.id, name: s.name, approved: !s.is_approved }); }}>
+                              {s.is_approved ? tr("Suspend platform approval", "پلیٹ فارم کی منظوری معطل کریں") : tr("Approve shop", "دکان منظور کریں")}
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
                             {s.subscription_status === 'active' && (
                               <DropdownMenuItem className="text-yellow-700" onSelect={() => {
                                 const msg = prompt(tr("Write warning message:", "وارننگ پیغام لکھیں:"), tr("Payment is due. Please pay soon.", "ادائیگی واجب الادا ہے۔ براہ کرم جلد ادائیگی کریں۔"));
@@ -472,6 +493,15 @@ ${tr("Share this link with your customers!", "یہ لنک اپنے کسٹمرز 
         </CardContent>
       </Card>
 
+      <Dialog open={!!approvalDecision} onOpenChange={(open) => { if (!open && !approvalSaving) setApprovalDecision(null); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>{approvalDecision?.approved ? tr("Approve shop", "دکان منظور کریں") : tr("Suspend platform approval", "پلیٹ فارم کی منظوری معطل کریں")}</DialogTitle></DialogHeader>
+          <p className="text-sm">{approvalDecision?.name}</p>
+          <p className="text-sm text-muted-foreground">{tr("Suspension hides the shop and blocks new orders. Approval does not automatically open it. Existing orders are unchanged.", "معطلی دکان کو چھپائے گی اور نئے آرڈر روکے گی۔ منظوری سے دکان خود نہیں کھلے گی۔ موجودہ آرڈر برقرار رہیں گے۔")}</p>
+          <label className="space-y-2 text-sm"><span>{tr("Decision reason", "فیصلے کی وجہ")}</span><Input maxLength={500} value={approvalReason} onChange={e => setApprovalReason(e.target.value)} disabled={approvalSaving} /></label>
+          <Button disabled={approvalSaving || approvalReason.trim().length < 5} onClick={saveApproval}>{approvalSaving ? tr("Saving…", "محفوظ ہو رہا ہے…") : tr("Confirm decision", "فیصلہ محفوظ کریں")}</Button>
+        </DialogContent>
+      </Dialog>
       <Dialog open={!!selectedStore} onOpenChange={(open) => { if (!open) setSelectedStore(null); }}>
         <DialogContent className="max-w-5xl w-[96vw] max-h-[92vh] overflow-y-auto p-0">
         {selectedStore && (
