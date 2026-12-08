@@ -1,3 +1,9 @@
+# Current request — Five selected security findings
+- [x] Revoke direct customer grocery-order inserts and public wallet-credit/rider-cash execution; canonical checkout, referral and rider summary remain privileged internal paths.
+- [x] Protect subscription status, fee-paid date, monthly fee and warning fields on inserts/updates; admin and city-scoped partner staff remain authorized, owner daily open/close and ordinary edits are unchanged.
+- [x] Four selected findings marked fixed. Seven disposable PostgreSQL regressions passed using the applied migration verbatim; six live anonymous/authenticated API denials and signed-in profile/home readbacks passed. 484 existing tests passed. No real orders, balances or subscriptions changed; live subscription writes were not exercised.
+- [ ] Fifth selected finding (unapproved-shop activation) waits on the user's confirmation to separate initial approval from the existing owner daily open/close control. Keep active; do not silently disable the control or infer approval for legacy/test stores. Nine other active findings are outside the authorized scope.
+
 # Current request — Compact food home presentation
 - [x] Recompose restaurant cards with a 2.1:1 photo and 3 compact information rows; preserve favourites, quick-menu and canonical menu navigation. Food-only neutral surface tokens leave other marketplaces and navigation unchanged.
 - [x] Live EN/UR checks at 360, 412 and 1280px: mobile card 263–288px (412px baseline 378px), search/empty/clear, favourite toggle, quick-menu open/close and restaurant navigation passed; screenshots reviewed. 484 tests/101 suites passed; build OK. Existing RestaurantDetail React ref warnings remain outside this presentation-only request.
