@@ -9,8 +9,8 @@ const menu = [
   { id: "x", name: "Free sauce", category: "Extras", price: 0 },
 ];
 describe("pickCompanions", () => {
-  it("puts drinks and sides first, excludes self, same category, variants and zero price", () => {
-    expect(pickCompanions(menu, menu[0]).map(i => i.id)).toEqual(["d1", "f1"]);
+  it("puts drinks and sides first, excludes self, variants and zero price; same category last", () => {
+    expect(pickCompanions(menu, menu[0]).map(i => i.id)).toEqual(["d1", "f1", "b2"]);
   });
   it("returns nothing without a selected dish", () => { expect(pickCompanions(menu, null)).toEqual([]); });
 });

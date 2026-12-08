@@ -126,7 +126,7 @@ const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) =>
 
   return (
     <Sheet open={!!item} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="bottom" className="h-[85dvh] sm:inset-x-auto sm:left-1/2 sm:w-full sm:max-w-xl sm:-translate-x-1/2 p-0 rounded-t-lg flex flex-col">
+      <SheetContent side="bottom" className="max-h-[90dvh] sm:inset-x-auto sm:left-1/2 sm:w-full sm:max-w-xl sm:-translate-x-1/2 p-0 rounded-t-lg flex flex-col">
         <SheetHeader className="p-0">
           {item.image_url && (
             <img src={img(item.image_url, 640)} alt={item.name} className="w-full h-40 object-cover rounded-t-lg" />
@@ -137,7 +137,7 @@ const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) =>
           </div>
         </SheetHeader>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-5">
           {variants.length > 0 && (
             <section>
               <div className="flex items-center justify-between mb-2">
@@ -177,9 +177,11 @@ const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) =>
             </section>
           ))}
           {companions.length > 0 && <section className="space-y-2">
-            <h3 className="text-sm font-bold">{tr("Add from this restaurant", "اسی ریسٹورنٹ سے مزید شامل کریں")}</h3>
-            {companions.map(entry => <label key={entry.id} className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
-              <span className="min-w-0 break-words text-sm">{entry.name}<span className="block font-bold text-primary">Rs {entry.price}</span></span>
+            <h3 className="text-sm font-bold">{tr("Frequently bought together", "اکثر ساتھ خریدی جانے والی اشیاء")}</h3>
+            <p className="text-xs text-muted-foreground">{tr("Other items from this restaurant", "اسی ریسٹورنٹ کی دیگر اشیاء")}</p>
+            {companions.map(entry => <label key={entry.id} className={`flex cursor-pointer items-center gap-3 rounded-lg border p-2 transition-colors ${companionIds.includes(entry.id) ? "border-primary bg-primary/5" : "border-border"}`}>
+              {entry.image_url ? <img src={img(entry.image_url, 160)} alt="" loading="lazy" className="size-14 shrink-0 rounded-md object-cover" /> : <span className="flex size-14 shrink-0 items-center justify-center rounded-md bg-muted text-lg font-bold text-muted-foreground">{entry.name.slice(0, 1)}</span>}
+              <span dir="auto" className="min-w-0 flex-1 break-words text-sm font-semibold">{entry.name}<span className="block text-xs font-bold text-primary">+ Rs {entry.price}</span></span>
               <Checkbox aria-label={entry.name} checked={companionIds.includes(entry.id)} onCheckedChange={checked => setCompanionIds(previous => checked === true ? [...previous, entry.id] : previous.filter(id => id !== entry.id))} />
             </label>)}
           </section>}
