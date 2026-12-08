@@ -25,3 +25,16 @@ export function realVariants<T extends Variant>(item: { price: number; variants?
   if (raw.length === 1 && Number(raw[0].price) === Number(item.price)) return [];
   return raw;
 }
+
+/**
+ * True when a dish offers at least one real size choice.
+ * A lone size that only repeats the base price (e.g. the AI "PKR" placeholder) is not a choice,
+ * so such dishes stay simple one-tap items and remain eligible as "frequently bought together" picks.
+ */
+export function hasRealSizeChoices(item: { price: number; variants?: unknown[] | null }): boolean {
+  const labeled = (item.variants || [])
+    .filter((v): v is Variant => !!v && typeof v === "object")
+    .filter(v => v.label);
+  if (labeled.length === 1 && Number(labeled[0].price) === Number(item.price)) return false;
+  return labeled.length > 0;
+}

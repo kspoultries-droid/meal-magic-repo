@@ -126,7 +126,7 @@ const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) =>
 
   return (
     <Sheet open={!!item} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="bottom" className="max-h-[90dvh] sm:inset-x-auto sm:left-1/2 sm:w-full sm:max-w-xl sm:-translate-x-1/2 p-0 rounded-t-lg flex flex-col">
+      <SheetContent side="bottom" className="min-h-[65dvh] max-h-[90dvh] sm:inset-x-auto sm:left-1/2 sm:w-full sm:max-w-xl sm:-translate-x-1/2 p-0 rounded-t-lg flex flex-col">
         <SheetHeader className="p-0">
           {item.image_url && (
             <img src={img(item.image_url, 640)} alt={item.name} className="w-full h-40 object-cover rounded-t-lg" />
