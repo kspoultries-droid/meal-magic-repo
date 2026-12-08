@@ -83,6 +83,8 @@ html.pull-refresh-enabled { overscroll-behavior-y: contain; }
     --shadow-glow: 0 2px 8px -2px hsl(160 10% 10% / 0.12);
     --shadow-soft: 0 1px 3px hsl(160 10% 10% / 0.05);
     --shadow-card: 0 4px 14px -6px hsl(160 10% 10% / 0.12);
+    --food-page-background: 220 16% 96%;
+    --food-card-shadow: 0 2px 10px hsl(var(--foreground) / 0.07);
 
     /* Motion */
     --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
@@ -127,6 +129,8 @@ html.pull-refresh-enabled { overscroll-behavior-y: contain; }
     --shadow-glow: 0 2px 8px hsl(0 0% 0% / 0.35);
     --shadow-soft: 0 2px 12px -2px hsl(0 0% 0% / 0.4);
     --shadow-card: 0 4px 20px -8px hsl(0 0% 0% / 0.5);
+    --food-page-background: 160 10% 6%;
+    --food-card-shadow: 0 2px 12px hsl(0 0% 0% / 0.3);
   }
 }
 
@@ -232,6 +236,11 @@ html.pull-refresh-enabled { overscroll-behavior-y: contain; }
   .theme-bazar h3 {
     letter-spacing: 0;
   }
+}
+
+@layer components {
+  .food-home { background-color: hsl(var(--food-page-background)); }
+  .food-restaurant-card { box-shadow: var(--food-card-shadow); }
 }
 
 @layer utilities {

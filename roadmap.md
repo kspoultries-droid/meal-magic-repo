@@ -1,3 +1,7 @@
+# Current request — Compact food home presentation
+- [x] Recompose restaurant cards with a 2.1:1 photo and 3 compact information rows; preserve favourites, quick-menu and canonical menu navigation. Food-only neutral surface tokens leave other marketplaces and navigation unchanged.
+- [x] Live EN/UR checks at 360, 412 and 1280px: mobile card 263–288px (412px baseline 378px), search/empty/clear, favourite toggle, quick-menu open/close and restaurant navigation passed; screenshots reviewed. 484 tests/101 suites passed; build OK. Existing RestaurantDetail React ref warnings remain outside this presentation-only request.
+
 # SERVER-BLOCKED — do after migration-history (0113/0114) repair
 - [ ] Restaurant-only new-customer first-order subsidy capped at Rs 150: authorized quote/create_order/settlement; do not advertise as active before enforcement. Bazar has separate first-eligible-order-only support capped at Rs 150, never unlimited heavy/courier delivery.
 - [x] Dish photo library for owners — done without migration: 15 CDN sample photos in add/edit dish forms, name-matched first.

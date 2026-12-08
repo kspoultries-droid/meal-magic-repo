@@ -20,7 +20,7 @@ const Index = () => {
   const { foodLive, city, cities, setCityId } = useCityServices();
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="food-home min-h-screen pb-24">
       <Navbar />
       <FoodHero searchQuery={searchQuery} onSearchChange={setSearchQuery} hideAds={isSearching || !!quickFilter} />
       {!foodLive ? (

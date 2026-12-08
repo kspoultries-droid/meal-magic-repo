@@ -1,5 +1,5 @@
 import { img } from "@/lib/imageUrl";
-import { Star, Clock, Tag, Plus, Bike, Heart, ArrowUpRight } from "lucide-react";
+import { Star, Clock, Tag, Plus, Bike, Heart } from "lucide-react";
 import { foodStartingPrice } from "@/lib/foodPresentation";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -45,14 +45,14 @@ const RestaurantCard = ({ restaurant, index = 99, restaurantOnly = false }: Rest
 
   return (
     <div
-      className={`food-restaurant-card group relative h-full bg-card rounded-lg overflow-hidden border border-border/60 shadow-soft ${
+      className={`food-restaurant-card group relative h-full bg-card rounded-2xl overflow-hidden border border-border/40 shadow-card ${
         !isActive ? "grayscale-[0.6]" : ""
       }`}
     >
       {/* Image */}
       <Button variant="ghost" type="button"
         aria-label={L(`View ${name} menu`, `${name} کا مینو دیکھیں`)}
-        className="relative block h-auto aspect-[16/10] w-full p-0 rounded-none overflow-hidden"
+        className="relative block h-auto aspect-[2.1/1] w-full p-0 rounded-none overflow-hidden hover:bg-transparent"
         onClick={() => navigate(`/restaurant/${restaurantId}`)}
       >
         <img
@@ -75,7 +75,7 @@ const RestaurantCard = ({ restaurant, index = 99, restaurantOnly = false }: Rest
         )}
 
         {discount && isActive && (
-          <div className="absolute top-3 left-3 bg-gradient-primary text-primary-foreground text-[11px] font-bold px-3 py-1.5 rounded-full flex items-center gap-1 shadow-glow animate-scale-in">
+          <div className="absolute bottom-3 start-3 bg-primary text-primary-foreground text-[11px] font-semibold px-2.5 py-1 rounded-lg flex items-center gap-1">
             <Tag className="w-3 h-3" />
             {discount}
           </div>
@@ -87,29 +87,32 @@ const RestaurantCard = ({ restaurant, index = 99, restaurantOnly = false }: Rest
           onClick={(e) => { e.stopPropagation(); setFav((v) => !v); }}
           aria-label={L("Favourite", "پسندیدہ")}
           aria-pressed={fav}
-          className="absolute top-3 right-3 p-0 w-9 h-9 rounded-full bg-card/85  flex items-center justify-center shadow-soft active:scale-90 transition-transform"
+          className="absolute top-2.5 end-2.5 p-0 w-10 h-10 rounded-full bg-card/95 flex items-center justify-center shadow-soft active:scale-90 transition-transform"
         >
           <Heart className={`w-4 h-4 ${fav ? "fill-destructive text-destructive" : "text-muted-foreground"}`} />
         </Button>
 
       {/* Info */}
-      <div className="p-4">
-        <h3 className="mb-1.5">
-          <Button variant="link" onClick={() => navigate(`/restaurant/${restaurantId}`)} className="h-auto max-w-full p-0 text-start whitespace-normal text-base font-extrabold text-foreground">
-            {name}<ArrowUpRight className="ms-1 size-4 shrink-0 text-muted-foreground rtl:-rotate-90" />
-          </Button>
-        </h3>
-        <p className="text-muted-foreground text-xs truncate mb-3">{cuisines.join(" · ")}</p>
-        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1 font-semibold text-foreground">{rating > 0 && <Star className="size-3.5 fill-current text-warning" />}{rating > 0 ? rating : L("New", "نیا")}</span>
-          <span className="flex items-center gap-1"><Clock className="size-3.5" />{deliveryTime}</span>
+      <div className="px-3.5 pt-2.5 pb-2">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="min-w-0 flex-1">
+            <Button variant="link" title={name} onClick={() => navigate(`/restaurant/${restaurantId}`)} className="block h-auto w-full truncate p-0 text-start text-[15px] leading-6 font-bold text-foreground hover:no-underline">
+              {name}
+            </Button>
+          </h3>
+          <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-foreground">{rating > 0 && <Star className="size-3.5 fill-current text-warning" />}{rating > 0 ? rating : L("New", "نیا")}</span>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="flex items-center gap-1 text-[10px] font-bold text-accent-foreground bg-accent rounded-full px-2.5 py-1">
+        <div className="mt-1 flex items-center gap-1.5 text-[11px] leading-5 text-muted-foreground">
+          <span className="flex shrink-0 items-center gap-1"><Clock className="size-3" /><bdi>{deliveryTime}</bdi></span>
+          {cuisines.length > 0 && <><span aria-hidden="true">·</span><p className="min-w-0 truncate" title={cuisines.join(" · ")}>{cuisines.join(" · ")}</p></>}
+        </div>
+        <div className="mt-1 flex min-h-9 items-center gap-2 text-[11px]">
+          <span className={`flex shrink-0 items-center gap-1 ${paysDeliveryFee ? "font-semibold text-primary" : "text-muted-foreground"}`}>
             <Bike className="w-3 h-3" /> {paysDeliveryFee ? L("Free delivery", "فری ڈیلیوری") : L("Delivery", "ڈیلیوری")}
           </span>
           {minPrice != null && (
-            <span className="text-[10px] font-bold text-foreground bg-secondary rounded-full px-2.5 py-1">
+            <span className="min-w-0 text-muted-foreground">
+              <span aria-hidden="true" className="me-2">·</span>
               {L(`From Rs. ${minPrice}`, `Rs. ${minPrice} سے`)}
             </span>
           )}
@@ -118,7 +121,7 @@ const RestaurantCard = ({ restaurant, index = 99, restaurantOnly = false }: Rest
               type="button"
               onClick={(e) => { e.stopPropagation(); setShowMenu((v) => !v); }}
               aria-expanded={showMenu}
-              className="h-9 text-xs font-semibold text-primary ms-auto rounded-lg border border-primary/30 px-2.5 py-1"
+              className="h-9 shrink-0 text-[11px] font-semibold text-primary ms-auto rounded-lg px-2 py-1 hover:bg-accent"
             >
               {showMenu ? L("Close", "بند کریں") : L("Quick order", "فوری آرڈر")}
             </Button>
