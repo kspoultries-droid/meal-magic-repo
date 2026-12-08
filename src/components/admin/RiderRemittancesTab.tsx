@@ -1,3 +1,4 @@
+import { openStaffDocument } from "@/lib/staffDocument";
 import { tr } from "@/lib/i18n/tr";
 import { useAuth } from "@/hooks/useAuth";
 import { useEffect, useState } from "react";
@@ -14,7 +15,7 @@ const openReceipt = async (stored: string) => {
   const m = stored.match(/\/partner-documents\/([^?]+)/);
   const path = m ? decodeURIComponent(m[1]) : stored;
   const win = window.open("", "_blank", "noopener");
-  const { data, error } = await supabase.functions.invoke("staff-private-document", { body: { path } });
+  const { data, error } = await openStaffDocument({ body: { path } });
   if (error || !data?.signedUrl) { win?.close(); toast.error(tr("Couldn't open receipt", "رسید نہیں کھل سکی")); return; }
   if (win) win.location.href = data.signedUrl; else window.open(data.signedUrl, "_blank", "noopener,noreferrer");
 };

@@ -19,8 +19,8 @@ Deno.serve(async req => {
     const { data: allowed, error } = await client.rpc("staff_authorize_evidence", { _bucket: bucket, _path: body.path });
     if (error || allowed !== true) return reply({ error: "نجی ثبوت تک رسائی کی اجازت نہیں" }, 403);
     const admin = createClient(url, key);
-    const { data, error: signError } = await admin.storage.from(bucket).createSignedUrl(body.path, 300);
-    if (signError || !data) return reply({ error: "ثبوت نہیں ملا" }, 404);
-    return reply({ signedUrl: data.signedUrl });
+    const { data, error: dlError } = await admin.storage.from(bucket).download(body.path);
+    if (dlError || !data) return reply({ error: "ثبوت نہیں ملا" }, 404);
+    return new Response(data, { headers: { ...corsHeaders, "Content-Type": data.type || "application/octet-stream", "Cache-Control": "no-store, private" } });
   } catch { return reply({ error: "درخواست مکمل نہیں ہوئی" }, 400); }
 });

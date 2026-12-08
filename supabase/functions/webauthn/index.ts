@@ -18,6 +18,30 @@ const supabaseAdmin = createClient(
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
 );
 
+
+// Sign-in challenges are stateless: random nonce + timestamp, signed with a server key, so the public options call writes nothing.
+const AUTH_CHALLENGE_TTL_MS = 5 * 60 * 1000;
+async function hmacKey() {
+  return crypto.subtle.importKey("raw", new TextEncoder().encode("webauthn-auth:" + Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+}
+async function makeAuthChallenge(): Promise<Uint8Array> {
+  const head = new Uint8Array(24);
+  new DataView(head.buffer).setFloat64(0, Date.now());
+  crypto.getRandomValues(head.subarray(8));
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", await hmacKey(), head));
+  const out = new Uint8Array(56); out.set(head); out.set(sig, 24);
+  return out;
+}
+async function checkAuthChallenge(credential: any): Promise<string | null> {
+  try {
+    const c = JSON.parse(new TextDecoder().decode(isoBase64URL.toBuffer(credential?.response?.clientDataJSON))).challenge as string;
+    const bytes = isoBase64URL.toBuffer(c);
+    if (bytes.length !== 56) return null;
+    const ok = await crypto.subtle.verify("HMAC", await hmacKey(), bytes.slice(24), bytes.slice(0, 24));
+    const ts = new DataView(bytes.buffer, bytes.byteOffset, 8).getFloat64(0);
+    return ok && Date.now() - ts < AUTH_CHALLENGE_TTL_MS && ts <= Date.now() + 60000 ? c : null;
+  } catch { return null; }
+}
 // Challenges DB me rakhe jate hain (function ki har request alag server par chal sakti hai)
 async function storeChallenge(kind: string, challenge: string, userId?: string) {
   await supabaseAdmin.from("webauthn_challenges").delete().lt("expires_at", new Date().toISOString());
@@ -131,11 +155,10 @@ serve(async (req) => {
       const options = await generateAuthenticationOptions({
         rpID,
         userVerification: "required",
+        challenge: await makeAuthChallenge(),
         // Empty allowCredentials = browser shows all registered passkeys for this RP
       });
 
-      // Store challenge with a generic key (we'll match by credential ID later)
-      await storeChallenge(`auth_discoverable`, options.challenge);
 
       return new Response(JSON.stringify(options), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -145,7 +168,7 @@ serve(async (req) => {
     if (action === "auth-verify") {
       const { credential } = body;
 
-      const expectedChallenge = await getChallenge(`auth_discoverable`, credential);
+      const expectedChallenge = await checkAuthChallenge(credential);
       if (!expectedChallenge) throw new Error("Challenge expired");
 
       // Find stored credential by credential_id (no userId needed)

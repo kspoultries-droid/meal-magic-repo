@@ -834,6 +834,13 @@
       "when": 1796736597088,
       "tag": "0118_apply_shop_approval_to_public_bestsellers_and_hours",
       "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1796771423121,
+      "tag": "0119_harden_selected_security_findings",
+      "breakpoints": true
     }
   ]
 }

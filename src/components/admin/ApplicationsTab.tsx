@@ -1,3 +1,4 @@
+import { openStaffDocument } from "@/lib/staffDocument";
 import { tr } from "@/lib/i18n/tr";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,7 +20,7 @@ const openWA = (phone: string, message: string) => {
 };
 
 const signedDocUrl = async (path: string) => {
-  const { data } = await supabase.functions.invoke("staff-private-document", { body: { path } });
+  const { data } = await openStaffDocument({ body: { path } });
   return data?.signedUrl || null;
 };
 
