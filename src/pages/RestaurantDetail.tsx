@@ -7,7 +7,7 @@ import { useCart } from "@/contexts/CartContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Star, Clock, Plus, Search, Bike, RefreshCw, Check, Info } from "lucide-react";
+import { ArrowLeft, Star, Clock, Plus, Minus, Trash2, Search, Bike, RefreshCw, Check, Info } from "lucide-react";
 import ShoppingAssistant from "@/components/assistant/ShoppingAssistant";
 import Navbar from "@/components/Navbar";
 import MenuItemSheet, { type MenuItemLike } from "@/components/menu/MenuItemSheet";
@@ -21,7 +21,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 const RestaurantDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { items, addItem } = useCart();
+  const { items, addItem, updateQuantity, removeItem } = useCart();
   const { lang } = useLanguage();
   const L = (en: string, ur: string) => (lang === "ur" ? ur : en);
   const [sheetItem, setSheetItem] = useState<MenuItemLike | null>(null);
@@ -67,6 +67,11 @@ const RestaurantDetail = () => {
     const line = quickAddLine(item as never);
     if (!line) { setSheetItem(item as unknown as MenuItemLike); return; }
     addItem({ menu_item_id: item.id, name: item.name, restaurant: restaurant.name, price: line.price, variant_id: line.variant_id, variant_label: line.variant_label, image: item.image_url || "", source: "restaurant", sourceId: restaurant.id });
+  };
+  const decrease = (itemId: string) => {
+    const line = [...items].reverse().find(entry => entry.menu_item_id === itemId && entry.line_type !== "addon");
+    if (!line) return;
+    if (line.quantity <= 1) removeItem(line.id); else updateQuantity(line.id, line.quantity - 1);
   };
   return <div className="min-h-screen bg-background pb-28">
     <Navbar />
@@ -131,11 +136,15 @@ const RestaurantDetail = () => {
                   <h3 className="break-words text-sm font-bold">{item.name}</h3>
                   {item.description && <p className="line-clamp-2 break-words text-xs text-muted-foreground">{item.description}</p>}
                   <p className="mt-auto pt-1 text-sm font-extrabold text-primary">{price !== null ? `${realVariants(item as never).length ? L("From ", "سے ") : ""}Rs. ${price}` : "—"}</p>
-                  {quantity > 0 && <p className="flex items-center gap-1 text-xs font-semibold text-primary"><Check className="size-3" />{quantity} {L("in cart · tap to add more", "کارٹ میں · مزید کے لیے ٹیپ کریں")}</p>}
+                  {quantity > 0 && <p className="flex items-center gap-1 text-xs font-semibold text-primary"><Check className="size-3" />{quantity} {L("in cart", "کارٹ میں")}</p>}
                 </button>
                 <div className="relative size-28 shrink-0 rounded-lg bg-muted">
                   {item.image_url ? <img src={img(item.image_url,320)} alt={item.name} loading="lazy" className="size-28 rounded-lg object-cover" onError={event => { event.currentTarget.hidden = true; }} /> : <div className="flex size-28 items-center justify-center rounded-lg bg-muted text-center text-xs text-muted-foreground">{L("Photo unavailable", "تصویر دستیاب نہیں")}</div>}
-                  <Button size="icon" className="absolute -bottom-2 end-1 size-9 rounded-full shadow-md" disabled={closed || price === null} aria-label={L(`Add ${item.name}`, `${item.name} شامل کریں`)} onClick={() => add(item)}>{quantity > 0 ? <span className="text-sm font-bold">{quantity}</span> : <Plus className="size-4" />}</Button>
+                  {quantity > 0 ? <div data-testid="card-stepper" className="absolute -bottom-2 end-1 flex h-9 items-center rounded-full border border-border bg-background shadow-md">
+                    <button type="button" className="grid h-full w-8 place-items-center text-muted-foreground" aria-label={L(`Remove one ${item.name}`, `${item.name} ایک کم کریں`)} onClick={() => decrease(item.id)}>{quantity <= 1 ? <Trash2 className="size-3.5" /> : <Minus className="size-3.5" />}</button>
+                    <span className="w-5 text-center text-sm font-bold">{quantity}</span>
+                    <button type="button" className="grid h-full w-8 place-items-center rounded-full bg-primary text-primary-foreground disabled:opacity-50" disabled={closed || price === null} aria-label={L(`Add ${item.name}`, `${item.name} شامل کریں`)} onClick={() => add(item)}><Plus className="size-3.5" /></button>
+                  </div> : <Button size="icon" className="absolute -bottom-2 end-1 size-9 rounded-full shadow-md" disabled={closed || price === null} aria-label={L(`Add ${item.name}`, `${item.name} شامل کریں`)} onClick={() => add(item)}><Plus className="size-4" /></Button>}
                 </div>
               </article>;
             })}

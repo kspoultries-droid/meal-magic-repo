@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { ShoppingBag, ChevronLeft } from "lucide-react";
+import { ShoppingBag, ChevronRight } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
 import { tr } from "@/lib/i18n/tr";
 import { Button } from "@/components/ui/button";
@@ -69,7 +69,7 @@ const FloatingCartBar = () => {
             </span>
           </div>
           <div className="min-w-0">
-            <p className="text-[11px] opacity-90 truncate">{shopName || tr("Your order", "آپ کا آرڈر")} · {selectedCount} {tr("selected items", "منتخب اشیا")}</p>
+            <p className="text-[11px] opacity-90 truncate">{shopName || tr("Your order", "آپ کا آرڈر")} · {tr("View cart", "کارٹ دیکھیں")}</p>
             <p className="text-sm font-extrabold leading-tight">Rs {selectedTotal.toLocaleString()}</p>
           </div>
         </button>
@@ -79,7 +79,7 @@ const FloatingCartBar = () => {
           className="shrink-0 h-10 px-4 rounded-xl bg-background/95 text-foreground text-sm font-extrabold flex items-center gap-1 hover:scale-[1.03] active:scale-95 transition-transform"
         >
           {tr("Checkout", "چیک آؤٹ")}
-          <ChevronLeft className="w-4 h-4" />
+          <ChevronRight className="w-4 h-4 rtl:rotate-180" />
         </Button>
       </div>
     </div>

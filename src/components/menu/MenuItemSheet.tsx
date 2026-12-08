@@ -4,7 +4,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus, Trash2 } from "lucide-react";
 import { useCart, type AddItemInput, type CartItemOption } from "@/contexts/CartContext";
 import { toast } from "sonner";
 import { tr } from "@/lib/i18n/tr";
@@ -59,7 +59,7 @@ export const withBaseVariant = (item: MenuItemLike | null): MenuVariant[] => {
 };
 
 const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) => {
-  const { addItems } = useCart();
+  const { addItems, items: cartItems, removeItem } = useCart();
   const variants = withBaseVariant(item);
   const groups = (item?.option_groups || []) as MenuOptionGroup[];
 
@@ -91,6 +91,11 @@ const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) =>
   }, [baseQty, choiceQty, groups, item?.price, variantQty, variants, companions, companionIds]);
 
   if (!item || !restaurant) return null;
+  const inCart = cartItems.filter(line => line.menu_item_id === item.id && line.sourceId === restaurant.id);
+  const inCartQty = inCart.filter(line => line.line_type !== "addon").reduce((sum, line) => sum + line.quantity, 0);
+  const removeFromCart = () => { inCart.forEach(line => removeItem(line.id)); toast.success(tr("Removed from cart", "کارٹ سے ہٹا دیا گیا")); onClose(); };
+  const portionLabel = (v: MenuVariant) => v.id === "__base" || /^\d+$/.test(String(v.label).trim()) ? tr("Regular", "ریگولر") : v.label;
+  const startPrice = variants.length ? Math.min(...variants.map(v => Number(v.price))) : Number(item.price);
 
   const handleAdd = () => {
     const selectedMainQty = variants.length > 0
@@ -136,6 +141,8 @@ const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) =>
           )}
           <div className="px-5 pt-3">
             <SheetTitle dir="auto" className="text-start text-lg font-extrabold">{item.name}</SheetTitle>
+            <p className="text-start text-base font-extrabold text-primary">{variants.length ? tr("From ", "سے ") : ""}Rs {startPrice}</p>
+            {inCartQty > 0 && <p className="mt-1 text-start text-xs font-semibold text-primary">{tr(`${inCartQty} already in cart`, `${inCartQty} پہلے سے کارٹ میں`)}</p>}
             {item.description && <p dir="auto" className="text-xs text-muted-foreground text-start mt-1">{item.description}</p>}
           </div>
         </SheetHeader>
@@ -149,7 +156,7 @@ const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) =>
               </div>
               <RadioGroup value={Object.keys(variantQty).find(id => variantQty[id] > 0) || ""} onValueChange={id => setVariantQty({ [id]: baseQty })}>
                 {variants.map(v => <label htmlFor={`portion-${v.id}`} key={v.id} className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
-                  <span className="flex items-center gap-3"><RadioGroupItem id={`portion-${v.id}`} aria-label={v.id === "__base" ? tr("Regular", "بنیادی") : v.label} value={v.id} /><span className="text-sm font-semibold">{v.id === "__base" ? tr("Regular", "بنیادی") : v.label}</span></span><span className="text-sm font-bold text-primary">Rs {v.price}</span>
+                  <span className="flex items-center gap-3"><RadioGroupItem id={`portion-${v.id}`} aria-label={portionLabel(v)} value={v.id} /><span className="text-sm font-semibold">{portionLabel(v)}</span></span><span className="text-sm font-bold text-primary">Rs {v.price}</span>
                 </label>)}
               </RadioGroup>
             </section>
@@ -179,7 +186,13 @@ const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) =>
               </div>
             </section>
           ))}
-          {companions.length > 0 && <section className="space-y-2">
+          <section className="space-y-2 border-t border-border pt-4">
+            <h3 className="text-sm font-bold">{tr("Special instructions", "خصوصی ہدایات")}</h3>
+            <p className="text-xs text-muted-foreground">{tr("Allergic to anything, or want something left out? Tell the kitchen.", "کسی چیز سے الرجی ہے یا کچھ نکلوانا ہے؟ کچن کو بتائیں۔")}</p>
+            <textarea aria-label={tr("Special instructions", "خصوصی ہدایات")} dir="auto" maxLength={300} rows={3} value={note} onChange={event => setNote(event.target.value)} placeholder={tr("e.g. no mayo, less spicy", "مثلاً مایونیز نہ ڈالیں، کم مرچ")} className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            <p className="text-end text-[10px] text-muted-foreground">{note.length}/300</p>
+          </section>
+          {companions.length > 0 && <section className="space-y-2 border-t border-border pt-4">
             <h3 className="text-sm font-bold">{tr("Frequently bought together", "اکثر ساتھ خریدی جانے والی اشیاء")}</h3>
             <p className="text-xs text-muted-foreground">{tr("Other items from this restaurant", "اسی ریسٹورنٹ کی دیگر اشیاء")}</p>
             {companions.map(entry => <label key={entry.id} className={`flex cursor-pointer items-center gap-3 rounded-lg border p-2 transition-colors ${companionIds.includes(entry.id) ? "border-primary bg-primary/5" : "border-border"}`}>
@@ -188,12 +201,6 @@ const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) =>
               <Checkbox aria-label={entry.name} checked={companionIds.includes(entry.id)} onCheckedChange={checked => setCompanionIds(previous => checked === true ? [...previous, entry.id] : previous.filter(id => id !== entry.id))} />
             </label>)}
           </section>}
-          <section className="space-y-2 border-t border-border pt-4">
-            <h3 className="text-sm font-bold">{tr("Special instructions", "خصوصی ہدایات")}</h3>
-            <p className="text-xs text-muted-foreground">{tr("Allergic to anything, or want something left out? Tell the kitchen.", "کسی چیز سے الرجی ہے یا کچھ نکلوانا ہے؟ کچن کو بتائیں۔")}</p>
-            <textarea aria-label={tr("Special instructions", "خصوصی ہدایات")} dir="auto" maxLength={300} rows={3} value={note} onChange={event => setNote(event.target.value)} placeholder={tr("e.g. no mayo, less spicy", "مثلاً مایونیز نہ ڈالیں، کم مرچ")} className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-            <p className="text-end text-[10px] text-muted-foreground">{note.length}/300</p>
-          </section>
         </div>
 
         <div className="border-t bg-background px-5 py-3 pb-[calc(env(safe-area-inset-bottom)+12px)] flex items-center gap-3">
@@ -203,8 +210,9 @@ const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) =>
             <Button variant="outline" size="icon" aria-label={tr("Increase quantity", "تعداد بڑھائیں")} onClick={() => { setBaseQty(baseQty + 1); setVariantQty(previous => Object.fromEntries(Object.entries(previous).map(([id, quantity]) => [id, quantity > 0 ? baseQty + 1 : 0]))); }}><Plus className="size-4" /></Button>
           </div>
           <Button className="flex-1 min-w-0 h-auto min-h-12 whitespace-normal py-3 font-extrabold" onClick={handleAdd}>
-            {tr("Add selected items", "منتخب اشیاء شامل کریں")} — Rs {total}
+            {companionIds.length ? tr("Add selected items", "منتخب اشیاء شامل کریں") : tr("Add to cart", "کارٹ میں شامل کریں")} — Rs {total}
           </Button>
+          {inCartQty > 0 && <Button variant="outline" size="icon" className="shrink-0 text-destructive" aria-label={tr("Remove from cart", "کارٹ سے ہٹائیں")} onClick={removeFromCart}><Trash2 className="size-4" /></Button>}
         </div>
       </SheetContent>
     </Sheet>
