@@ -2,6 +2,10 @@
 export const isRestaurantOnboardingWorkspace = (restaurantId: string | undefined, isAdmin: boolean) =>
   Boolean(restaurantId && isAdmin);
 
+/** Owners may star their own signature dishes (owner workspace has no restaurantId); the admin workspace keeps its override. */
+export const canStarRestaurantDishes = (restaurantId: string | undefined, isAdmin: boolean) =>
+  !restaurantId || isAdmin;
+
 type PricedVariant = { id: string; label: string; price: number };
 type PricedChoice = { id: string; label: string; price_delta: number };
 type PricedGroup = { id: string; name: string; min: number; max: number; choices: PricedChoice[] };

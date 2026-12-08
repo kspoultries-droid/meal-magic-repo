@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isRestaurantOnboardingWorkspace, menuPricingDraft, menuPricingPatch } from "./restaurantMenuWorkspace";
+import { canStarRestaurantDishes, isRestaurantOnboardingWorkspace, menuPricingDraft, menuPricingPatch } from "./restaurantMenuWorkspace";
 
 const item = { price: 500, variants: [{ id: "base", label: "Single", price: 500 }, { id: "large", label: "Double", price: 800 }], option_groups: [{ id: "extras", name: "Extras", min: 0, max: 1, choices: [{ id: "cheese", label: "Cheese", price_delta: 50 }] }] };
 describe("restaurant workspace responsibilities", () => {
@@ -10,6 +10,12 @@ describe("restaurant workspace responsibilities", () => {
   it("keeps onboarding in the authorized restaurant-specific admin workspace", () => {
     expect(isRestaurantOnboardingWorkspace("restaurant-id", true)).toBe(true);
     expect(isRestaurantOnboardingWorkspace("restaurant-id", false)).toBe(false);
+  });
+  it("lets owners star their own dishes while the admin workspace keeps its override", () => {
+    expect(canStarRestaurantDishes(undefined, false)).toBe(true);
+    expect(canStarRestaurantDishes(undefined, true)).toBe(true);
+    expect(canStarRestaurantDishes("restaurant-id", true)).toBe(true);
+    expect(canStarRestaurantDishes("restaurant-id", false)).toBe(false);
   });
   it("owner editing changes only prices and retains serving/option identities", () => {
     const draft = menuPricingDraft(item); draft.price = "550"; draft.variants[1] = "850"; draft.choices[0][0] = "60";
