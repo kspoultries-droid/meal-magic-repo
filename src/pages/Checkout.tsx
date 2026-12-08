@@ -417,7 +417,7 @@ const Checkout = () => {
           _restaurant_id: restaurantId,
           _city_id: selectedCity,
           _delivery_address: address,
-          _notes: notes || "",
+          _notes: [notes.trim(), ...items.filter(line => line.note).map(line => `${line.name}: ${line.note}`)].filter(Boolean).join(" | "),
           _payment_method: paymentMethod,
           _menu_items: menuItems,
           _receiver_name: isGift ? receiverName : null,

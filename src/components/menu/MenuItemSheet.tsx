@@ -67,6 +67,7 @@ const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) =>
   const [choiceQty, setChoiceQty] = useState<Record<string, number>>({});
   const [companionIds, setCompanionIds] = useState<string[]>([]);
   const [baseQty, setBaseQty] = useState(1);
+  const [note, setNote] = useState("");
 
   // Reset when item changes
   useEffect(() => {
@@ -76,6 +77,7 @@ const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) =>
       setChoiceQty({});
       setCompanionIds([]);
       setBaseQty(1);
+      setNote("");
     }
   }, [item?.id]);
 
@@ -102,6 +104,7 @@ const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) =>
       if (count > g.max) { toast.error(tr(`Select at most ${g.max} in "${g.name}"`, `"${g.name}" میں زیادہ سے زیادہ ${g.max} چن سکتے ہیں`)); return; }
     }
 
+    const cleanNote = note.trim().slice(0, 300) || null;
     const common = { menu_item_id: item.id, restaurant: restaurant.name, image: item.image_url || restaurant.image_url || "", source: "restaurant" as const, sourceId: restaurant.id };
     const lines: AddItemInput[] = [];
     if (variants.length > 0) {
@@ -109,10 +112,10 @@ const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) =>
         const quantity = variantQty[variant.id] || 0;
         if (quantity < 1) return;
         const isSyntheticBase = variant.id === "__base";
-        lines.push({ ...common, name: `${item.name} — ${variant.label}`, price: Number(variant.price), variant_id: isSyntheticBase ? null : variant.id, variant_label: variant.label, line_type: "main", quantity });
+        lines.push({ ...common, name: `${item.name} — ${variant.label}`, price: Number(variant.price), variant_id: isSyntheticBase ? null : variant.id, variant_label: variant.label, line_type: "main", note: cleanNote, quantity });
       });
     } else {
-      lines.push({ ...common, name: item.name, price: Number(item.price), line_type: "main", quantity: baseQty });
+      lines.push({ ...common, name: item.name, price: Number(item.price), line_type: "main", note: cleanNote, quantity: baseQty });
     }
     groups.forEach((group) => group.choices.forEach((choice) => {
       const quantity = choiceQty[choice.id] || 0;
@@ -185,6 +188,12 @@ const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) =>
               <Checkbox aria-label={entry.name} checked={companionIds.includes(entry.id)} onCheckedChange={checked => setCompanionIds(previous => checked === true ? [...previous, entry.id] : previous.filter(id => id !== entry.id))} />
             </label>)}
           </section>}
+          <section className="space-y-2 border-t border-border pt-4">
+            <h3 className="text-sm font-bold">{tr("Special instructions", "خصوصی ہدایات")}</h3>
+            <p className="text-xs text-muted-foreground">{tr("Allergic to anything, or want something left out? Tell the kitchen.", "کسی چیز سے الرجی ہے یا کچھ نکلوانا ہے؟ کچن کو بتائیں۔")}</p>
+            <textarea aria-label={tr("Special instructions", "خصوصی ہدایات")} dir="auto" maxLength={300} rows={3} value={note} onChange={event => setNote(event.target.value)} placeholder={tr("e.g. no mayo, less spicy", "مثلاً مایونیز نہ ڈالیں، کم مرچ")} className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            <p className="text-end text-[10px] text-muted-foreground">{note.length}/300</p>
+          </section>
         </div>
 
         <div className="border-t bg-background px-5 py-3 pb-[calc(env(safe-area-inset-bottom)+12px)] flex items-center gap-3">

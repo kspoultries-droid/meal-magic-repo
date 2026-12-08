@@ -39,6 +39,8 @@ export interface CartItem {
   options?: CartItemOption[];
   line_type?: "main" | "addon";
   choice_id?: string | null;
+  /** Customer kitchen instruction for this dish (e.g. no mayo); sent inside order notes. */
+  note?: string | null;
 }
 
 export type AddItemInput = Omit<CartItem, "quantity" | "id" | "menu_item_id"> & {

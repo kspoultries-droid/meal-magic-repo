@@ -46,6 +46,9 @@ const RestaurantDetail = () => {
   });
   const restaurant = data?.restaurant;
   const menuItems = data?.menuItems || [];
+  const starIds: string[] = (data?.restaurant as { featured_menu_item_ids?: string[] } | undefined)?.featured_menu_item_ids || [];
+  const starred = starIds.map(id => menuItems.find(item => item.id === id)).filter(item => item && item.image_url);
+  const popular = (starred.length ? starred : menuItems.filter(item => item.image_url)).slice(0, 4);
   const filtered = menuItems.filter(item => matchesSearch(query, item.name, item.description, item.category));
   const categories = [...new Set(filtered.map(item => item.category || L("Main", "مرکزی")))];
   const categoryKey = categories.join("|");
@@ -103,6 +106,20 @@ const RestaurantDetail = () => {
         </div>
       </div>
       <main className="container mx-auto max-w-5xl px-4 py-5">
+        {!query && popular.length > 0 && <section data-testid="popular-dishes" className="mb-8">
+          <h2 className="mb-1 text-lg font-bold">{starred.length ? L("⭐ Star dishes", "⭐ خاص ڈشیں") : L("Top picks", "نمایاں ڈشیں")}</h2>
+          <p className="mb-3 text-xs text-muted-foreground">{starred.length ? L("Chosen by the restaurant", "ریسٹورنٹ کی منتخب کردہ") : L("Dishes with photos from this menu", "اس مینو کی تصویر والی ڈشیں")}</p>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            {popular.map(item => { const price = foodStartingPrice([item]); return <article key={item.id} data-testid="popular-dish-card" className="min-w-0">
+              <div className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted">
+                <button type="button" className="block size-full" aria-label={L(`View ${item.name}`, `${item.name} دیکھیں`)} disabled={closed} onClick={() => setSheetItem(item as unknown as MenuItemLike)}><img src={img(item.image_url, 480)} alt={item.name} loading="lazy" className="size-full object-cover" /></button>
+                <Button size="icon" variant="secondary" className="absolute bottom-2 end-2 size-9 rounded-full bg-background shadow-md" disabled={closed || price === null} aria-label={L(`Add ${item.name}`, `${item.name} شامل کریں`)} onClick={() => add(item)}><Plus className="size-4" /></Button>
+              </div>
+              <h3 className="mt-2 line-clamp-2 break-words text-sm font-bold">{item.name}</h3>
+              <p className="text-sm font-extrabold text-primary">{price !== null ? `${realVariants(item as never).length ? L("From ", "سے ") : ""}Rs. ${price}` : "—"}</p>
+            </article>; })}
+          </div>
+        </section>}
         {categories.map((category, index) => <section key={category} id={`menu-section-${index}`} data-menu-section data-category={category} className="mb-8 scroll-mt-48">
           <h2 className="mb-4 text-lg font-bold">{category}</h2>
           <div className="grid gap-3 md:grid-cols-2">
