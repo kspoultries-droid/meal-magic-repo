@@ -71,10 +71,12 @@ export default function RestaurantMenuManager({ restaurantId }: { restaurantId?:
     return () => { cancelled = true; request.current++; };
   }, [user?.id, restaurantId, isAdmin]);
 
+  const menuItemsRef = useRef<any[]>([]);
+  menuItemsRef.current = menuItems;
   const fetchMenu = async () => {
     if (!selectedRest) return;
     const seq = ++request.current;
-    setLoading(true);
+    setLoading(prev => prev || menuItemsRef.current.length === 0);
     const { data, error } = await supabase.from("menu_items").select("*").eq("restaurant_id", selectedRest).order("category").limit(151);
     if (seq !== request.current) return;
     if (error) toast.error(error.message);
@@ -161,8 +163,9 @@ export default function RestaurantMenuManager({ restaurantId }: { restaurantId?:
   };
 
   const toggleAvailability = async (id: string, current: boolean) => {
+    setMenuItems(prev => prev.map(m => m.id === id ? { ...m, is_available: !current } : m));
     const { error } = await supabase.from("menu_items").update({ is_available: !current }).eq("id", id).eq("restaurant_id", selectedRest);
-    if (error) { toast.error(error.message); return; }
+    if (error) { setMenuItems(prev => prev.map(m => m.id === id ? { ...m, is_available: current } : m)); toast.error(error.message); return; }
     toast.success(tr("Updated", "اپڈیٹ ہو گیا"));
     fetchMenu();
   };

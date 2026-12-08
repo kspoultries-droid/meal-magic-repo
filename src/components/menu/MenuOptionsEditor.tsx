@@ -7,6 +7,17 @@ export interface VariantRow { id: string; label: string; price: number }
 export interface ChoiceRow { id: string; label: string; price_delta: number }
 export interface OptionGroupRow { id: string; name: string; min: number; max: number; choices: ChoiceRow[] }
 
+const SIZE_PRESETS = [
+  { en: "Half / Full", ur: "ہاف / فل", labels: ["Half", "Full"] },
+  { en: "Small / Medium / Large", ur: "سمال / میڈیم / لارج", labels: ["Small", "Medium", "Large"] },
+  { en: "Single / Double", ur: "سنگل / ڈبل", labels: ["Single", "Double"] },
+];
+const EXTRA_PRESETS = [
+  { en: "Extra toppings", ur: "اضافی ٹاپنگ", min: 0, choices: ["Extra cheese", "Extra sauce"] },
+  { en: "Drink", ur: "مشروب", min: 0, choices: ["Regular drink", "Large drink"] },
+  { en: "Spice level", ur: "مرچ کا لیول", min: 1, choices: ["Mild", "Medium", "Spicy"] },
+];
+
 const uid = () => Math.random().toString(36).slice(2, 9);
 
 export const VariantsEditor = ({ value, onChange }: { value: VariantRow[]; onChange: (v: VariantRow[]) => void }) => {
@@ -20,6 +31,11 @@ export const VariantsEditor = ({ value, onChange }: { value: VariantRow[]; onCha
           <p className="text-sm font-bold">{tr("More sizes / weights (Half, Full, Large…)", "مزید سائز / وزن (ہاف، فل، لارج…)")}</p>
         </div>
         <Button type="button" size="sm" variant="outline" onClick={add}><Plus className="h-3 w-3 mr-1" /> {tr("Size", "سائز")}</Button>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {SIZE_PRESETS.map(p => (
+          <Button key={p.en} type="button" size="sm" variant="secondary" className="h-7 text-xs" onClick={() => onChange([...(value || []), ...p.labels.filter(l => !(value || []).some(v => v.label.trim().toLowerCase() === l.toLowerCase())).map(label => ({ id: uid(), label, price: 0 }))])}>{tr(p.en, p.ur)}</Button>
+        ))}
       </div>
       {(value || []).map((v, i) => (
         <div key={v.id} className="flex gap-2">
@@ -63,6 +79,11 @@ export const OptionGroupsEditor = ({ value, onChange }: { value: OptionGroupRow[
           <p className="text-sm font-bold">{tr("Extras / flavours (optional)", "ایکسٹرا / فلیورز (اختیاری)")}</p>
         </div>
         <Button type="button" size="sm" variant="outline" onClick={addGroup}><Plus className="h-3 w-3 mr-1" /> {tr("Group", "گروپ")}</Button>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {EXTRA_PRESETS.map(p => (
+          <Button key={p.en} type="button" size="sm" variant="secondary" className="h-7 text-xs" onClick={() => onChange([...(value || []), { id: uid(), name: tr(p.en, p.ur), min: p.min, max: p.min ? 1 : p.choices.length, choices: p.choices.map(label => ({ id: uid(), label, price_delta: 0 })) }])}>{tr(p.en, p.ur)}</Button>
+        ))}
       </div>
       {(value || []).map((g, gi) => (
         <div key={g.id} className="border rounded-md p-2 bg-background space-y-2">

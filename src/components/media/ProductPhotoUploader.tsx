@@ -84,7 +84,7 @@ const ProductPhotoUploader = ({ onDone, aspect = "square", multiple = false, com
           enhanced,
           enhancedUrl: url,
           check,
-          useOriginal: false,
+          useOriginal: true,
           cleaning: false,
         });
       }
