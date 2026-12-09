@@ -125,7 +125,7 @@ const RestaurantDetail = () => {
             </article>; })}
           </div>
         </section>}
-        {categories.map((category, index) => <section key={category} id={`menu-section-${index}`} data-menu-section data-category={category} className="mb-8 scroll-mt-48">
+        {categories.map((category, index) => <section key={category} id={`menu-section-${index}`} data-menu-section data-category={category} className="mb-8 scroll-mt-48 last:min-h-[75vh]">
           <h2 className="mb-4 text-lg font-bold">{category}</h2>
           <div className="grid gap-3 md:grid-cols-2">
             {filtered.filter(item => (item.category || L("Main", "مرکزی")) === category).map(item => {

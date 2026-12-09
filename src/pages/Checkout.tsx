@@ -194,6 +194,7 @@ const Checkout = () => {
       .then(({ data }) => setRestaurantDeliveryMode(data?.delivery_mode || "platform"));
   }, [items]);
 
+  const [foodMinimum, setFoodMinimum] = useState(0);
   // Vendor-funded (free) delivery
   useEffect(() => {
     const sourceId = items[0]?.sourceId;
@@ -201,9 +202,9 @@ const Checkout = () => {
     const isRest = items.every((i) => (i.source || "restaurant") === "restaurant");
     if (!isRest) return;
     const q = isRest
-      ? supabase.from("restaurants").select("pays_delivery_fee").eq("id", sourceId).maybeSingle()
+      ? supabase.from("restaurants").select("pays_delivery_fee, minimum_order").eq("id", sourceId).maybeSingle()
       : supabase.from("grocery_stores").select("pays_delivery_fee").eq("id", sourceId).maybeSingle();
-    q.then(({ data }) => setVendorPaysDelivery(Boolean((data as any)?.pays_delivery_fee)));
+    q.then(({ data }) => { setVendorPaysDelivery(Boolean((data as any)?.pays_delivery_fee)); setFoodMinimum(Number((data as any)?.minimum_order) || 0); });
   }, [items]);
 
 
@@ -277,6 +278,7 @@ const Checkout = () => {
 
   const isGroceryOrder = items.every(i => i.source === "grocery");
   const isRestaurantOrder = items.every(i => (i.source || "restaurant") === "restaurant");
+  const belowFoodMinimum = isRestaurantOrder && items.length > 0 && foodMinimum > 0 && totalPrice < foodMinimum;
   const isMixed = !isGroceryOrder && !isRestaurantOrder;
 
   const applyVoucher = async () => {
@@ -503,6 +505,7 @@ const Checkout = () => {
                 <span className="text-muted-foreground">{t("cart.subtotal")}</span>
                 <span className="font-semibold">Rs {totalPrice}</span>
               </div>
+              {belowFoodMinimum && <p role="alert" data-testid="min-order-alert" className="rounded-lg bg-destructive/10 px-2 py-1.5 text-xs font-bold text-destructive">{L(`Minimum order is Rs ${foodMinimum}. Add Rs ${foodMinimum - totalPrice} more.`, `کم از کم آرڈر Rs ${foodMinimum} ہے۔ مزید Rs ${foodMinimum - totalPrice} کی اشیاء شامل کریں۔`)}</p>}
               <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">{t("checkout.deliveryFee")}</span>
                 <span className="font-semibold">{quoteLoading ? t("checkout.calculating") : quoteError ? "—" : deliveryFee === 0 && (vendorPaysDelivery || restaurantDeliveryMode === "self") ? L("Free delivery", "مفت ڈیلیوری") : `Rs ${deliveryFee}`}</span>
@@ -724,7 +727,7 @@ const Checkout = () => {
             <p className="text-[10px] text-muted-foreground">{t("checkout.payable")}</p>
             <p className="text-lg font-extrabold text-primary leading-tight">Rs {grandTotal}</p>
           </div>
-          <Button className="flex-[2] h-12 text-base font-extrabold bg-gradient-primary shadow-glow hover:shadow-elegant hover:scale-[1.02] transition-all" disabled={submitting || ((isGroceryOrder || isRestaurantOrder) && (quoteLoading || !!quoteError || !deliveryQuote || deliveryQuote.needs_quote))} onClick={placeOrder}>
+          <Button className="flex-[2] h-12 text-base font-extrabold bg-gradient-primary shadow-glow hover:shadow-elegant hover:scale-[1.02] transition-all" disabled={submitting || belowFoodMinimum || ((isGroceryOrder || isRestaurantOrder) && (quoteLoading || !!quoteError || !deliveryQuote || deliveryQuote.needs_quote))} onClick={placeOrder}>
             {submitting ? t("checkout.placing") : `${t("checkout.placeOrder")} ✓`}
           </Button>
         </div>

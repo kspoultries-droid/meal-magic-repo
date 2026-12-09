@@ -3171,6 +3171,7 @@ export type Database = {
           id: string
           image_url: string | null
           is_active: boolean | null
+          minimum_order: number
           name: string
           ntn: string | null
           opening_time: string | null
@@ -3199,6 +3200,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean | null
+          minimum_order?: number
           name: string
           ntn?: string | null
           opening_time?: string | null
@@ -3226,6 +3228,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean | null
+          minimum_order?: number
           name?: string
           ntn?: string | null
           opening_time?: string | null

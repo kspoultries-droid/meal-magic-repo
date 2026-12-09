@@ -54,9 +54,11 @@ export const withBaseVariant = (item: MenuItemLike | null): MenuVariant[] => {
   if (!item || raw.length === 0) return [];
   // A lone generic option at the base price (e.g. AI "portion") adds no choice — hide it.
   if (raw.length === 1 && Number(raw[0].price) === Number(item.price)) return [];
-  if (raw.some((v) => v.id === "base" || v.id === "__base")) return raw;
-  if (!item.price || item.price <= 0) return raw;
-  return [{ id: "__base", label: "بنیادی", price: Number(item.price) }, ...raw];
+  // Cheapest first, so the preselected size matches the "From Rs" price on the card.
+  const byPrice = (list: MenuVariant[]) => [...list].sort((a, b) => Number(a.price) - Number(b.price));
+  if (raw.some((v) => v.id === "base" || v.id === "__base")) return byPrice(raw);
+  if (!item.price || item.price <= 0) return byPrice(raw);
+  return byPrice([{ id: "__base", label: "بنیادی", price: Number(item.price) }, ...raw]);
 };
 
 const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) => {
