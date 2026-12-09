@@ -1,3 +1,4 @@
+import { freeDeliveryRemaining } from "@/lib/foodDeliveryThreshold";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -195,6 +196,7 @@ const Checkout = () => {
   }, [items]);
 
   const [foodMinimum, setFoodMinimum] = useState(0);
+  const [freeAbove, setFreeAbove] = useState(0);
   // Vendor-funded (free) delivery
   useEffect(() => {
     const sourceId = items[0]?.sourceId;
@@ -202,9 +204,9 @@ const Checkout = () => {
     const isRest = items.every((i) => (i.source || "restaurant") === "restaurant");
     if (!isRest) return;
     const q = isRest
-      ? supabase.from("restaurants").select("pays_delivery_fee, minimum_order").eq("id", sourceId).maybeSingle()
+      ? supabase.from("restaurants").select("pays_delivery_fee, minimum_order, free_delivery_above").eq("id", sourceId).maybeSingle()
       : supabase.from("grocery_stores").select("pays_delivery_fee").eq("id", sourceId).maybeSingle();
-    q.then(({ data }) => { setVendorPaysDelivery(Boolean((data as any)?.pays_delivery_fee)); setFoodMinimum(Number((data as any)?.minimum_order) || 0); });
+    q.then(({ data }) => { setVendorPaysDelivery(Boolean((data as any)?.pays_delivery_fee)); setFoodMinimum(Number((data as any)?.minimum_order) || 0); setFreeAbove(Number((data as any)?.free_delivery_above) || 0); });
   }, [items]);
 
 
@@ -278,6 +280,7 @@ const Checkout = () => {
 
   const isGroceryOrder = items.every(i => i.source === "grocery");
   const isRestaurantOrder = items.every(i => (i.source || "restaurant") === "restaurant");
+  const freeLeft = isRestaurantOrder && !vendorPaysDelivery && restaurantDeliveryMode !== "self" ? freeDeliveryRemaining(totalPrice, freeAbove) : null;
   const belowFoodMinimum = isRestaurantOrder && items.length > 0 && foodMinimum > 0 && totalPrice < foodMinimum;
   const isMixed = !isGroceryOrder && !isRestaurantOrder;
 
@@ -442,7 +445,7 @@ const Checkout = () => {
     }
   };
 
-  const grandTotal = Math.max(0, totalPrice + deliveryFee - (voucher?.discount || 0));
+  const grandTotal = Math.max(0, totalPrice + (freeLeft === 0 ? 0 : deliveryFee) - (voucher?.discount || 0));
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background via-secondary/20 to-background pb-32">
@@ -505,10 +508,11 @@ const Checkout = () => {
                 <span className="text-muted-foreground">{t("cart.subtotal")}</span>
                 <span className="font-semibold">Rs {totalPrice}</span>
               </div>
+              {freeLeft !== null && <p data-testid="free-delivery-hint" className="rounded-lg bg-primary/10 px-2 py-1.5 text-xs font-bold text-primary">{freeLeft > 0 ? L(`Add Rs ${freeLeft} more for free delivery`, `مزید Rs ${freeLeft} کی اشیاء شامل کریں اور فری ڈیلیوری پائیں`) : L("You got free delivery", "آپ کو فری ڈیلیوری مل گئی")}</p>}
               {belowFoodMinimum && <p role="alert" data-testid="min-order-alert" className="rounded-lg bg-destructive/10 px-2 py-1.5 text-xs font-bold text-destructive">{L(`Minimum order is Rs ${foodMinimum}. Add Rs ${foodMinimum - totalPrice} more.`, `کم از کم آرڈر Rs ${foodMinimum} ہے۔ مزید Rs ${foodMinimum - totalPrice} کی اشیاء شامل کریں۔`)}</p>}
               <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">{t("checkout.deliveryFee")}</span>
-                <span className="font-semibold">{quoteLoading ? t("checkout.calculating") : quoteError ? "—" : deliveryFee === 0 && (vendorPaysDelivery || restaurantDeliveryMode === "self") ? L("Free delivery", "مفت ڈیلیوری") : `Rs ${deliveryFee}`}</span>
+                <span className="font-semibold">{quoteLoading ? t("checkout.calculating") : quoteError ? "—" : (freeLeft === 0 || deliveryFee === 0 && (vendorPaysDelivery || restaurantDeliveryMode === "self")) ? L("Free delivery", "مفت ڈیلیوری") : `Rs ${deliveryFee}`}</span>
               </div>
               {quoteError && <p role="alert" className="text-xs font-bold text-destructive">{quoteError}</p>}
               {multiShop && packageQuotes.length > 0 && (

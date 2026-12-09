@@ -3168,6 +3168,7 @@ export type Database = {
           delivery_time: string | null
           description: string | null
           featured_menu_item_ids: string[]
+          free_delivery_above: number | null
           id: string
           image_url: string | null
           is_active: boolean | null
@@ -3197,6 +3198,7 @@ export type Database = {
           delivery_time?: string | null
           description?: string | null
           featured_menu_item_ids?: string[]
+          free_delivery_above?: number | null
           id?: string
           image_url?: string | null
           is_active?: boolean | null
@@ -3225,6 +3227,7 @@ export type Database = {
           delivery_time?: string | null
           description?: string | null
           featured_menu_item_ids?: string[]
+          free_delivery_above?: number | null
           id?: string
           image_url?: string | null
           is_active?: boolean | null
