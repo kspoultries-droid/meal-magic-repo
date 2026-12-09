@@ -1,3 +1,4 @@
+import { dropUnpricedChoices } from "@/components/menu/MenuOptionsEditor";
 import { img } from "@/lib/imageUrl";
 import { useEffect, useMemo, useState } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -61,7 +62,7 @@ export const withBaseVariant = (item: MenuItemLike | null): MenuVariant[] => {
 const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) => {
   const { addItems, items: cartItems, removeItem } = useCart();
   const variants = withBaseVariant(item);
-  const groups = (item?.option_groups || []) as MenuOptionGroup[];
+  const groups = ((item?.option_groups || []) as MenuOptionGroup[]).map(g => { const choices = dropUnpricedChoices(g.choices || []); return { ...g, choices, max: Math.min(g.max, Math.max(1, choices.length)), min: Math.min(g.min, choices.length) }; }).filter(g => g.choices.length > 0);
 
   const [variantQty, setVariantQty] = useState<Record<string, number>>({});
   const [choiceQty, setChoiceQty] = useState<Record<string, number>>({});

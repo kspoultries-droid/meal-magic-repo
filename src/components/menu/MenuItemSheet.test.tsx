@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import MenuItemSheet from "./MenuItemSheet";
 const addItems = vi.hoisted(() => vi.fn());
-vi.mock("@/contexts/CartContext", () => ({ useCart: () => ({ addItems }) }));
+vi.mock("@/contexts/CartContext", () => ({ useCart: () => ({ addItems, items: [], removeItem: vi.fn() }) }));
 vi.mock("@/lib/i18n/tr", () => ({ tr: (en: string) => en }));
 afterEach(() => { cleanup(); addItems.mockReset(); });
 it("one selected size plus a real same-restaurant drink preserves exact lines and quantities", () => {

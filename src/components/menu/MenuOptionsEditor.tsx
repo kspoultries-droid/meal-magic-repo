@@ -133,10 +133,14 @@ export const OptionGroupsEditor = ({ value, onChange }: { value: OptionGroupRow[
 export const sanitizeVariants = (v: VariantRow[]): VariantRow[] =>
   (v || []).filter((r) => r.label.trim() && r.price > 0);
 
+// In a priced group (e.g. Drink: Regular Rs 120), a choice left at Rs 0 is an unfilled preset row, not a free option.
+export const dropUnpricedChoices = <T extends { price_delta?: number | null }>(choices: T[]): T[] =>
+  choices.some((c) => Number(c.price_delta || 0) !== 0) ? choices.filter((c) => Number(c.price_delta || 0) !== 0) : choices;
+
 export const sanitizeGroups = (g: OptionGroupRow[]): OptionGroupRow[] =>
   (g || [])
     .map((grp) => {
-      const choices = grp.choices.filter((c) => c.label.trim());
+      const choices = dropUnpricedChoices(grp.choices.filter((c) => c.label.trim()));
       const max = Math.min(Math.max(1, grp.max || 1), Math.max(1, choices.length));
       const min = Math.min(Math.max(0, grp.min || 0), max);
       return { ...grp, name: grp.name.trim(), choices, min, max };
