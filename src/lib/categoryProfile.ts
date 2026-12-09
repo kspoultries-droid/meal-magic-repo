@@ -149,9 +149,27 @@ export const AUTO_PROFILE: CategoryProfile = {
   isTech: false,
 };
 
+export const POULTRY_PROFILE: CategoryProfile = {
+  kind: "simple",
+  dialogLabel: { en: "Capacity & options", ur: "گنجائش اور قسم" },
+  presets: [],
+  sectionFields: [
+    { key: "گنجائش / کیپیسٹی", label: "گنجائش / کیپیسٹی", placeholder: "5L، 8kg، 1000 چوزے" },
+    { key: MATERIAL_KEY, label: "میٹیریل", chips: ["پلاسٹک", "جی آئی شیٹ", "لوہا", "جالی"] },
+    { key: "برانڈ / ماڈل", label: "برانڈ / ماڈل", placeholder: "کمپنی یا ماڈل" },
+  ],
+  editExtra: [
+    { key: "گنجائش / کیپیسٹی", label: "گنجائش / کیپیسٹی", placeholder: "5L، 8kg" },
+    { key: "برانڈ / ماڈل", label: "برانڈ / ماڈل", placeholder: "کمپنی یا ماڈل" },
+  ],
+  hasSizes: false,
+  isTech: false,
+};
+
 /** One predicate: every form asks the same profile what a category needs. */
 export const categoryProfile = (category?: string | null): CategoryProfile => {
   const c = String(category || "").toLowerCase();
+  if (/poultry|farm|murgh|drinker|feeder|brooder|chick|livestock|agri/.test(c)) return POULTRY_PROFILE;
   if (/shoe|joota|chappal|sandal|footwear|sneaker/.test(c)) return SHOES_PROFILE;
   if (/cloth|garment|dress|lawn|suit|fashion|kapr|kaprr|stitch/.test(c)) return CLOTHES_PROFILE;  if (/cosmet|beauty|skin|makeup|perfume|care|medical store/.test(c)) return COSMETICS_PROFILE;
   if (/auto|part|bike|car|scooter|motorcycle/.test(c)) return AUTO_PROFILE;

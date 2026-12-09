@@ -61,22 +61,19 @@ const BazarProductCard = ({ product, onClick, compact, list = false, isWishliste
           {product.stock_qty != null && product.stock_qty > 0 && product.stock_qty <= 5 && <span className="absolute bottom-0 inset-x-0 bg-background/95 px-2 py-1 text-[10px] font-semibold text-destructive">{tr(`Only ${product.stock_qty} left`, `صرف ${product.stock_qty} باقی`)}</span>}
           {off > 0 && <span className="absolute left-1.5 top-1.5 rounded-md bg-destructive px-1.5 py-1 text-[10px] font-bold text-destructive-foreground" dir="ltr">-{off}%</span>}
         </div>
-        <div className={`min-w-0 space-y-1 ${list ? "flex-1 py-1" : "p-2"}`}>
-          <p dir="auto" className={`line-clamp-2 text-xs font-semibold leading-tight text-card-foreground ${list ? "min-h-0" : "h-8"}`}>{displayText(product.name)}</p>
-          <div className={list ? "" : "min-h-[2rem]"}>
-            <p className="font-display text-base font-extrabold leading-none text-primary">Rs {effective.toLocaleString()}</p>
-            <p className="mt-1 flex min-h-4 items-center gap-1 text-[10px]">{hasDiscount ? <><span className="text-muted-foreground line-through">Rs {product.price.toLocaleString()}</span><bdi dir="ltr" className="font-bold text-destructive">-{off}%</bdi></> : "\u00a0"}</p>
-          </div>
-          <div className="flex h-4 items-center gap-1 text-[10px] text-muted-foreground">
+        <div className={`min-w-0 space-y-0.5 ${list ? "flex-1 py-1" : "p-1.5"}`}>
+          <p dir="auto" className={`line-clamp-2 text-xs font-semibold leading-tight text-card-foreground`}>{displayText(product.name)}</p>
+          <p className="flex flex-wrap items-baseline gap-1"><span className="font-display text-sm font-extrabold leading-none text-primary">Rs {effective.toLocaleString()}</span>{hasDiscount && <span className="text-[10px] text-muted-foreground line-through">Rs {product.price.toLocaleString()}</span>}</p>
+          {(!!product.rating || !!product.sold_count) && <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
             {!!product.rating && <><Star className="size-3 fill-primary text-primary" /><span className="font-semibold text-foreground">{product.rating.toFixed(1)}</span></>}
             {!!product.rating && !!product.sold_count && <span className="text-border">|</span>}
             {!!product.sold_count && product.sold_count > 0 && <span>{product.sold_count.toLocaleString()} {tr("sold", "فروخت")}</span>}
-          </div>
-          <div className="flex h-5 min-w-0 items-center gap-1 pe-8">
+          </div>}
+          {(product.wholesale_price != null || (product.min_order_qty ?? 0) > 1) && <div className="flex min-w-0 items-center gap-1 pe-8">
             {product.wholesale_price != null && <span className="shrink-0 rounded bg-accent px-1 text-[9px] font-bold text-primary">{tr("Wholesale", "ہول سیل")}</span>}
             {product.min_order_qty && product.min_order_qty > 1 ? <span className="shrink-0 rounded border border-destructive/30 px-1 text-[9px] font-semibold text-destructive">{tr(`Min ${product.min_order_qty} pcs`, `کم از کم ${product.min_order_qty} عدد`)}</span> : null}
-          </div>
-          <p dir="auto" className="line-clamp-2 min-h-4 break-words ltr:pr-10 rtl:pl-10 text-start text-[10px] leading-tight text-muted-foreground">{product.storeName || displayText(product.unit) || tr("Shop now", "خریداری کریں")}</p>
+          </div>}
+          <p dir="auto" className="line-clamp-1 break-words ltr:pr-10 rtl:pl-10 text-start text-[10px] leading-tight text-muted-foreground">{product.storeName || displayText(product.unit) || tr("Shop now", "خریداری کریں")}</p>
         </div>
       </Button>
       {onToggleWishlist && <Button type="button" variant="secondary" size="icon" aria-label={isWishlisted ? tr("Remove from wishlist", "محفوظ فہرست سے ہٹائیں") : tr("Save", "محفوظ کریں")} onClick={onToggleWishlist} className="absolute right-1.5 top-1.5 size-7 rounded-full bg-card shadow-sm hover:bg-secondary">
