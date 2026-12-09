@@ -4,7 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { tr } from "@/lib/i18n/tr";
 
 export interface VariantRow { id: string; label: string; price: number }
-export interface ChoiceRow { id: string; label: string; price_delta: number }
+export interface ChoiceRow { id: string; label: string; price_delta: number | null }
 export interface OptionGroupRow { id: string; name: string; min: number; max: number; choices: ChoiceRow[] }
 
 const SIZE_PRESETS = [
@@ -70,7 +70,7 @@ const applyPreset = (g: OptionGroupRow, p: Preset): Partial<OptionGroupRow> => {
 };
 
 export const OptionGroupsEditor = ({ value, onChange }: { value: OptionGroupRow[]; onChange: (v: OptionGroupRow[]) => void }) => {
-  const addGroup = () => onChange([...(value || []), { id: uid(), name: "", min: 0, max: 99, choices: [{ id: uid(), label: "", price_delta: 0 }] }]);
+  const addGroup = () => onChange([...(value || []), { id: uid(), name: "", min: 0, max: 99, choices: [{ id: uid(), label: "", price_delta: null }] }]);
   const updateGroup = (i: number, patch: Partial<OptionGroupRow>) => onChange(value.map((g, idx) => idx === i ? { ...g, ...patch } : g));
   const removeGroup = (i: number) => onChange(value.filter((_, idx) => idx !== i));
 
@@ -84,9 +84,10 @@ export const OptionGroupsEditor = ({ value, onChange }: { value: OptionGroupRow[
       </div>
       <div className="flex flex-wrap gap-1.5">
         {EXTRA_PRESETS.map(p => (
-          <Button key={p.en} type="button" size="sm" variant="secondary" className="h-7 text-xs" onClick={() => onChange([...(value || []), { id: uid(), name: tr(p.en, p.ur), min: p.min, max: p.min ? 1 : p.choices.length, choices: p.choices.map(label => ({ id: uid(), label, price_delta: 0 })) }])}>{tr(p.en, p.ur)}</Button>
+          <Button key={p.en} type="button" size="sm" variant="secondary" className="h-7 text-xs" onClick={() => onChange([...(value || []), { id: uid(), name: tr(p.en, p.ur), min: p.min, max: p.min ? 1 : p.choices.length, choices: p.choices.map(label => ({ id: uid(), label, price_delta: p.en === "Spice level" ? 0 : null })) }])}>{tr(p.en, p.ur)}</Button>
         ))}
       </div>
+      <p className="text-xs text-muted-foreground">{tr("Enter 0 for a free choice. Leave the price blank to skip an unfinished choice.", "مفت چوائس کے لیے 0 لکھیں۔ نامکمل چوائس چھوڑنے کے لیے قیمت خالی رکھیں۔")}</p>
       {(value || []).map((g, gi) => (
         <div key={g.id} className="border rounded-md p-2 bg-background space-y-2">
           <div className="flex gap-2 items-center">
@@ -111,8 +112,8 @@ export const OptionGroupsEditor = ({ value, onChange }: { value: OptionGroupRow[
                   const choices = g.choices.map((x, idx) => idx === ci ? { ...x, label: e.target.value } : x);
                   updateGroup(gi, { choices });
                 }} />
-                <Input type="number" aria-label={tr("Extra price", "اضافی قیمت")} placeholder="+ / − Rs" value={c.price_delta || ""} onChange={(e) => {
-                  const choices = g.choices.map((x, idx) => idx === ci ? { ...x, price_delta: Number(e.target.value) } : x);
+                <Input type="number" aria-label={tr("Extra price", "اضافی قیمت")} placeholder="+ / − Rs" value={c.price_delta ?? ""} onChange={(e) => {
+                  const choices = g.choices.map((x, idx) => idx === ci ? { ...x, price_delta: e.target.value === "" ? null : Number(e.target.value) } : x);
                   updateGroup(gi, { choices });
                 }} className="w-24" />
                 <Button type="button" size="sm" variant="ghost" aria-label={tr("Remove choice", "چوائس ہٹائیں")} onClick={() => {
@@ -121,7 +122,7 @@ export const OptionGroupsEditor = ({ value, onChange }: { value: OptionGroupRow[
               </div>
             ))}
             <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={() => {
-              const choices = [...g.choices, { id: uid(), label: "", price_delta: 0 }];
+              const choices = [...g.choices, { id: uid(), label: "", price_delta: null }];
               const grown = g.max >= g.choices.length ? { max: Math.max(choices.length, g.max) } : {};
               updateGroup(gi, { choices, ...grown });
             }}><Plus className="h-3 w-3 mr-1" /> {tr("Choice", "چوائس")}</Button>
@@ -135,9 +136,9 @@ export const OptionGroupsEditor = ({ value, onChange }: { value: OptionGroupRow[
 export const sanitizeVariants = (v: VariantRow[]): VariantRow[] =>
   (v || []).filter((r) => r.label.trim() && r.price > 0);
 
-// In a priced group (e.g. Drink: Regular Rs 120), a choice left at Rs 0 is an unfilled preset row, not a free option.
+// Blank draft prices are incomplete; explicit zero (including legacy saved zero) is a valid free choice.
 export const dropUnpricedChoices = <T extends { price_delta?: number | null }>(choices: T[]): T[] =>
-  choices.some((c) => Number(c.price_delta || 0) !== 0) ? choices.filter((c) => Number(c.price_delta || 0) !== 0) : choices;
+  choices.filter((c) => c.price_delta != null && Number.isFinite(Number(c.price_delta)));
 
 export const sanitizeGroups = (g: OptionGroupRow[]): OptionGroupRow[] =>
   (g || [])
