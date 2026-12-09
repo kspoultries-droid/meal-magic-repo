@@ -21,6 +21,7 @@ import RiderScore from "@/components/rider/RiderScore";
 import RiderOfferHistory from "@/components/rider/RiderOfferHistory";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import RiderLevelShifts from "@/components/rider/RiderLevelShifts";
+import RiderCityChange from "@/components/rider/RiderCityChange";
 import RiderHotspots from "@/components/rider/RiderHotspots";
 import { useRiderLocation } from "@/contexts/RiderLocationContext";
 import RiderDeliveryActions from "@/components/rider/RiderDeliveryActions";
@@ -528,6 +529,7 @@ const RiderDashboard = () => {
 
           <TabsContent value="performance" className="mt-3 space-y-3">
             {user && <RiderLevelShifts riderId={user.id} />}
+            {user && riderData && <RiderCityChange riderId={user.id} currentCityId={riderData.city_id ?? null} />}
             <RiderHotspots />
             <div className="grid grid-cols-4 gap-2">
               {[

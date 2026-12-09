@@ -13,6 +13,7 @@ import WalletTopupsTab from "@/components/admin/WalletTopupsTab";
 import { useCallback, useEffect, useRef, useState } from "react";
 import AdminSearch from "@/components/admin/AdminSearch";
 import RiderDetailsDialog from "@/components/admin/RiderDetailsDialog";
+import RiderCityRequests from "@/components/admin/RiderCityRequests";
 import { AdminListTools, AdminPagination } from "@/components/admin/AdminListTools";
 import LanguageSwitcher from "@/components/common/LanguageSwitcher";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -1043,6 +1044,7 @@ const RidersTab = ({ onPay }: { onPay: (id: string) => void }) => {
         <CardTitle>{tr("Riders", "رائیڈرز")}</CardTitle>
         <Button variant="outline" size="sm" onClick={fetchRiders}><RefreshCw className="h-4 w-4" /></Button>
       </CardHeader>
+      <div className="px-6"><RiderCityRequests riderName={id => getProfile(id)?.full_name || ""} /></div>
       <CardContent>
         <AdminListTools query={query} onQuery={v => { setQuery(v); setPage(1); }} count={filteredRiders.length} />
         {loading ? <p className="text-muted-foreground">{tr("Loading...", "لوڈ ہو رہا ہے...")}</p> : (

@@ -855,6 +855,13 @@
       "when": 1796854210121,
       "tag": "0121_food_free_delivery_threshold",
       "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1796854657076,
+      "tag": "0122_rider_city_change_requests",
+      "breakpoints": true
     }
   ]
 }

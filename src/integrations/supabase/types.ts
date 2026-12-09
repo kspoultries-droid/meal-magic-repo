@@ -3305,6 +3305,68 @@ export type Database = {
           },
         ]
       }
+      rider_city_requests: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          from_city_id: string | null
+          id: string
+          reason: string | null
+          rider_id: string
+          status: string
+          to_city_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          from_city_id?: string | null
+          id?: string
+          reason?: string | null
+          rider_id: string
+          status?: string
+          to_city_id: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          from_city_id?: string | null
+          id?: string
+          reason?: string | null
+          rider_id?: string
+          status?: string
+          to_city_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rider_city_requests_from_city_id_fkey"
+            columns: ["from_city_id"]
+            isOneToOne: false
+            referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rider_city_requests_rider_id_fkey"
+            columns: ["rider_id"]
+            isOneToOne: false
+            referencedRelation: "riders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rider_city_requests_to_city_id_fkey"
+            columns: ["to_city_id"]
+            isOneToOne: false
+            referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rider_earnings: {
         Row: {
           amount: number
@@ -5500,6 +5562,10 @@ export type Database = {
         Args: { _approve: boolean; _id: string; _note: string }
         Returns: undefined
       }
+      decide_rider_city_change: {
+        Args: { _approve: boolean; _note?: string; _request: string }
+        Returns: undefined
+      }
       decide_service_quote: {
         Args: { _approve: boolean; _quotation_id: string }
         Returns: undefined
@@ -5898,6 +5964,10 @@ export type Database = {
         }
         Returns: string
       }
+      request_rider_city_change: {
+        Args: { _reason?: string; _to_city: string }
+        Returns: string
+      }
       request_secure_approval: {
         Args: {
           _amount: number
@@ -5990,6 +6060,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      rider_active_delivery_count: { Args: { _rider: string }; Returns: number }
       rider_assign_block_reason: {
         Args: {
           _kind?: string
