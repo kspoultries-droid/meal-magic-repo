@@ -11,6 +11,8 @@ const SIZE_PRESETS = [
   { en: "Half / Full", ur: "ہاف / فل", labels: ["Half", "Full"] },
   { en: "Small / Medium / Large", ur: "سمال / میڈیم / لارج", labels: ["Small", "Medium", "Large"] },
   { en: "Single / Double", ur: "سنگل / ڈبل", labels: ["Single", "Double"] },
+  { en: "1 lb / 2 lb / 4 lb", ur: "1 پاؤنڈ / 2 پاؤنڈ / 4 پاؤنڈ", labels: ["1 lb", "2 lb", "4 lb"] },
+  { en: "Half kg / 1 kg", ur: "آدھا کلو / 1 کلو", labels: ["Half kg", "1 kg"] },
 ];
 const EXTRA_PRESETS = [
   { en: "Extra toppings", ur: "اضافی ٹاپنگ", min: 0, choices: ["Extra cheese", "Extra sauce"] },

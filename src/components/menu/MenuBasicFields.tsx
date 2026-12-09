@@ -36,8 +36,13 @@ export default function MenuBasicFields({ value, onChange }: { value: MenuBasicD
     </div>
     <div className="space-y-1">
       <label htmlFor={`${id}-category`} className="text-sm font-medium">{tr("Food category", "کھانے کا زمرہ")}</label>
-      <Input id={`${id}-category`} list={`${id}-categories`} value={value.category} onChange={e => field("category", e.target.value)} />
-      <datalist id={`${id}-categories`}>{suggestions.map(([en, ur]) => <option key={en} value={en}>{tr(en, ur)}</option>)}</datalist>
+      <Input id={`${id}-category`} value={value.category} placeholder={tr("Tap a category below or type your own", "نیچے سے زمرہ چنیں یا خود لکھیں")} onChange={e => field("category", e.target.value)} />
+      <div className="flex flex-wrap gap-1.5 pt-1" role="group" aria-label={tr("Category choices", "زمرے کے انتخاب")}>
+        {suggestions.map(([en, ur]) => {
+          const on = value.category.trim().toLowerCase() === en.toLowerCase();
+          return <button key={en} type="button" aria-pressed={on} onClick={() => field("category", en)} className={`rounded-full border px-3 py-1 text-xs ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-foreground"}`}>{tr(en, ur)}</button>;
+        })}
+      </div>
     </div>
   </div>;
 }

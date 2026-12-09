@@ -19,7 +19,7 @@ import PartnerVerification, { type PartnerKycState } from "@/components/partner/
 type PartnerType = "restaurant" | "grocery" | "wholesale" | "service_provider" | "rider";
 
 const TYPES: { value: PartnerType; label: string; urdu: string; icon: any; desc: string }[] = [
-  { value: "restaurant", label: "Restaurant", urdu: tr("Restaurant", "ریسٹورنٹ"), icon: Store, desc: tr("Food Shop", "کھانے کی دکان") },
+  { value: "restaurant", label: "Restaurant", urdu: tr("Restaurant / Bakery", "ریسٹورنٹ / بیکری"), icon: Store, desc: tr("Food, bakery & sweets", "کھانا، بیکری اور مٹھائی") },
   { value: "grocery", label: "Grocery", urdu: tr("Grocery", "گروسری"), icon: ShoppingCart, desc: tr("Retail / Grocery", "پرچون / کریانہ") },
   { value: "wholesale", label: "Wholesale", urdu: tr("Wholesale", "ہول سیل"), icon: Package, desc: tr("Market Vendor", "بازار وینڈر") },
   { value: "service_provider", label: "Service", urdu: tr("Services", "سروس"), icon: Wrench, desc: tr("Mechanic / Plumber / Electrician", "مکینک / پلمبر / الیکٹریشن") },
