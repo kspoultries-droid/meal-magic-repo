@@ -862,6 +862,13 @@
       "when": 1796854657076,
       "tag": "0122_rider_city_change_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1796940328588,
+      "tag": "0123_fix_food_minimum_vendor_delivery",
+      "breakpoints": true
     }
   ]
 }

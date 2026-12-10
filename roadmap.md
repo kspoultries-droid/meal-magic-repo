@@ -1,3 +1,7 @@
+# Current request — Free-delivery food minimum regression
+- [x] Confirmed the deployed trigger subtracts vendor-funded delivery twice; corrected only the minimum check to use the persisted fee payer. Delivery charges, checkout UI and access rules are unchanged.
+- [x] Corrective function and deferred trigger verified in Cloud. 8 disposable PostgreSQL regressions passed, including the original failure, both free-delivery paths, exact minimum and below-minimum rejection; all 502 existing tests passed. No real order/payment writes; full browser checkout was not exercised.
+
 # Current request — Five selected security findings
 - [x] Revoke direct customer grocery-order inserts and public wallet-credit/rider-cash execution; canonical checkout, referral and rider summary remain privileged internal paths.
 - [x] Protect subscription status, fee-paid date, monthly fee and warning fields on inserts/updates; admin and city-scoped partner staff remain authorized, owner daily open/close and ordinary edits are unchanged.
