@@ -869,6 +869,13 @@
       "when": 1796940328588,
       "tag": "0123_fix_food_minimum_vendor_delivery",
       "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1797030631091,
+      "tag": "0124_block_shop_advance_without_gateway",
+      "breakpoints": true
     }
   ]
 }
