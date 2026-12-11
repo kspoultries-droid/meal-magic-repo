@@ -101,7 +101,7 @@ const Checkout = () => {
   useEffect(() => {
     supabase.from("cities").select("*").order("name").then(({ data }) => {
       setCities(data || []);
-      if (data?.length) setSelectedCity((prev) => prev || data[0].id);
+      if (data?.length) setSelectedCity((prev) => prev || (data.find((c: any) => /rahim/i.test(c.name || "")) || data[0]).id);
     });
   }, []);
 
@@ -112,11 +112,11 @@ const Checkout = () => {
     const isRest = items.every((i) => (i.source || "restaurant") === "restaurant");
     const q = isRest
       ? supabase.from("restaurants").select("city_id").eq("id", sourceId).maybeSingle()
-      : supabase.from("grocery_stores").select("city_id, store_type").eq("id", sourceId).maybeSingle();
+      : supabase.from("grocery_stores").select("city_id, store_type, ships_nationwide").eq("id", sourceId).maybeSingle();
     let cancelled = false;
     q.then(({ data }) => {
       if (cancelled) return;
-      if ((data as any)?.city_id && (isRest || (data as any)?.store_type !== "wholesale")) setSelectedCity((data as any).city_id);
+      if ((data as any)?.city_id && (isRest || (data as any)?.store_type !== "wholesale" || !(data as any)?.ships_nationwide)) setSelectedCity((data as any).city_id);
       setStoreType(isRest ? "restaurant" : ((data as any)?.store_type || "grocery"));
     });
     return () => { cancelled = true; };
