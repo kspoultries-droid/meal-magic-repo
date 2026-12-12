@@ -12,3 +12,7 @@
 # Shop products
 - Grocery/Bazar approval is protected independently of daily availability; use the reasoned set_shop_approval RPC, never an owner toggle, for platform decisions.
 - Products open in a per-shop dialog; save the row first, then attach the photo via the product-ID upload helper so upload failures keep the product.
+
+# Service supervisors
+- Departments are assigned from Team via ServiceDepartmentsDialog (service_manager_categories); service_job_action's staff branch also requires staff_enabled and staff_city_allowed so suspension and city scope apply to job actions as well as assignment.
+- Quote approval reconciles only an uncaptured pending service payment to the approved total, recording the previous amount in metadata.

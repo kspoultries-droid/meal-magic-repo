@@ -289,3 +289,10 @@
 - [ ] Newly posted question → owner answer → customer notification end-to-end certification — live test writes not performed; public reads and isolated failure retention only verified.
 - [ ] Scheduled flash-sale lifecycle and promotion funding enforcement — blocked by migration freeze.
 - [ ] Cash coins, return guarantees and guaranteed delivery dates — blocked by absent approved/enforced policies.
+
+## Service supervisors (P0)
+- [x] Team: assign departments, warn on no department / country access / suspended
+- [x] Job actions respect suspension and city scope
+- [x] Quote approval updates pending payment amount
+- [ ] Collection-verified commission/payout and service ledger (needs owner go-ahead)
+- [ ] Salary + bonus scorecard

@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useNavigate } from "react-router-dom";
 import { UserPlus, X, RefreshCw, MapPin, Wrench } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
+import ServiceDepartmentsDialog from "@/components/admin/ServiceDepartmentsDialog";
 
 export const STAFF_ROLES: Record<string, { label: string; desc: string }> = {
   admin: { label: tr("Admin", "ایڈمن"), desc: tr("Everything", "سب کچھ") },
@@ -35,6 +36,8 @@ const TeamTab = () => {
   const [cityIds, setCityIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [controls, setControls] = useState<Record<string, any>>({});
+  const [deptUser, setDeptUser] = useState<string | null>(null);
+  const [deptCounts, setDeptCounts] = useState<Record<string, number>>({});
   const [accessUser, setAccessUser] = useState<string | null>(null);
   const [access, setAccess] = useState({ nationwide: false, suspended: false, reason: "", supervisor_id: "", region: "" });
 
@@ -44,6 +47,10 @@ const TeamTab = () => {
     setStaff(data || []);
     setCities(c || []);
     setControls(Object.fromEntries((accessRows || []).map((r: any) => [r.user_id, r])));
+    const { data: depts } = await db.from("service_manager_categories").select("user_id");
+    const counts: Record<string, number> = {};
+    (depts || []).forEach((d: any) => { counts[d.user_id] = (counts[d.user_id] || 0) + 1; });
+    setDeptCounts(counts);
   };
   useEffect(() => { load(); }, []);
 
@@ -139,7 +146,10 @@ const TeamTab = () => {
                 {(s.city_ids || []).length > 0
                   ? s.city_ids.map((c: string) => <Badge key={c} variant="outline">{cityName(c)}</Badge>)
                   : <Badge variant="outline">{s.roles.includes("admin") || controls[s.user_id]?.nationwide ? tr("Country Access", "ملکی رسائی") : tr("City Access Disabled", "شہر کی رسائی بند")}</Badge>}
+                {(s.city_ids || []).length > 0 && controls[s.user_id]?.nationwide && <Badge variant="outline">{tr("Country Access (city limit off)", "ملکی رسائی (شہر کی حد بند)")}</Badge>}
                 {controls[s.user_id]?.suspended && <Badge variant="destructive">{tr("Suspended", "معطل")}</Badge>}
+                {(s.roles || []).includes("service_manager") && !deptCounts[s.user_id] && <Badge variant="destructive">{tr("No department assigned", "کوئی شعبہ تفویض نہیں")}</Badge>}
+                {(s.roles || []).includes("service_manager") && <Button variant="outline" size="sm" className="h-6 text-xs" onClick={() => setDeptUser(s.user_id)}>{tr("Departments", "شعبے")} ({deptCounts[s.user_id] || 0})</Button>}
                 {s.user_id !== "52634431-32e8-4bd7-b171-d92c2add25ff" && <Button variant="outline" size="sm" className="h-6 text-xs" onClick={() => { const c = controls[s.user_id]; setAccessUser(s.user_id); setAccess({ nationwide: !!c?.nationwide, suspended: !!c?.suspended, reason: "", supervisor_id: c?.supervisor_id || "", region: c?.region || "" }); }}>{tr("Access / Supervisor", "رسائی / نگران")}</Button>}
                 {s.user_id !== "52634431-32e8-4bd7-b171-d92c2add25ff" && <Button variant="outline" size="sm" className="h-6 text-xs" onClick={() => { setScopeUser(s.user_id); setScopeCities(s.city_ids || []); }}><MapPin className="size-3" /> {tr("City Permission", "شہر کی اجازت")}</Button>}
                 {(s.roles || []).includes("service_manager") && <Button variant="outline" size="sm" className="h-6 text-xs" onClick={() => navigate("/service-manager-dashboard")}><Wrench className="size-3" /> {tr("Services Monitoring", "خدمات کی نگرانی")}</Button>}
@@ -148,6 +158,7 @@ const TeamTab = () => {
           ))}
         </CardContent>
       </Card>
+      <ServiceDepartmentsDialog userId={deptUser} name={staff.find(x => x.user_id === deptUser)?.full_name} onClose={() => setDeptUser(null)} onChanged={load} />
       <Dialog open={scopeUser !== null} onOpenChange={open => !open && setScopeUser(null)}><DialogContent dir="rtl"><DialogHeader><DialogTitle>{tr("City Permission", "شہر کی اجازت")}</DialogTitle></DialogHeader><div className="flex flex-wrap gap-2">{cities.map(c => <Button key={c.id} variant={scopeCities.includes(c.id) ? "default" : "outline"} size="sm" onClick={() => setScopeCities(current => current.includes(c.id) ? current.filter(id => id !== c.id) : [...current,c.id])}>{c.name}</Button>)}</div><Button disabled={busy} onClick={saveScope}>{tr("Save", "محفوظ کریں")}</Button></DialogContent></Dialog>
       <Dialog open={accessUser !== null} onOpenChange={open => !open && setAccessUser(null)}><DialogContent dir="rtl"><DialogHeader><DialogTitle>{tr("Access & Assigned Supervisor", "رسائی اور ذمہ دار نگران")}</DialogTitle></DialogHeader><label className="flex justify-between">{tr("Country Access", "ملکی رسائی")}<Switch checked={access.nationwide} onCheckedChange={v => setAccess({ ...access, nationwide: v })}/></label><label className="flex justify-between">{tr("Staff access suspended", "عملے کی رسائی معطل")}<Switch checked={access.suspended} onCheckedChange={v => setAccess({ ...access, suspended: v })}/></label><select aria-label={tr("Supervisor", "نگران")} className="h-10 rounded-md border bg-background px-2" value={access.supervisor_id} onChange={e => setAccess({ ...access, supervisor_id: e.target.value })}><option value="">{tr("Select supervisor", "نگران منتخب کریں")}</option>{staff.filter(s => s.user_id !== accessUser && s.roles.some((r: string) => ["admin", "ops_manager"].includes(r))).map(s => <option key={s.user_id} value={s.user_id}>{s.full_name || s.email}</option>)}</select><Input aria-label={tr("Region", "ریجن")} placeholder={tr("Region", "ریجن")} value={access.region} onChange={e => setAccess({ ...access, region: e.target.value })}/><Input aria-label={tr("Reason for access change", "رسائی تبدیلی کی وجہ")} placeholder={tr("Reason for change", "تبدیلی کی وجہ")} value={access.reason} onChange={e => setAccess({ ...access, reason: e.target.value })}/><Button disabled={busy || access.reason.trim().length < 3} onClick={saveAccess}>{tr("Save", "محفوظ کریں")}</Button></DialogContent></Dialog>
     </div>
