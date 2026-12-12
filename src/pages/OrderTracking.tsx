@@ -3,7 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, CheckCircle2, Circle, Clock, ChefHat, Bike, MapPin, Package, Star } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Circle, Clock, ChefHat, Bike, Truck, MapPin, Package, Star } from "lucide-react";
 import OrderReviewDialog from "@/components/orders/OrderReviewDialog";
 import CourierTimeline from "@/components/orders/CourierTimeline";
 import { isCourierShopOrder } from "@/lib/courier";
@@ -19,6 +19,7 @@ import { useCart } from "@/contexts/CartContext";
 import { RotateCcw } from "lucide-react";
 import ServiceJobPanel from "@/components/services/ServiceJobPanel";
 import { shopStatusStep } from "@/lib/shopOrders";
+import { deliveryPresentation, shopProgressNotes } from "@/lib/deliveryPresentation";
 
 
 
@@ -81,7 +82,7 @@ const OrderTracking = () => {
     } else {
       const { data: g } = await (supabase as any)
         .from("grocery_cart_orders")
-        .select("*, grocery_stores(name)")
+        .select("*, grocery_stores(name), vehicle_types(code,name,name_ur)")
         .eq("id", id)
         .maybeSingle();
       setKind("grocery_cart");
@@ -161,7 +162,9 @@ const OrderTracking = () => {
   const normalizedStatus = ["completed", "delivered"].includes(order.status) ? "delivered" : order.delivery_stage === "assigned" || order.delivery_stage === "arrived_pickup" ? (["delivering", "ready_for_pickup", "ready", "packed", "picking"].includes(order.status) ? "preparing" : order.status) : ["out_for_delivery", "delivering"].includes(order.status) ? "delivering" : ["ready", "ready_for_pickup", "packed", "picking"].includes(order.status) ? "preparing" : order.status;
   const currentStepIndex = kind !== "food" ? shopStatusStep(order.status, order.delivery_stage) : orderTabOf(order.status, order.delivery_stage) === "onway" ? 3 : Math.max(0, orderSteps.findIndex((s) => s.key === normalizedStatus));
   const shopLabels = [L("Order received", "آرڈر موصول ہوا"), L("Shop accepted order", "دکان نے آرڈر قبول کیا"), L("Packing / ready for pickup", "پیکنگ / روانگی کے لیے تیار"), L("Delivery in progress", "ڈیلیوری جاری"), L("Delivered", "پہنچا دیا گیا")];
-  const stepNote = (index: number) => kind === "food" ? t(orderSteps[index].noteKey) : shopLabels[index];
+  const stepNote = (index: number) => kind === "food" ? t(orderSteps[index].noteKey) : L(shopProgressNotes[index][0], shopProgressNotes[index][1]);
+  const delivery = deliveryPresentation(kind, order, lang);
+  const DeliveryIcon = delivery.heavy || delivery.courier ? Truck : Bike;
   const isCancelled = ["cancelled", "returned_to_store"].includes(order.status);
   const locationFresh = !locationError && freshRiderLocation(rider?.location_updated_at, now);
   const riderPoint = locationFresh && Number.isFinite(rider?.lat) && Number.isFinite(rider?.lng) ? { lat: rider.lat, lng: rider.lng } : null;
@@ -182,17 +185,18 @@ const OrderTracking = () => {
       <section className="bg-card px-5 py-5 border-b">
         <p className="text-xs text-muted-foreground mb-2">#{order.id.slice(0, 8)} · {new Date(order.created_at).toLocaleString("en-GB")}</p>
         {kind !== "food" && <p className="mb-2 font-bold">{order.grocery_stores?.name}</p>}
-        {kind === "grocery_cart" && <p className="mb-2 inline-flex rounded-full bg-secondary px-3 py-1 text-xs font-bold text-foreground">{isCourier ? L("Intercity courier delivery", "شہر سے باہر کوریئر ڈیلیوری") : L("Local rider delivery", "مقامی رائیڈر ڈیلیوری")}</p>}
-        <h2 className={`text-xl font-bold ${isCancelled ? "text-destructive" : "text-primary"}`}>{isCancelled ? t("track.cancelled") : stepNote(currentStepIndex)}</h2>
+        {kind === "grocery_cart" && <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-bold text-foreground"><DeliveryIcon className="h-4 w-4"/>{delivery.label}</p>}
+        <h2 className={`text-xl font-bold ${isCancelled ? "text-destructive" : "text-primary"}`}>{isCancelled ? t("track.cancelled") : kind === "food" ? t(orderSteps[currentStepIndex].labelKey) : shopLabels[currentStepIndex]}</h2>
         <div className="flex items-center gap-2 mt-4">
           {orderSteps.map((step, index) => <div key={step.key} className={`h-1 flex-1 rounded-full ${!isCancelled && index <= currentStepIndex ? "bg-primary" : "bg-border"}`} />)}
         </div>
         <Button variant="link" className="px-0 mt-2 text-xs" onClick={() => document.getElementById(isCourier ? "courier-progress" : "order-progress")?.scrollIntoView({behavior:"smooth"})}>{L("View delivery progress", "ڈیلیوری کے مراحل دیکھیں")}</Button>
-        {!isCourier && !isCancelled && !["delivered", "completed"].includes(order.status) && <Button variant="outline" size="sm" className="ms-3" onClick={() => setShowMap(!showMap)}><MapPin className="h-4 w-4 me-1"/>{showMap ? L("Hide map", "نقشہ چھپائیں") : L("Live map", "براہِ راست نقشہ")}</Button>}
+        {delivery.canTrackLive && <Button variant="outline" size="sm" className="ms-3" onClick={() => setShowMap(!showMap)}><MapPin className="h-4 w-4 me-1"/>{showMap ? L("Hide map", "نقشہ چھپائیں") : L("Live map", "براہِ راست نقشہ")}</Button>}
+        {!isCourier && !isCancelled && !["delivered", "completed"].includes(order.status) && !order.rider_id && <p className="mt-2 text-xs text-muted-foreground">{L("Live tracking will be available after a driver is assigned.", "سواری تفویض ہونے کے بعد براہِ راست ٹریکنگ دستیاب ہوگی۔")}</p>}
       </section>
 
       {/* Map area */}
-      {!isCourier && showMap && (order.rider_id && !["delivered", "completed", "cancelled", "returned_to_store"].includes(order.status) ? <div id="live-delivery-map" className="px-4 py-3"><LiveDeliveryRoute orderId={order.id} kind={kind} stage={order.delivery_stage || "assigned"} /></div> : <div className="h-64 bg-secondary relative">
+      {delivery.canTrackLive && showMap && (order.rider_id && !["delivered", "completed", "cancelled", "returned_to_store"].includes(order.status) ? <div id="live-delivery-map" className="px-4 py-3"><LiveDeliveryRoute orderId={order.id} kind={kind} stage={order.delivery_stage || "assigned"} /></div> : <div className="h-64 bg-secondary relative">
         {(destination || riderPoint) ? (
           <DeliveryMap key={id} destination={destination} rider={riderPoint} />
         ) : order.delivery_address ? (
@@ -212,20 +216,20 @@ const OrderTracking = () => {
         )}
         {riderPoint && (
           <div className="absolute top-2 right-2 bg-card/95 backdrop-blur px-3 py-1.5 rounded-full shadow-md flex items-center gap-1.5 text-xs font-bold">
-            <Bike className="w-3.5 h-3.5 text-primary animate-bounce" />
+            <DeliveryIcon className="w-3.5 h-3.5 text-primary" />
             {t("track.riderOnWay")}
           </div>
         )}
       </div>)}
 
       {/* Rider card */}
-      {!isCourier && rider && !["delivered", "completed", "cancelled"].includes(order.status) && (
+      {delivery.canTrackLive && rider && (
         <div className="mx-4 mt-4 rounded-lg border bg-card p-4 flex flex-wrap items-center gap-3 shadow-soft">
           <span className="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-            <Bike className="w-5 h-5 text-primary" />
+            <DeliveryIcon className="w-5 h-5 text-primary" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-xs text-muted-foreground">{t("track.yourRider")}</p>
+            <p className="text-xs text-muted-foreground">{delivery.heavy ? L("Your driver", "آپ کا ڈرائیور") : t("track.yourRider")}</p>
             <p className="font-extrabold text-foreground truncate">{rider.rider_name || t("role.rider")}</p>
           </div>
           {rider.rider_phone && (
@@ -266,13 +270,13 @@ const OrderTracking = () => {
 
       {!isCourier && <div id="order-progress" className="account-band px-5 py-5">
         <h2 className="text-lg font-extrabold text-foreground mb-6">
-          {isCancelled ? `${t("track.cancelled")} ❌` : stepNote(currentStepIndex)}
+          {L("Order progress", "آرڈر کے مراحل")}
         </h2>
 
         {!isCancelled && (
           <div className="space-y-0">
             {orderSteps.map((step, index) => {
-              const Icon = kind !== "food" && index === 2 ? Package : step.icon;
+              const Icon = kind !== "food" && index === 2 ? Package : index === 3 ? DeliveryIcon : step.icon;
               const isCompleted = index <= currentStepIndex;
               const isCurrent = index === currentStepIndex;
               return (

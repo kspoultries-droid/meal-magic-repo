@@ -1,3 +1,7 @@
+# Current request — Tracking presentation
+- [x] Removed repetitive section/current-step text; shop notes describe the next action. Tracking and confirmation share persisted vehicle labels and matching icons.
+- [x] Live map is gated on active local assignment. Genuine authorized Zain Furnitures loader-order read passed; 28 isolated EN/UR mobile/desktop tracking scenarios and 4 confirmation/navigation checks passed. All 510 tests / 106 suites and build passed; screenshots reviewed. No live orders, payments, dispatch or rates changed; physical driver GPS was not tested.
+
 # Current request — Free-delivery food minimum regression
 - [x] Confirmed the deployed trigger subtracts vendor-funded delivery twice; corrected only the minimum check to use the persisted fee payer. Delivery charges, checkout UI and access rules are unchanged.
 - [x] Corrective function and deferred trigger verified in Cloud. 8 disposable PostgreSQL regressions passed, including the original failure, both free-delivery paths, exact minimum and below-minimum rejection; all 502 existing tests passed. No real order/payment writes; full browser checkout was not exercised.

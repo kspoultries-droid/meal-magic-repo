@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { CheckCircle2, Package, MapPin, Phone, Home, Receipt, ChevronRight, Copy } from "lucide-react";
+import { CheckCircle2, Package, Bike, Truck, MapPin, Phone, Home, Receipt, ChevronRight, Copy } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import LocationSheet from "@/components/location/LocationSheet";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { shopStatusStep } from "@/lib/shopOrders";
+import { deliveryPresentation } from "@/lib/deliveryPresentation";
 
 const OrderConfirmation = () => {
   const { type, id } = useParams<{ type: string; id: string }>();
@@ -24,7 +25,7 @@ const OrderConfirmation = () => {
     const fetch = async () => {
       if (!id) return;
       const table = isGrocery ? "grocery_cart_orders" : "orders";
-      const { data } = await supabase.from(table).select("*").eq("id", id).maybeSingle();
+      const { data } = await supabase.from(table).select(isGrocery ? "*, vehicle_types(code,name,name_ur)" : "*").eq("id", id).maybeSingle();
       setOrder(data);
       setLoading(false);
     };
@@ -32,6 +33,8 @@ const OrderConfirmation = () => {
   }, [id, isGrocery]);
 
   const shortId = id?.slice(0, 8).toUpperCase();
+  const delivery = deliveryPresentation(isGrocery ? "grocery_cart" : "food", order || {}, lang);
+  const DeliveryIcon = delivery.heavy || delivery.courier ? Truck : Bike;
 
   const copyId = () => {
     if (!id) return;
@@ -84,6 +87,7 @@ const OrderConfirmation = () => {
             )}
 
             <div className="space-y-1 text-xs">
+              {isGrocery && <p className="flex items-center gap-1.5 pb-1 font-semibold"><DeliveryIcon className="h-4 w-4 text-primary"/>{delivery.label}</p>}
               <div className="flex justify-between"><span className="text-muted-foreground">{t("common.total")}</span><span className="font-extrabold text-primary text-base">Rs {order.final_amount ?? order.total_amount}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">{t("conf.payment")}</span><span className="font-semibold uppercase">{order.payment_method || "COD"}</span></div>
               <div className="flex items-start gap-1.5 pt-1">
