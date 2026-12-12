@@ -1,3 +1,7 @@
+# Current request — Customer service booking clarity
+- [x] Simplified customer progress, suppressed zero unpaid advance without inventing COD terms, retained operational checklists for staff/providers, and collapsed cancellation/complaint forms with configured EasyLife support.
+- [x] Actual authorized water-tank booking readback plus 61 browser scenario groups passed: EN/UR at 412/1280px, 8 booking states, real advance preservation, isolated complaint/cancel/quote actions and provider/staff checklists. 515 tests/107 suites and build passed; screenshots reviewed. No live bookings, assignments or payments changed. Category-manager mappings are currently empty; operational staffing is not activated by this presentation change.
+
 # Current request — Tracking presentation
 - [x] Removed repetitive section/current-step text; shop notes describe the next action. Tracking and confirmation share persisted vehicle labels and matching icons.
 - [x] Live map is gated on active local assignment. Genuine authorized Zain Furnitures loader-order read passed; 28 isolated EN/UR mobile/desktop tracking scenarios and 4 confirmation/navigation checks passed. All 510 tests / 106 suites and build passed; screenshots reviewed. No live orders, payments, dispatch or rates changed; physical driver GPS was not tested.
