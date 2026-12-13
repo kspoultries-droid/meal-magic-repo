@@ -1,3 +1,10 @@
+# Current request — Provider cash capacity
+- [x] Admin-confirmed cash custody and received-remittance journal; no automatic capture, commission or payout.
+- [x] Shared serialized new-assignment/acceptance cash capacity guard; preserve ongoing work and cancellations.
+- [x] Admin controls/provider summary, 559 Vitest, 16 isolated SQL and bilingual intercepted-write browser verification. See docs/service-provider-cash-verification.md.
+- [x] Owner-approved Rs 5,000 activated through actual authenticated admin UI and retained after reload; no live money/booking writes.
+- [ ] Independent live custody/remittance pilot requires authorized financial operations; capture/refunds/payout settlement remain separate.
+
 # Current request — Remaining work and verification
 - [x] City-specific dispatch: existing admin-only city setting verified; named confirmation, previous-state/returned-row and duplicate locks, failure retention and actual 45-second/3-rider disclosure. 554 tests and EN/UR browser cancel/failure/zero-row/disable/enable/coverage checks passed with writes intercepted; live settings unchanged. See docs/city-dispatch-verification.md.
 - [x] Atomic authorized restaurant accept/readiness and physical rider pickup independent of kitchen tap; 20 isolated PostgreSQL tests and EN/UR intercepted browser actions passed; financial/location/custody guards retained.

@@ -1,3 +1,4 @@
+import ServiceCashControl from "@/components/admin/ServiceCashControl";
 import InspectionFeeDrafts from "@/components/admin/InspectionFeeDrafts";
 import ServiceFinanceReview from "@/components/admin/ServiceFinanceReview";
 import ServiceInspectionRefundReview from "@/components/admin/ServiceInspectionRefundReview";
@@ -53,7 +54,7 @@ const ServicesTab = () => {
       <TabsContent value="services"><ServicesSection /></TabsContent>
       <TabsContent value="categories"><CategoriesSection /></TabsContent>
       <TabsContent value="settings"><Button asChild variant="outline" className="mb-4"><Link to="/service-manager">{tr("Department Monitoring & Checklists", "شعبہ وار نگرانی اور چیک لسٹس")}</Link></Button><SettingsSection /><div className="mt-4"><InspectionFeeDrafts /></div></TabsContent>
-      {isAdmin && <TabsContent value="collection"><ServiceInspectionRefundReview /><div className="mt-4"><ServiceFinanceReview /></div></TabsContent>}
+      {isAdmin && <TabsContent value="collection"><ServiceCashControl /><div className="mt-4"><ServiceInspectionRefundReview /></div><div className="mt-4"><ServiceFinanceReview /></div></TabsContent>}
     </Tabs>
   );
 };

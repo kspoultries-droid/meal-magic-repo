@@ -4037,6 +4037,90 @@ export type Database = {
           },
         ]
       }
+      service_cash_journal: {
+        Row: {
+          actor_id: string
+          amount: number
+          booking_id: string | null
+          created_at: string
+          id: string
+          kind: string
+          note: string
+          provider_id: string
+          reference: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          amount: number
+          booking_id?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          note: string
+          provider_id: string
+          reference: string
+        }
+        Update: {
+          actor_id?: string
+          amount?: number
+          booking_id?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          note?: string
+          provider_id?: string
+          reference?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_cash_journal_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "service_bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_cash_journal_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "service_providers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_cash_journal_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "service_providers_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_cash_policy: {
+        Row: {
+          cash_limit: number | null
+          changed_by: string | null
+          reason: string | null
+          revision: number
+          singleton: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          cash_limit?: number | null
+          changed_by?: string | null
+          reason?: string | null
+          revision?: number
+          singleton?: boolean
+        }
+        Update: {
+          cash_limit?: number | null
+          changed_by?: string | null
+          reason?: string | null
+          revision?: number
+          singleton?: boolean
+        }
+        Relationships: []
+      }
       service_categories: {
         Row: {
           color: string
@@ -5750,6 +5834,10 @@ export type Database = {
           total_earnings: number
         }[]
       }
+      get_service_cash_summary: {
+        Args: { _provider_id: string }
+        Returns: Json
+      }
       get_service_provider_contact: {
         Args: { _provider_id: string }
         Returns: {
@@ -6032,6 +6120,35 @@ export type Database = {
         Args: { _kind: string; _order_id: string; _rider: string }
         Returns: undefined
       }
+      record_service_cash_collection:
+        | {
+            Args: {
+              _booking_id: string
+              _expected_amount: number
+              _note: string
+              _reference: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: {
+              _booking_id: string
+              _expected_amount: number
+              _note: string
+              _provider_id: string
+              _reference: string
+            }
+            Returns: Json
+          }
+      record_service_cash_remittance: {
+        Args: {
+          _amount: number
+          _note: string
+          _provider_id: string
+          _reference: string
+        }
+        Returns: Json
+      }
       register_device_token: {
         Args: { _platform?: string; _token: string }
         Returns: undefined
@@ -6256,6 +6373,10 @@ export type Database = {
         }[]
       }
       service_booking_contact: { Args: { _booking_id: string }; Returns: Json }
+      service_cash_position: {
+        Args: { _exclude?: string; _provider: string }
+        Returns: Json
+      }
       service_job_action: {
         Args: {
           _action: string
@@ -6272,6 +6393,10 @@ export type Database = {
       set_service_availability: {
         Args: { _available: boolean }
         Returns: undefined
+      }
+      set_service_cash_limit: {
+        Args: { _expected_revision: number; _limit: number; _reason: string }
+        Returns: Json
       }
       set_service_checklist: {
         Args: { _category_id: string; _items: Json }

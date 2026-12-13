@@ -932,6 +932,20 @@
       "when": 1797159664566,
       "tag": "0132_service_post_departure_refund_review",
       "breakpoints": true
+    },
+    {
+      "idx": 133,
+      "version": "7",
+      "when": 1797167045397,
+      "tag": "0133_service_provider_cash_capacity",
+      "breakpoints": true
+    },
+    {
+      "idx": 134,
+      "version": "7",
+      "when": 1797167152563,
+      "tag": "0134_service_cash_expected_provider_and_read_policy",
+      "breakpoints": true
     }
   ]
 }
