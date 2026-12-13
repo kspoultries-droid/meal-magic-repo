@@ -1,3 +1,4 @@
+import InspectionFeeDrafts from "@/components/admin/InspectionFeeDrafts";
 import { tr } from "@/lib/i18n/tr";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -35,7 +36,7 @@ const COLOR_OPTIONS = [
 const ServicesTab = () => {
   return (
     <Tabs defaultValue="bookings">
-      <TabsList className="mb-4 grid w-full grid-cols-5">
+      <TabsList className="mb-4 flex w-full justify-start overflow-x-auto">
         <TabsTrigger value="bookings" className="text-xs px-1"><Calendar className="h-3 w-3 mr-0.5" /> {tr("Bookings", "بکنگز")}</TabsTrigger>
         <TabsTrigger value="complaints" className="text-xs px-1">{tr("Complaints", "شکایات")}</TabsTrigger>
         <TabsTrigger value="services" className="text-xs px-1">{tr("Services", "سروسز")}</TabsTrigger>
@@ -46,7 +47,7 @@ const ServicesTab = () => {
       <TabsContent value="complaints"><TicketsQueue serviceOnly /></TabsContent>
       <TabsContent value="services"><ServicesSection /></TabsContent>
       <TabsContent value="categories"><CategoriesSection /></TabsContent>
-      <TabsContent value="settings"><Button asChild variant="outline" className="mb-4"><Link to="/service-manager">{tr("Department Monitoring & Checklists", "شعبہ وار نگرانی اور چیک لسٹس")}</Link></Button><SettingsSection /></TabsContent>
+      <TabsContent value="settings"><Button asChild variant="outline" className="mb-4"><Link to="/service-manager">{tr("Department Monitoring & Checklists", "شعبہ وار نگرانی اور چیک لسٹس")}</Link></Button><SettingsSection /><div className="mt-4"><InspectionFeeDrafts /></div></TabsContent>
     </Tabs>
   );
 };
@@ -291,8 +292,8 @@ const ServicesSection = () => {
                           </Button>
                         </div>
                         <div>
-                          <span className="font-bold text-foreground">{s.name}</span>
-                          <Badge className="ml-2 text-[10px]" variant="outline">{getCatName(s.category_id)}</Badge>
+                          <span className="font-bold text-foreground"><bdi>{s.name}</bdi></span>
+                          <Badge className="ml-2 text-[10px]" variant="outline"><bdi>{getCatName(s.category_id)}</bdi></Badge>
                         </div>
                       </div>
                       <Badge className={s.is_active ? "bg-success text-success-foreground" : "bg-destructive text-destructive-foreground"}>

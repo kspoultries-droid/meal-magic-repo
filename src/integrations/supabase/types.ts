@@ -4321,6 +4321,7 @@ export type Database = {
           duration: string | null
           id: string
           image_url: string | null
+          inspection_fee_draft: number
           is_active: boolean | null
           name: string
           price: number
@@ -4337,6 +4338,7 @@ export type Database = {
           duration?: string | null
           id?: string
           image_url?: string | null
+          inspection_fee_draft?: number
           is_active?: boolean | null
           name: string
           price: number
@@ -4352,6 +4354,7 @@ export type Database = {
           duration?: string | null
           id?: string
           image_url?: string | null
+          inspection_fee_draft?: number
           is_active?: boolean | null
           name?: string
           price?: number
@@ -6166,6 +6169,10 @@ export type Database = {
       set_service_checklist: {
         Args: { _category_id: string; _items: Json }
         Returns: undefined
+      }
+      set_service_inspection_fee_draft: {
+        Args: { _amount: number; _service_id: string }
+        Returns: number
       }
       set_shop_approval: {
         Args: { _approved: boolean; _reason: string; _store_id: string }

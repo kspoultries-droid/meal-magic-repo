@@ -883,6 +883,13 @@
       "when": 1797117809968,
       "tag": "0125_service_supervisor_scope_and_quote_payment",
       "breakpoints": true
+    },
+    {
+      "idx": 126,
+      "version": "7",
+      "when": 1797120555603,
+      "tag": "0126_service_inspection_fee_draft_control",
+      "breakpoints": true
     }
   ]
 }

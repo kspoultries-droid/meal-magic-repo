@@ -49,7 +49,7 @@ const ServiceDepartmentsDialog = ({ userId, name, onClose, onChanged }: { userId
             const on = rows.some((r) => r.category_id === c.id);
             return (
               <Button key={c.id} variant={on ? "default" : "outline"} className="h-9 w-full justify-between text-sm" disabled={busy !== null} aria-pressed={on} onClick={() => toggle(c.id)}>
-                <span>{c.name}</span>
+                <bdi>{c.name}</bdi>
                 {on && <Check className="size-4" />}
               </Button>
             );

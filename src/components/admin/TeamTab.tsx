@@ -1,4 +1,5 @@
 import { staffAccountEmail, isInternalPhoneEmail, displayEmail } from "@/lib/profilePresentation";
+import { restoreStaffPayload } from "@/lib/serviceOperations";
 import { tr } from "@/lib/i18n/tr";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -35,6 +36,7 @@ const TeamTab = () => {
   const [role, setRole] = useState("dispatcher");
   const [cityIds, setCityIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [controlsReady, setControlsReady] = useState(false);
   const [controls, setControls] = useState<Record<string, any>>({});
   const [deptUser, setDeptUser] = useState<string | null>(null);
   const [deptCounts, setDeptCounts] = useState<Record<string, number>>({});
@@ -42,11 +44,12 @@ const TeamTab = () => {
   const [access, setAccess] = useState({ nationwide: false, suspended: false, reason: "", supervisor_id: "", region: "" });
 
   const load = async () => {
-    const [{ data, error }, { data: c }, { data: accessRows }] = await Promise.all([db.rpc("list_staff"), db.from("cities").select("id,name").order("name"), db.from("staff_controls").select("*")]);
+    const [{ data, error }, { data: c }, { data: accessRows, error: controlsError }] = await Promise.all([db.rpc("list_staff"), db.from("cities").select("id,name").order("name"), db.from("staff_controls").select("*")]);
     if (error) toast.error(error.message);
     setStaff(data || []);
     setCities(c || []);
-    setControls(Object.fromEntries((accessRows || []).map((r: any) => [r.user_id, r])));
+    if (controlsError) { toast.error(controlsError.message); setControlsReady(false); }
+    else { setControls(Object.fromEntries((accessRows || []).map((r: any) => [r.user_id, r]))); setControlsReady(true); }
     const { data: depts } = await db.from("service_manager_categories").select("user_id");
     const counts: Record<string, number> = {};
     (depts || []).forEach((d: any) => { counts[d.user_id] = (counts[d.user_id] || 0) + 1; });
@@ -79,6 +82,21 @@ const TeamTab = () => {
     setBusy(false);
     if (error) return toast.error(error.message);
     toast.success(tr("City permissions saved", "شہر کی اجازت محفوظ ہو گئی")); setScopeUser(null); await load();
+  };
+
+  const memberName = (member: any) => member?.full_name || displayEmail(member?.email || "") || tr("Team member", "ٹیم رکن");
+  const accessMember = staff.find(s => s.user_id === accessUser);
+  const restore = async (member: any) => {
+    if (busy || !controlsReady) return;
+    const c = controls[member.user_id];
+    setBusy(true);
+    try {
+      const { error } = await db.rpc("staff_manage_controls", restoreStaffPayload(member.user_id, c));
+      if (error) throw error;
+      toast.success(tr("Staff access restored", "عملے کی رسائی بحال ہو گئی"));
+      await load();
+    } catch (error: any) { toast.error(error.message); }
+    finally { setBusy(false); }
   };
 
   const cityName = (id: string) => cities.find((c) => c.id === id)?.name || "—";
@@ -143,14 +161,15 @@ const TeamTab = () => {
                     {s.user_id !== "52634431-32e8-4bd7-b171-d92c2add25ff" && <Button variant="ghost" size="icon" className="h-5 w-5" aria-label={tr("Remove", "ہٹائیں")} onClick={() => remove(s.user_id, r)}><X className="h-3 w-3" /></Button>}
                   </Badge>
                 ))}
-                {(s.city_ids || []).length > 0
+                {!controls[s.user_id]?.nationwide && (s.city_ids || []).length > 0
                   ? s.city_ids.map((c: string) => <Badge key={c} variant="outline">{cityName(c)}</Badge>)
                   : <Badge variant="outline">{s.roles.includes("admin") || controls[s.user_id]?.nationwide ? tr("Country Access", "ملکی رسائی") : tr("City Access Disabled", "شہر کی رسائی بند")}</Badge>}
-                {(s.city_ids || []).length > 0 && controls[s.user_id]?.nationwide && <Badge variant="outline">{tr("Country Access (city limit off)", "ملکی رسائی (شہر کی حد بند)")}</Badge>}
+                
                 {controls[s.user_id]?.suspended && <Badge variant="destructive">{tr("Suspended", "معطل")}</Badge>}
+                {controls[s.user_id]?.suspended && s.user_id !== "52634431-32e8-4bd7-b171-d92c2add25ff" && <Button size="sm" disabled={busy || !controlsReady} onClick={() => restore(s)}>{tr("Restore access", "بحال کریں")}</Button>}
                 {(s.roles || []).includes("service_manager") && !deptCounts[s.user_id] && <Badge variant="destructive">{tr("No department assigned", "کوئی شعبہ تفویض نہیں")}</Badge>}
                 {(s.roles || []).includes("service_manager") && <Button variant="outline" size="sm" className="h-6 text-xs" onClick={() => setDeptUser(s.user_id)}>{tr("Departments", "شعبے")} ({deptCounts[s.user_id] || 0})</Button>}
-                {s.user_id !== "52634431-32e8-4bd7-b171-d92c2add25ff" && <Button variant="outline" size="sm" className="h-6 text-xs" onClick={() => { const c = controls[s.user_id]; setAccessUser(s.user_id); setAccess({ nationwide: !!c?.nationwide, suspended: !!c?.suspended, reason: "", supervisor_id: c?.supervisor_id || "", region: c?.region || "" }); }}>{tr("Access / Supervisor", "رسائی / نگران")}</Button>}
+                {s.user_id !== "52634431-32e8-4bd7-b171-d92c2add25ff" && <Button variant="outline" size="sm" className="h-6 text-xs" disabled={!controlsReady || busy} onClick={() => { const c = controls[s.user_id]; setAccessUser(s.user_id); setAccess({ nationwide: !!c?.nationwide, suspended: !!c?.suspended, reason: "", supervisor_id: c?.supervisor_id || "", region: c?.region || "" }); }}>{tr("Access / Supervisor", "رسائی / نگران")}</Button>}
                 {s.user_id !== "52634431-32e8-4bd7-b171-d92c2add25ff" && <Button variant="outline" size="sm" className="h-6 text-xs" onClick={() => { setScopeUser(s.user_id); setScopeCities(s.city_ids || []); }}><MapPin className="size-3" /> {tr("City Permission", "شہر کی اجازت")}</Button>}
                 {(s.roles || []).includes("service_manager") && <Button variant="outline" size="sm" className="h-6 text-xs" onClick={() => navigate("/service-manager-dashboard")}><Wrench className="size-3" /> {tr("Services Monitoring", "خدمات کی نگرانی")}</Button>}
               </div>
@@ -160,7 +179,7 @@ const TeamTab = () => {
       </Card>
       <ServiceDepartmentsDialog userId={deptUser} name={staff.find(x => x.user_id === deptUser)?.full_name} onClose={() => setDeptUser(null)} onChanged={load} />
       <Dialog open={scopeUser !== null} onOpenChange={open => !open && setScopeUser(null)}><DialogContent dir="rtl"><DialogHeader><DialogTitle>{tr("City Permission", "شہر کی اجازت")}</DialogTitle></DialogHeader><div className="flex flex-wrap gap-2">{cities.map(c => <Button key={c.id} variant={scopeCities.includes(c.id) ? "default" : "outline"} size="sm" onClick={() => setScopeCities(current => current.includes(c.id) ? current.filter(id => id !== c.id) : [...current,c.id])}>{c.name}</Button>)}</div><Button disabled={busy} onClick={saveScope}>{tr("Save", "محفوظ کریں")}</Button></DialogContent></Dialog>
-      <Dialog open={accessUser !== null} onOpenChange={open => !open && setAccessUser(null)}><DialogContent dir="rtl"><DialogHeader><DialogTitle>{tr("Access & Assigned Supervisor", "رسائی اور ذمہ دار نگران")}</DialogTitle></DialogHeader><label className="flex justify-between">{tr("Country Access", "ملکی رسائی")}<Switch checked={access.nationwide} onCheckedChange={v => setAccess({ ...access, nationwide: v })}/></label><label className="flex justify-between">{tr("Staff access suspended", "عملے کی رسائی معطل")}<Switch checked={access.suspended} onCheckedChange={v => setAccess({ ...access, suspended: v })}/></label><select aria-label={tr("Supervisor", "نگران")} className="h-10 rounded-md border bg-background px-2" value={access.supervisor_id} onChange={e => setAccess({ ...access, supervisor_id: e.target.value })}><option value="">{tr("Select supervisor", "نگران منتخب کریں")}</option>{staff.filter(s => s.user_id !== accessUser && s.roles.some((r: string) => ["admin", "ops_manager"].includes(r))).map(s => <option key={s.user_id} value={s.user_id}>{s.full_name || s.email}</option>)}</select><Input aria-label={tr("Region", "ریجن")} placeholder={tr("Region", "ریجن")} value={access.region} onChange={e => setAccess({ ...access, region: e.target.value })}/><Input aria-label={tr("Reason for access change", "رسائی تبدیلی کی وجہ")} placeholder={tr("Reason for change", "تبدیلی کی وجہ")} value={access.reason} onChange={e => setAccess({ ...access, reason: e.target.value })}/><Button disabled={busy || access.reason.trim().length < 3} onClick={saveAccess}>{tr("Save", "محفوظ کریں")}</Button></DialogContent></Dialog>
+      <Dialog open={accessUser !== null} onOpenChange={open => !open && setAccessUser(null)}><DialogContent dir="rtl"><DialogHeader><DialogTitle>{tr("Access & Assigned Supervisor", "رسائی اور ذمہ دار نگران")} — <bdi>{memberName(accessMember)}</bdi></DialogTitle></DialogHeader><p className="text-sm text-muted-foreground"><bdi>{accessMember ? (isInternalPhoneEmail(accessMember.email) ? accessMember.email.replace(/^p|@.*$/g, "") : accessMember.email) : ""}</bdi></p><p className="text-xs text-muted-foreground">{tr("The supervisor below is this member's manager, not the account being restored.", "نیچے نگران کا انتخاب اس رکن کے ذمہ دار افسر کے لیے ہے، بحال کیے جانے والے اکاؤنٹ کے لیے نہیں۔")}</p><label className="flex justify-between">{tr("Country Access", "ملکی رسائی")}<Switch checked={access.nationwide} onCheckedChange={v => setAccess({ ...access, nationwide: v })}/></label><label className="flex justify-between">{tr("Staff access suspended", "عملے کی رسائی معطل")}<Switch checked={access.suspended} onCheckedChange={v => setAccess({ ...access, suspended: v })}/></label><select aria-label={tr("Supervisor", "نگران")} className="h-10 rounded-md border bg-background px-2" value={access.supervisor_id} onChange={e => setAccess({ ...access, supervisor_id: e.target.value })}><option value="">{tr("Select supervisor", "نگران منتخب کریں")}</option>{staff.filter(s => s.user_id !== accessUser && s.roles.some((r: string) => ["admin", "ops_manager"].includes(r))).map(s => <option key={s.user_id} value={s.user_id}>{s.full_name || s.email}</option>)}</select><Input aria-label={tr("Region", "ریجن")} placeholder={tr("Region", "ریجن")} value={access.region} onChange={e => setAccess({ ...access, region: e.target.value })}/><label className="text-sm">{tr("Reason for change (at least 3 characters)", "تبدیلی کی وجہ (کم از کم 3 حروف)")}</label><Input aria-label={tr("Reason for access change", "رسائی تبدیلی کی وجہ")} placeholder={tr("Reason for change", "تبدیلی کی وجہ")} value={access.reason} onChange={e => setAccess({ ...access, reason: e.target.value })}/><Button disabled={busy || access.reason.trim().length < 3} onClick={saveAccess}>{tr("Save", "محفوظ کریں")}</Button></DialogContent></Dialog>
     </div>
   );
 };

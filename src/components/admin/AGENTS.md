@@ -16,3 +16,6 @@
 # Service supervisors
 - Departments are assigned from Team via ServiceDepartmentsDialog (service_manager_categories); service_job_action's staff branch also requires staff_enabled and staff_city_allowed so suspension and city scope apply to job actions as well as assignment.
 - Quote approval reconciles only an uncaptured pending service payment to the approved total, recording the previous amount in metadata.
+
+- Inspection fees remain per-service draft settings until collection and booking snapshot rules are activated; active-admin RPC controls edits without charging bookings.
+- Team access restoration preserves existing scope and reporting supervisor through staff_manage_controls; dialogs identify the selected member separately from the manager dropdown.

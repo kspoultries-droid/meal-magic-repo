@@ -1,7 +1,9 @@
+import { bookingInGroup } from "@/lib/serviceOperations";
 import { tr } from "@/lib/i18n/tr";
+import { useQuery } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { useNavigate } from "react-router-dom";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import Navbar from "@/components/Navbar";
 import ServiceChecklistEditor from "@/components/services/ServiceChecklistEditor";
@@ -84,14 +86,40 @@ const statusMap: Record<string, { label: string; color: string }> = {
 const ServiceManagerDashboard = () => {
   const { user, isServiceManager, isAdmin, loading } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const bookingGroup = searchParams.get("bookingGroup") || "pending";
+  const categoryFilter = searchParams.get("category") || "all";
+  const setFilter = (key: string, value: string) => setSearchParams(prev => { const next = new URLSearchParams(prev); next.set(key, value); if (key !== "page") next.set("page", "0"); return next; });
   const [categories, setCategories] = useState<CategoryInfo[]>([]);
-  const [bookings, setBookings] = useState<Booking[]>([]);
+
   const [providers, setProviders] = useState<Provider[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [loadingData, setLoadingData] = useState(true);
   const [selectedBooking, setSelectedBooking] = useState<string | null>(null);
   const [complaints, setComplaints] = useState<any[]>([]);
+  const bookingPage = Math.max(0, Number(searchParams.get("page")) || 0);
+  const bookingQuery = useQuery({
+    queryKey: ["manager-bookings", user?.id, categories.map(c => c.id), bookingGroup, categoryFilter, bookingPage],
+    enabled: !!user && categories.length > 0,
+    refetchInterval: 20000,
+    queryFn: async () => {
+      const categoryIds = categoryFilter === "all" ? categories.map(c => c.id) : categories.filter(c => c.id === categoryFilter).map(c => c.id);
+      if (!categoryIds.length) return { rows: [] as Booking[], count: 0 };
+      const { data: svcs, error: svcError } = await supabase.from("services").select("id").in("category_id", categoryIds);
+      if (svcError) throw svcError;
+      if (!svcs?.length) return { rows: [] as Booking[], count: 0 };
+      const states = bookingGroup === "history" ? ["completed", "cancelled"] : bookingGroup === "active" ? ["confirmed", "in_progress"] : ["pending"];
+      const { data, error, count } = await supabase.from("service_bookings").select("*, services(name, category_id)", { count: "exact" }).in("service_id", svcs.map(s => s.id)).in("status", states).order("created_at", { ascending: false }).order("id").range(bookingPage * 25, bookingPage * 25 + 24);
+      if (error) throw error;
+      const ids = [...new Set((data || []).map(b => b.customer_id))];
+      const { data: profiles, error: profileError } = ids.length ? await supabase.from("profiles").select("id,full_name,phone").in("id", ids) : { data: [], error: null };
+      if (profileError) throw profileError;
+      return { rows: (data || []).map(b => ({ ...b, customerProfile: profiles?.find(p => p.id === b.customer_id) || null })) as Booking[], count: count || 0 };
+    }
+  });
+  const bookings = bookingQuery.data?.rows || [];
+
 
   useEffect(() => {
     if (!loading && (!user || (!isServiceManager && !isAdmin))) {
@@ -126,31 +154,7 @@ const ServiceManagerDashboard = () => {
       setServices(svcData);
       const serviceIds = svcData.map((s) => s.id);
 
-      // Fetch bookings
       if (serviceIds.length > 0) {
-        const { data: bookingData } = await supabase
-          .from("service_bookings")
-          .select("*, services(name, category_id)")
-          .in("service_id", serviceIds)
-          .order("created_at", { ascending: false }).limit(100);
-
-        if (bookingData) {
-          // Fetch customer profiles
-          const customerIds = [...new Set(bookingData.map((b) => b.customer_id))];
-          const { data: profiles } = await supabase
-            .from("profiles")
-            .select("id, full_name, phone")
-            .in("id", customerIds);
-
-          const profileMap = new Map(profiles?.map((p) => [p.id, p]) || []);
-          setBookings(
-            bookingData.map((b) => ({
-              ...b,
-              customerProfile: profileMap.get(b.customer_id) || null,
-            }))
-          );
-        }
-
         // Fetch reviews
         const { data: reviewData } = await supabase
           .from("service_reviews")
@@ -232,6 +236,7 @@ const ServiceManagerDashboard = () => {
     );
   }
 
+  const visibleBookings = bookings.filter(b => (categoryFilter === "all" || b.services?.category_id === categoryFilter) && bookingInGroup(b.status, bookingGroup));
   const pendingBookings = bookings.filter((b) => b.status === "pending").length;
   const activeProviders = providers.filter((p) => p.is_available).length;
   const avgRating = reviews.length > 0
@@ -245,7 +250,7 @@ const ServiceManagerDashboard = () => {
         <h1 className="text-xl font-bold mb-1">{tr("Service Manager Dashboard", "سروس مینیجر ڈیش بورڈ")}</h1>
         <div className="flex flex-wrap gap-1.5 mb-4">
           {categories.map((c) => (
-            <Badge key={c.id} variant="secondary" className="text-xs">{c.name}</Badge>
+            <Badge key={c.id} variant="secondary" className="text-xs"><bdi>{c.name}</bdi></Badge>
           ))}
         </div>
 
@@ -255,7 +260,7 @@ const ServiceManagerDashboard = () => {
             <div className="flex items-center gap-2">
               <ClipboardList className="w-4 h-4 text-warning" />
               <div>
-                <p className="text-xs text-muted-foreground">{tr("Pending", "زیرِ التوا")}</p>
+                <p className="text-xs text-muted-foreground">{tr("Pending on this page", "اس صفحے پر زیرِ التوا")}</p>
                 <p className="text-lg font-bold">{pendingBookings}</p>
               </div>
             </div>
@@ -290,26 +295,37 @@ const ServiceManagerDashboard = () => {
         </div>
 
         <Tabs defaultValue="bookings">
-          <TabsList className="grid grid-cols-3 sm:grid-cols-6 w-full h-auto">
-            <TabsTrigger value="bookings" className="text-xs">{tr("Bookings", "بکنگز")}</TabsTrigger>
-            <TabsTrigger value="workers" className="text-xs">{tr("Workers", "ورکرز")}</TabsTrigger>
-            <TabsTrigger value="quality" className="text-xs">{tr("Quality", "کوالٹی")}</TabsTrigger>
-            <TabsTrigger value="complaints" className="text-xs">{tr("Complaints", "شکایات")}</TabsTrigger>
-            <TabsTrigger value="checklists" className="text-xs">{tr("Checklist", "چیک لسٹ")}</TabsTrigger>
-            <TabsTrigger value="pricing" className="text-xs">{tr("Prices", "قیمتیں")}</TabsTrigger>
+          <TabsList className="flex w-full justify-start overflow-x-auto h-auto">
+            <TabsTrigger value="bookings" className="shrink-0 text-xs">{tr("Bookings", "بکنگز")}</TabsTrigger>
+            <TabsTrigger value="workers" className="shrink-0 text-xs">{tr("Workers", "ورکرز")}</TabsTrigger>
+            <TabsTrigger value="quality" className="shrink-0 text-xs">{tr("Quality", "کوالٹی")}</TabsTrigger>
+            <TabsTrigger value="complaints" className="shrink-0 text-xs">{tr("Complaints", "شکایات")}</TabsTrigger>
+            <TabsTrigger value="checklists" className="shrink-0 text-xs">{tr("Checklist", "چیک لسٹ")}</TabsTrigger>
+            <TabsTrigger value="pricing" className="shrink-0 text-xs">{tr("Prices", "قیمتیں")}</TabsTrigger>
           </TabsList>
 
           {/* BOOKINGS TAB */}
           <TabsContent value="bookings" className="space-y-3 mt-3">
-            {bookings.length === 0 ? (
+            <div className="flex gap-2 overflow-x-auto pb-1" aria-label={tr("Booking status", "بکنگ کی حالت")}>
+              {[["pending", tr("Pending", "زیرِ التوا")], ["active", tr("In progress", "زیرِ کار")], ["history", tr("History", "ہسٹری")]].map(([key,label]) => <Button key={key} className="shrink-0" size="sm" variant={bookingGroup === key ? "default" : "outline"} aria-pressed={bookingGroup === key} onClick={() => setFilter("bookingGroup", key)}>{label}</Button>)}
+            </div>
+            <div className="flex gap-2 overflow-x-auto pb-1" aria-label={tr("Department filter", "شعبہ فلٹر")}>
+              <Button size="sm" className="shrink-0" variant={categoryFilter === "all" ? "default" : "outline"} onClick={() => setFilter("category", "all")}>{tr("All departments", "تمام شعبے")}</Button>
+              {categories.map(c => <Button key={c.id} size="sm" className="shrink-0" variant={categoryFilter === c.id ? "default" : "outline"} onClick={() => setFilter("category", c.id)}><bdi>{c.name}</bdi></Button>)}
+            </div>
+            <div className="flex items-center justify-between gap-2"><Button size="sm" variant="outline" disabled={bookingPage === 0} onClick={() => setFilter("page", String(bookingPage - 1))}>{tr("Previous", "پچھلا")}</Button><span className="text-xs">{tr("Total", "کل")}: {bookingQuery.data?.count || 0}</span><Button size="sm" variant="outline" disabled={(bookingPage + 1) * 25 >= (bookingQuery.data?.count || 0)} onClick={() => setFilter("page", String(bookingPage + 1))}>{tr("Next", "اگلا")}</Button></div>
+            {bookingQuery.isLoading && <p>{tr("Loading bookings...", "بکنگز لوڈ ہو رہی ہیں...")}</p>}
+            {bookingQuery.error && <p role="alert">{tr("Bookings could not be loaded", "بکنگز لوڈ نہیں ہو سکیں")}</p>}
+
+            {!bookingQuery.isLoading && !bookingQuery.error && visibleBookings.length === 0 ? (
               <p className="text-center text-muted-foreground py-8">{tr("No bookings", "کوئی بکنگ نہیں")}</p>
             ) : (
-              bookings.map((b) => (
+              visibleBookings.map((b) => (
                 <Card key={b.id}>
                   <CardContent className="p-3 space-y-2">
                     <div className="flex items-start justify-between">
                       <div>
-                        <p className="font-semibold text-sm">{b.services?.name}</p>
+                        <p className="font-semibold text-sm"><bdi>{b.services?.name}</bdi></p>
                         <p className="text-xs text-muted-foreground flex items-center gap-1">
                           <User className="w-3 h-3" />
                           {b.customerProfile?.full_name || tr("Unknown", "نامعلوم")}
@@ -357,9 +373,9 @@ const ServiceManagerDashboard = () => {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="font-semibold text-sm">{p.name}</p>
-                        <BusinessLocationDialog business={p} kind="service_provider" onChanged={() => void fetchAllData(categories.map(c => c.id))} />
+                        <BusinessLocationDialog business={p} kind="service_provider" onChanged={() => { void bookingQuery.refetch(); void fetchAllData(categories.map(c => c.id)); }} />
                         <p className="text-xs text-muted-foreground">
-                          {p.service_categories?.name} · ⭐ {Number(p.rating).toFixed(1)} ({p.total_reviews})
+                          <bdi>{p.service_categories?.name}</bdi> · ⭐ {Number(p.rating).toFixed(1)} ({p.total_reviews})
                           <span className="block text-destructive">{tr("Open Complaints:", "کھلی شکایات:")} {complaints.filter(c => c.service_provider_id === p.id && c.status === "open").length} {tr("· Conduct Complaints:", "· رویے کی شکایات:")} {complaints.filter(c => c.service_provider_id === p.id && c.category === "behaviour").length}</span>
                         </p>
                         {p.phone && (
@@ -398,7 +414,7 @@ const ServiceManagerDashboard = () => {
                   <CardContent className="p-3">
                     <div className="flex items-start justify-between">
                       <div>
-                        <p className="text-sm font-medium">{r.services?.name}</p>
+                        <p className="text-sm font-medium"><bdi>{r.services?.name}</bdi></p>
                         <p className="text-xs text-muted-foreground">
                           {r.customerProfile?.full_name || tr("Unknown", "نامعلوم")} · {new Date(r.created_at).toLocaleDateString("en-GB")}
                         </p>
@@ -434,7 +450,7 @@ const ServiceManagerDashboard = () => {
                 <CardContent className="p-3">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex-1">
-                      <p className="text-sm font-medium">{s.name}</p>
+                      <p className="text-sm font-medium"><bdi>{s.name}</bdi></p>
                       <p className="text-xs text-muted-foreground">{s.duration}</p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -458,7 +474,7 @@ const ServiceManagerDashboard = () => {
           </TabsContent>
         </Tabs>
       </div>
-      <Dialog open={!!selectedBooking} onOpenChange={v => { if (!v) setSelectedBooking(null); }}><DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto"><DialogHeader><DialogTitle>{tr("Booking Details", "بکنگ کی تفصیل")}</DialogTitle></DialogHeader>{bookings.find(b => b.id === selectedBooking) && <ServiceJobPanel booking={bookings.find(b => b.id === selectedBooking)} mode="staff" onChanged={() => void fetchAllData(categories.map(c => c.id))}/>}</DialogContent></Dialog>
+      <Dialog open={!!selectedBooking} onOpenChange={v => { if (!v) setSelectedBooking(null); }}><DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto"><DialogHeader><DialogTitle>{tr("Booking Details", "بکنگ کی تفصیل")}</DialogTitle></DialogHeader>{bookings.find(b => b.id === selectedBooking) && <ServiceJobPanel booking={bookings.find(b => b.id === selectedBooking)} mode="staff" onChanged={() => { void bookingQuery.refetch(); void fetchAllData(categories.map(c => c.id)); }}/>}</DialogContent></Dialog>
     </div>
   );
 };
