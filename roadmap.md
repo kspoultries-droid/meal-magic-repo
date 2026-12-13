@@ -26,7 +26,7 @@
 - [x] Inspection workflow: active per-service fee control (default 0; drafts not auto-promoted), confirmed-wallet booking debit, immutable snapshot, dispatch/inspect/start gates, exact-once full pre-departure wallet refund and pending-bill credit. 17 isolated PostgreSQL and 525 Vitest tests passed; EN/UR mobile/desktop browser flows passed with intercepted writes. No live money or bookings changed.
 - [x] Inspection post-departure/no-work review is active: verified worker fault refunds fully; documented customer-cancellation expense is admin-reviewed and the remainder refunded. Retained funds remain held, not declared revenue; provider/platform allocation still needs separate terms. Actual bank confirmation, live wallet debit/refund and physical departure require an authorized financial/device pilot.
 - [x] Catalog review candidates and full recent discussion list recorded in docs/service-audit-follow-up.md.
-- [ ] Catalog retirement/merging waits on owner decisions for candidate test/overlapping services; no records deleted.
+- [x] Duplicate water-tank (Rs 2,000, no bookings) and car-wash (Rs 500) services disabled, not deleted; Rs 1,500 tank and Rs 800 car wash remain.
 - [x] Fixed-price vs inspection/quotation controls and new-booking enforcement ready. Existing services remain quotation mode until included scope is entered by admin; no rates were invented.
 - [ ] Confirmed collection vs accrued commission, provider cash/credit security and supervisor salary/quality bonus reports require approved settlement and compensation terms.
 - [x] Isolated server regression of suspended/wrong-city action denial, restored checklist editing and pending/captured quotation amounts; suspended checklist configuration gap fixed.
