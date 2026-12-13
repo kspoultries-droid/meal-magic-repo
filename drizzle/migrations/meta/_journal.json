@@ -890,6 +890,20 @@
       "when": 1797120555603,
       "tag": "0126_service_inspection_fee_draft_control",
       "breakpoints": true
+    },
+    {
+      "idx": 127,
+      "version": "7",
+      "when": 1797121551254,
+      "tag": "0127_service_checklist_active_supervisor_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 128,
+      "version": "7",
+      "when": 1797121782066,
+      "tag": "0128_service_inspection_wallet",
+      "breakpoints": true
     }
   ]
 }

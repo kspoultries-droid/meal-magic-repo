@@ -2,11 +2,13 @@
 - [x] Team identity, direct restore request via existing owner RPC, reason guidance and consistent access badges verified EN/UR. Restore writes were intercepted; Kashif traders remains untouched.
 - [x] Department/status server filters, exact-count pagination, pending/active/history separation, scrolling tabs and bidirectional names verified; 520 tests passed.
 - [x] Per-service manually editable draft fee control, default 0, active-admin RPC/guard and EN/UR failed-save retention checks.
-- [ ] Activate inspection fee workflow: booking-time payment to EasyLife and verified-payment-before-dispatch approved; waits on cancellation/no-work/allocation terms and verified collection integration; requires booking snapshot, customer notice, verified settlement and exact-once bill credit.
+- [x] Inspection workflow: active per-service fee control (default 0; drafts not auto-promoted), confirmed-wallet booking debit, immutable snapshot, dispatch/inspect/start gates, exact-once full pre-departure wallet refund and pending-bill credit. 17 isolated PostgreSQL and 525 Vitest tests passed; EN/UR mobile/desktop browser flows passed with intercepted writes. No live money or bookings changed.
+- [ ] Inspection post-departure/no-work refunds and provider/platform allocation remain undecided; funds remain held, not declared revenue. Actual bank confirmation, live wallet debit/refund and physical departure require an authorized financial/device pilot.
 - [x] Catalog review candidates and full recent discussion list recorded in docs/service-audit-follow-up.md.
 - [ ] Catalog retirement/merging waits on owner decisions for candidate test/overlapping services; no records deleted.
 - [ ] Fixed-price vs inspection/quotation modes; confirmed collection vs accrued commission; provider cash/credit security; supervisor salary/quality bonus reports remain pending business/financial work.
-- [ ] Verify suspended/city-scoped supervisor actions and pending-payment quote reconciliation with authorized test identities; no live payment/booking probes performed.
+- [x] Isolated server regression of suspended/wrong-city action denial, restored checklist editing and pending/captured quotation amounts; suspended checklist configuration gap fixed.
+- [ ] Independent live supervisor identities and bank/payment/device pilot remain unverified; no impersonation or real financial probes performed.
 
 # Current request — Customer service booking clarity
 - [x] Simplified customer progress, suppressed zero unpaid advance without inventing COD terms, retained operational checklists for staff/providers, and collapsed cancellation/complaint forms with configured EasyLife support.

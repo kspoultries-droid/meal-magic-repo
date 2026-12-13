@@ -6,7 +6,13 @@
 - Reason guidance states the 3-character minimum; nationwide access replaces misleading city badges.
 - Manager bookings have pending, active and completed/cancelled history groups; category/status filtering occurs before 25-row server ranges, with exact totals and URL state.
 - Scrolling mobile tabs and isolated bidirectional service/category names.
-- Per-service inspection-fee draft control in admin service settings; starts at zero, active-admin-only edit RPC and guard. This is deliberately not a collection or payable fee feature.
+- Active per-service inspection-fee control in admin service settings, default zero. Earlier draft values were not auto-promoted. An active admin can set the fee for new bookings.
+- Booking snapshots the fee and atomically debits confirmed EasyLife wallet funds. Insufficient funds roll back both booking and payment; the client must acknowledge the current fee.
+- Departure, inspection and work transitions require recorded fee collection. The first departure/inspection/work transition closes automatic pre-departure refund eligibility.
+- Cancellation before departure atomically returns the full collected fee to the same wallet, once. Funds after departure/no-work are held pending policy; no invented worker split or revenue.
+- Quotation and pending payment use the persisted bill credit once; captured payments are untouched.
+- Customer payment notices no longer direct the customer to arrange cash with the provider. Duplicate in-flight clicks are locked and failed bookings retain their fields.
+- Suspended category supervisors cannot change checklist configuration.
 
 ## Catalog review candidates — not deleted or merged
 - `Asif`, service 1f5cc792-01bf-4ed7-9066-09e57e9cb1e1, active Rs 100: confirm whether test-only before retiring.
@@ -15,11 +21,11 @@
 - Mason/Labour categories 3b4a7c7d-d557-4f14-911a-d73c3cec03d3 and d992e0ac-33b9-4310-982c-96d12eababc3: overlap is a review candidate, not evidence they are identical. Preserve poultry labour.
 
 ## Pending decisions/dependencies
-- Inspection collection timing (question open), no-work/cancellation terms, fee allocation and accounting; then booking-time policy snapshots, customer notice, exact-once credit and verified settlement. Do not silently subtract uncollected fees from a bill.
+- Collection timing is booking time; initial rail is the confirmed EasyLife wallet. Pre-departure cancellation refunds the full fee to the same wallet. Post-departure/no-work refund terms and worker/platform allocation remain undecided. Collections stay in a held-funds liability account, not commission revenue. Remaining full-service settlement is not activated by inspection collection.
 - Fixed-price vs diagnostic/quotation service classification and owner-approved rate card.
 - Completed work/accrued commission vs confirmed money received; provider cash limits/security and payout reconciliation.
 - Salary + quality bonus scorecard, reporting and salary payout workflow for supervisors.
-- Suspended/restored and out-of-city supervisor authorization plus quote/payment reconciliation: isolated authenticated financial/lifecycle tests remain; no live booking or payment probe authorized here.
+- Suspended/restored and out-of-city branches plus quote/payment reconciliation passed isolated SQL regressions. Independent live identities and financial/device pilot remain unverified.
 - Physical worker delivery/visit and phone/push tests require devices and operational staffing.
 - Broader earlier backlog remains in roadmap.md: restaurant atomic kitchen actions, payment gateway/1Bill activation, actual OTP delivery, launch cleanup and final signed APK.
 
@@ -29,3 +35,9 @@
 - Browser: isolated 26-booking fixture proved exact-count next-page navigation, server status/category filters and reset on filter change. No live orders, payments, staff access or rates changed.
 - Cloud: inspection_fee_draft exists with default 0; edit RPC denies anonymous execution and verifies active admin; write success and suspended non-admin guard were not exercised with live accounts.
 - Build: newest platform build after source changes reported build OK.
+
+## Inspection follow-up verification — 2026-12-13
+- Automated: all 525 tests in 109 suites passed, including 5 fee-presentation rules. Applied SQL loaded verbatim into disposable PostgreSQL: 17 scenarios passed (wallet balance, zero fee, stale fee consent, rollback, immutable snapshot, full refund, repeat cancellation, departure/cancel race, concurrent wallet spending, unpaid dispatch/inspection/start, quote increase/decrease, captured-payment preservation, suspended and wrong-city staff branches, checklist suspension/restoration). Scope predicates and ancillary tables are fixture dependencies; these are not independent live-account certification.
+- Browser: actual signed-in admin read confirms active fee 0; failed/invalid saves intercepted. UR 411px / EN 1280px booking fee consent, sufficient/insufficient/zero balance, double-click lock, rejected draft retention, isolated success navigation, paid/en-route/refunded tracking passed. All money and booking writes were intercepted; no real rates/staff access/bookings/balances changed.
+- Cloud readback: snapshot columns and corrected quotation function exist; authenticated direct booking insert/update and anonymous booking RPC denied. All 33 service active fees remain 0; 3 active company payment accounts exist. Their bank rails and funds were not independently verified.
+- Physical worker arrival/departure, actual bank confirmation, original-rail external refund and remaining service settlement are not certified.

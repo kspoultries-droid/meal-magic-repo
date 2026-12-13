@@ -3,6 +3,7 @@ import { tr } from "@/lib/i18n/tr";
 import { img } from "@/lib/imageUrl";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -60,6 +61,7 @@ const Services = () => {
   const [bookingAddress, setBookingAddress] = useState("");
   const [bookingNotes, setBookingNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const bookingInFlight = useRef(false);
   const [feedbackBooking, setFeedbackBooking] = useState<any>(null);
   const [myBookings, setMyBookings] = useState<any[]>([]);
   const [allBookings, setAllBookings] = useState<any[]>([]);
@@ -71,6 +73,12 @@ const Services = () => {
   const [locatingUser, setLocatingUser] = useState(false);
   const navigate = useNavigate();
   const { user, isAdmin } = useAuth();
+  const inspectionFee = Number(selectedService?.inspection_fee || 0);
+  const wallet = useQuery({ queryKey: ["service-booking-wallet", user?.id], enabled: !!user && !!selectedService && inspectionFee > 0, queryFn: async () => {
+    const { data, error } = await supabase.from("wallets").select("balance").eq("user_id", user!.id).maybeSingle();
+    if (error) throw error;
+    return Number(data?.balance || 0);
+  } });
   const { config: heroConfig, loaded: heroLoaded, save: saveHero } = useHeroSettings("hero_services", servicesHeroDefaults);
   const servicesRef = useRef<HTMLDivElement>(null);
 
@@ -245,6 +253,7 @@ const Services = () => {
   const isCarService = categories.find(c => c.id === selectedService?.category_id)?.name?.toLowerCase().includes("car");
 
   const handleBook = async () => {
+    if (bookingInFlight.current) return;
     if (!user) {
       toast.error(t("services.loginFirst"));
       navigate("/auth");
@@ -258,7 +267,9 @@ const Services = () => {
       toast.error(t("services.selectCarOil"));
       return;
     }
+    bookingInFlight.current = true;
     setSubmitting(true);
+    try {
     const carInfo = isOilChange ? `Car: ${carModel} | Oil: ${oilCompany}` : isCarService && carModel ? `Car: ${carModel}` : "";
     const fullNotes = [carInfo, bookingNotes].filter(Boolean).join(" | ");
     const { data: bookingId, error } = await supabase.rpc("create_service_booking", {
@@ -267,8 +278,8 @@ const Services = () => {
       _scheduled_date: bookingDate,
       _scheduled_time: bookingTime,
       _notes: fullNotes || null,
+      _expected_fee: inspectionFee,
     });
-    setSubmitting(false);
     if (error) {
       toast.error(error.message || t("services.bookingFailed"));
       console.error(error);
@@ -282,6 +293,12 @@ const Services = () => {
       setOilCompany("");
       fetchAllBookings();
       if (bookingId) navigate(`/order-tracking/${bookingId}`);
+    }
+    } catch {
+      toast.error(t("services.bookingFailed"));
+    } finally {
+      bookingInFlight.current = false;
+      setSubmitting(false);
     }
   };
 
@@ -608,7 +625,7 @@ const Services = () => {
       />
 
       {/* Booking Drawer */}
-      <Drawer open={!!selectedService} onOpenChange={() => setSelectedService(null)}>
+      <Drawer open={!!selectedService} onOpenChange={() => { if (!bookingInFlight.current) setSelectedService(null); }}>
         <DrawerContent className="max-h-[85vh]">
           <DrawerHeader className="pb-2">
             <DrawerTitle className="text-lg font-extrabold">{tr("Book Now", "Book Now / بکنگ کریں")}</DrawerTitle>
@@ -680,6 +697,7 @@ const Services = () => {
                 </label>
                 <input
                   type="date"
+                  aria-label={tr("Select Date", "تاریخ منتخب کریں")}
                   value={bookingDate}
                   onChange={(e) => setBookingDate(e.target.value)}
                   min={new Date().toISOString().split("T")[0]}
@@ -716,6 +734,7 @@ const Services = () => {
                 </label>
                 <textarea
                   value={bookingAddress}
+                  aria-label={tr("Booking address", "بکنگ کا پتہ")}
                   onChange={(e) => setBookingAddress(e.target.value)}
                   placeholder={t("services.addressPlaceholder")}
                   rows={2}
@@ -739,8 +758,14 @@ const Services = () => {
               <div className="bg-secondary rounded-xl p-3 flex items-start gap-2 text-sm">
                 <CreditCard className="w-4 h-4 text-primary mt-0.5 shrink-0" />
                 <div>
-                  <p className="font-bold text-foreground">{tr("No advance — pay after the work", "کوئی ایڈوانس نہیں — کام کے بعد ادائیگی")}</p>
-                  <p className="text-xs text-muted-foreground">{tr("Pay the helper in cash when the job is done. If extra parts are needed, you will get a price to approve first.", "کام مکمل ہونے پر کاریگر کو نقد ادائیگی کریں۔ اضافی سامان لگے تو پہلے آپ کو قیمت منظوری کے لیے بھیجی جائے گی۔")}</p>
+                  <p className="font-bold text-foreground">{tr("Payments are managed by EasyLife", "ادائیگی کا انتظام ایزی لائف کرے گا")}</p>
+                  <p className="text-xs text-muted-foreground">{tr("Do not arrange a separate payment with the provider. Review any quotation before approving extra work or parts.", "کاریگر کے ساتھ الگ ادائیگی طے نہ کریں۔ اضافی کام یا سامان کی کوٹیشن منظوری سے پہلے دیکھیں۔")}</p>
+                  {inspectionFee > 0 ? <div className="mt-2 space-y-2">
+                    <p>{tr("Inspection fee charged now from your EasyLife wallet", "معائنہ فیس ابھی ایزی لائف والیٹ سے کٹے گی")}: Rs {inspectionFee}</p>
+                    <p className="text-xs">{tr("Included in the final bill, not added twice. Cancel before departure for a full refund to the same wallet.", "حتمی بل میں شمار ہوگی، دوبارہ شامل نہیں ہوگی۔ روانگی سے پہلے منسوخی پر پوری فیس اسی والیٹ میں واپس ہوگی۔")}</p>
+                    <p className="text-xs">{wallet.isLoading ? tr("Checking wallet…", "والیٹ کی جانچ جاری ہے…") : wallet.error ? tr("Wallet could not be checked", "والیٹ کی جانچ نہیں ہو سکی") : `${tr("Confirmed wallet balance", "تصدیق شدہ والیٹ بیلنس")}: Rs ${wallet.data ?? 0}`}</p>
+                    <Button variant="outline" onClick={() => navigate("/wallet")}>{tr("Open wallet", "والیٹ کھولیں")}</Button>
+                  </div> : <p className="text-xs mt-2">{tr("No inspection fee for this booking.", "اس بکنگ کی معائنہ فیس نہیں ہے۔")}</p>}
                 </div>
               </div>
 
@@ -748,9 +773,9 @@ const Services = () => {
               <Button
                 className="w-full min-h-12 h-auto whitespace-normal py-3 text-sm font-extrabold rounded-lg"
                 onClick={handleBook}
-                disabled={submitting}
+                disabled={submitting || (inspectionFee > 0 && (wallet.isLoading || !!wallet.error || (wallet.data ?? 0) < inspectionFee))}
               >
-                {submitting ? t("services.booking") : `${tr("Confirm booking", "بکنگ کنفرم کریں")} — Rs ${selectedService.price}`}
+                {submitting ? t("services.booking") : inspectionFee > 0 ? `${tr("Confirm and pay inspection fee", "تصدیق کرکے معائنہ فیس ادا کریں")} — Rs ${inspectionFee}` : `${tr("Confirm booking", "بکنگ کنفرم کریں")} — Rs ${selectedService.price}`}
               </Button>
             </div>
           )}
