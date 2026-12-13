@@ -1,4 +1,5 @@
 # Operations lists
+- City dispatch changes require explicit city-named confirmation and a returned row matching the prior state; do not cancel offers or change fares. Display actual server dispatch constants rather than ineffective timeout/attempt inputs.
 - Apply status, Karachi date boundaries and sanitized search before bounded server ranges; exact counts drive pagination so historical or active orders are not hidden by a latest-row cap.
 - Preserve drafts and expanded records on background refresh, reject obsolete request results, and retain successful rows on read errors; list UX must never change authorized lifecycle actions.
 

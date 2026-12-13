@@ -68,6 +68,7 @@ const CityCoverageTab = () => {
                 <p className="font-bold flex items-center gap-1"><Bike className="h-4 w-4" />{tr("Local rider", "مقامی رائیڈر")}</p>
                 <p>{tr("Food", "فوڈ")} <On on={c.food_enabled} /> {tr("Grocery", "گروسری")} <On on={c.grocery_enabled} /></p>
                 <p>{tr("Riders", "رائیڈرز")}: {s.riderCount}</p>
+                <p>{tr("Auto rider dispatch", "خودکار رائیڈر ڈسپیچ")}: <On on={c.auto_dispatch} /></p>
                 <p>{tr("Shop radius", "دکان کا دائرہ")}: {c.grocery_max_km ?? "—"} km · {tr("Dispatch", "ڈسپیچ")}: {c.max_dispatch_km ?? "—"} km</p>
                 <p>{tr("Active local rate cards (incl. nationwide)", "فعال مقامی ریٹ کارڈ (ملک گیر سمیت)")}: {s.localRates}</p>
               </div>

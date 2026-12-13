@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { RefreshCw } from "lucide-react";
+import CityDispatchControl from "./CityDispatchControl";
 
 interface Row {
   id: string;
@@ -29,13 +30,16 @@ interface Row {
 const CitySettingsTab = () => {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
+  const [readError, setReadError] = useState(false);
 
   const fetchAll = async () => {
     setLoading(true);
-    const [{ data: cities }, { data: services }] = await Promise.all([
+    const [{ data: cities, error: cityError }, { data: services, error: serviceError }] = await Promise.all([
       supabase.from("cities").select("*").order("name"),
       (supabase.rpc as any)("get_city_services"),
     ]);
+    if (cityError || serviceError) { setReadError(true); setLoading(false); return; }
+    setReadError(false);
     const counts: Record<string, number> = {};
     (services || []).forEach((s: any) => { counts[s.id] = s.rider_count; });
     setRows(((cities || []) as any[]).map((c) => ({ ...c, rider_count: counts[c.id] ?? 0 })));
@@ -58,6 +62,7 @@ const CitySettingsTab = () => {
         <Button variant="outline" size="sm" onClick={fetchAll}><RefreshCw className="h-4 w-4" /></Button>
       </CardHeader>
       <CardContent className="space-y-4">
+        {readError && <p role="alert" className="text-sm text-destructive">{tr("Could not refresh city settings. Previous values are retained; refresh before changing dispatch.", "شہر کی ترتیبات تازہ نہیں ہو سکیں۔ پچھلی معلومات برقرار ہیں؛ ڈسپیچ بدلنے سے پہلے تازہ کریں۔")}</p>}
         {loading ? (
           <p className="text-muted-foreground">{tr("Loading...", "لوڈ ہو رہا ہے...")}</p>
         ) : rows.length === 0 ? (
@@ -100,31 +105,11 @@ const CitySettingsTab = () => {
                 </div>
 
                 {/* Auto rider dispatch settings */}
-                <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 space-y-2">
-                  <label className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-primary">{tr("🤖 Auto Rider Assignment (Auto Dispatch)", "🤖 خودکار رائیڈر اسائنمنٹ (Auto Dispatch)")}</span>
-                    <Switch checked={!!c.auto_dispatch} onCheckedChange={(v) => patch(c.id, { auto_dispatch: v })} />
-                  </label>
-                  {c.auto_dispatch && (
-                    <div className="grid gap-2 sm:grid-cols-3">
-                      <div>
-                        <label className="text-[11px] font-bold text-muted-foreground">{tr("Offer Timeout (Seconds)", "آفر ٹائم آؤٹ (سیکنڈ)")}</label>
-                        <Input type="number" className="h-8 text-xs" defaultValue={String(c.offer_timeout_seconds ?? 40)}
-                          onBlur={(e) => { const v = Number(e.target.value) || 40; if (v !== c.offer_timeout_seconds) patch(c.id, { offer_timeout_seconds: v }); }} />
-                      </div>
-                      <div>
-                        <label className="text-[11px] font-bold text-muted-foreground">{tr("Max Distance (KM)", "زیادہ سے زیادہ فاصلہ (KM)")}</label>
-                        <Input type="number" step="0.5" className="h-8 text-xs" defaultValue={String(c.max_dispatch_km ?? 5)}
-                          onBlur={(e) => { const v = Number(e.target.value) || 5; if (v !== c.max_dispatch_km) patch(c.id, { max_dispatch_km: v }); }} />
-                      </div>
-                      <div>
-                        <label className="text-[11px] font-bold text-muted-foreground">{tr("Stuck after offers", "کتنی آفرز کے بعد Stuck")}</label>
-                        <Input type="number" className="h-8 text-xs" defaultValue={String(c.max_offers_before_stuck ?? 5)}
-                          onBlur={(e) => { const v = Number(e.target.value) || 5; if (v !== c.max_offers_before_stuck) patch(c.id, { max_offers_before_stuck: v }); }} />
-                      </div>
-                    </div>
-                  )}
-                </div>
+                <CityDispatchControl city={c} onSaved={() => void fetchAll()} />
+                <label className="block text-xs">{tr("Max dispatch distance (KM)", "ڈسپیچ کا زیادہ سے زیادہ فاصلہ (KM)")}
+                  <Input type="number" step="0.5" min="0.5" className="mt-1 h-8 text-xs" defaultValue={String(c.max_dispatch_km ?? 5)}
+                    onBlur={(e) => { const v = Number(e.target.value); if (Number.isFinite(v) && v > 0 && v !== c.max_dispatch_km) patch(c.id, { max_dispatch_km: v }); }} />
+                </label>
 
                 <div className="grid gap-2 sm:grid-cols-3">
                   <div>
