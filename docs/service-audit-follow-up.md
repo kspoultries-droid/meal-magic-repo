@@ -69,3 +69,8 @@ The earlier statements about 80% fixed services, an 80/20 cancelled-inspection s
 - Full-service collection verification, commissions/payout reconciliation, worker cash/security thresholds and supervisor salary/quality bonus workflow.
 - Review overlapping tank/car-wash/labour records individually before retiring any; no name-only merging.
 - Authorized operational pilot with independent staff/provider/customer identities and physical devices.
+
+## Remaining-work pass — 2026-12-13
+- Read-only collection review now separates payment capture/refunds, held inspection fees and accrued commission without changing settlement policy.
+- Atomic restaurant/kitchen and physical rider handover completed; 537 Vitest and 53 isolated SQL scenarios passed. New bilingual browser checks and existing service-mode flows passed with writes intercepted.
+- Full evidence and external/decision dependencies: remaining-work-verification-2026-12-13.md. No independent live financial/device certification or automatic post-departure distribution.

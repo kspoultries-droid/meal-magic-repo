@@ -34,7 +34,7 @@ import RestaurantDeliveryTime from "@/components/vendor/RestaurantDeliveryTime";
 import RestaurantHours from "@/components/vendor/RestaurantHours";
 import BusinessLocationRequest from "@/components/vendor/BusinessLocationRequest";
 import { restaurantSaveErrorMessage } from "@/lib/restaurantSaveError";
-import { runRestaurantTransitions, type RestaurantAction } from "@/lib/restaurantOrderActions";
+import { type RestaurantAction } from "@/lib/restaurantOrderActions";
 
 const RestaurantOwnerDashboard = () => {
   const { user, loading, signOut, isRestaurantOwner } = useAuth();
@@ -433,13 +433,13 @@ const OwnerOrdersTab = () => {
     busyOrderIds.current.add(order.id);
     setBusyOrders([...busyOrderIds.current]);
     try {
-      await runRestaurantTransitions(order.status, action, !!order.rider_id, async (previous, next) => {
-        const { data, error } = await supabase.from("orders").update({ status: next })
-          .eq("id", order.id).eq("status", previous).select("id,status");
-        if (error) throw error;
-        if (!data?.length) throw new Error(tr("Order changed or could not be saved; refresh and retry", "آرڈر بدل گیا یا محفوظ نہیں ہوا؛ تازہ حالت دیکھ کر دوبارہ کوشش کریں"));
-        if (next === "confirmed" && order.restaurants?.auto_print) printOrderReceipt(order, "kitchen");
+      const { data, error } = await supabase.rpc("restaurant_order_action", {
+        _order_id: order.id, _action: action, _expected_status: order.status,
       });
+      if (error) throw error;
+      const saved = data as { id?: string; status?: string; newly_accepted?: boolean } | null;
+      if (saved?.id !== order.id || !saved.status) throw new Error(tr("Order changed or could not be saved; refresh and retry", "آرڈر بدل گیا یا محفوظ نہیں ہوا؛ تازہ حالت دیکھ کر دوبارہ کوشش کریں"));
+      if (saved.newly_accepted && order.restaurants?.auto_print) printOrderReceipt(order, "kitchen");
       toast.success(tr("Status updated", "سٹیٹس اپڈیٹ ہو گئی"));
     } catch (error) {
       toast.error((error as { message?: string })?.message || tr("Could not save order", "آرڈر محفوظ نہیں ہوا"));

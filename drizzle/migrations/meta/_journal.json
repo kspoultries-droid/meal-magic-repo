@@ -918,6 +918,13 @@
       "when": 1797156636917,
       "tag": "0130_service_fixed_scope_consent",
       "breakpoints": true
+    },
+    {
+      "idx": 131,
+      "version": "7",
+      "when": 1797157432248,
+      "tag": "0131_restaurant_atomic_kitchen_and_physical_pickup",
+      "breakpoints": true
     }
   ]
 }

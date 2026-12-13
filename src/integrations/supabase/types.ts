@@ -6095,6 +6095,10 @@ export type Database = {
         Args: { _minutes: number; _order_id: string }
         Returns: undefined
       }
+      restaurant_order_action: {
+        Args: { _action: string; _expected_status: string; _order_id: string }
+        Returns: Json
+      }
       retry_order_dispatch: {
         Args: { _kind: string; _order_id: string }
         Returns: string

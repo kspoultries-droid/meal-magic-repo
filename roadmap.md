@@ -1,3 +1,9 @@
+# Current request — Remaining work and verification
+- [x] Atomic authorized restaurant accept/readiness and physical rider pickup independent of kitchen tap; 20 isolated PostgreSQL tests and EN/UR intercepted browser actions passed; financial/location/custody guards retained.
+- [x] 537 Vitest tests, 25 inspection/pricing + 8 food-minimum + 20 kitchen SQL scenarios passed; EN/UR service booking and new collection/restaurant/pickup browser flows passed. Existing navigation URL tests passed; external Maps/device launch unverified.
+- [x] Read-only service collection review with server-filtered exact pagination, capture/refund evidence, held inspection and separate commission accrual. No guessed rate/deductions/salary or unreviewed retirement. Details: docs/remaining-work-verification-2026-12-13.md.
+- [ ] Live payment gateway requires merchant setup; SMS/device/independent worker pilot and final signed APK require authorized operational release. Secret presence alone does not certify SMS delivery.
+
 # Current request — Safe service pricing modes
 - [x] Admin fixed/quotation choice with included scope, zero inspection for fixed services, immutable new-booking snapshots and customer consent for mode, price and scope.
 - [x] Customer/provider pricing clarity, 25 isolated SQL regressions and 530 Vitest tests passed. Actual admin reads plus intercepted EN/UR mobile/desktop pricing saves and three booking modes passed; no real booking or money writes.
@@ -48,7 +54,7 @@
 - [ ] Owner hours save: repair guard_business_identity trigger.
 - [ ] guard_phone_verified server security (profiles.phone_verified user-writable).
 - [ ] Checkout active-order serialization (proven race) + rider load escalation 5→10→20→30.
-- [ ] Terminal order-state protection; restaurant accept/pickup atomicity.
+- [ ] Broader terminal-state review; restaurant accept/physical pickup atomicity completed and tested in the 2026-12-13 pass.
 - [ ] Service/finance RLS security fixes.
 - [ ] Delivery route connector: code now uses POST GeoJSON, but the Lovable routing connector itself still answers 410 "Deprecated HeiGIT API URL" for every format; needs platform connector fix. Map keeps marker-only fallback.
 

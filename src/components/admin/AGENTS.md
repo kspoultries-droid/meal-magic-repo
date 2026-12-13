@@ -19,3 +19,4 @@
 
 - Service pricing and inspection settings use active-admin RPCs; fixed prices require included scope and zero inspection fee, while new bookings retain immutable pricing/fee snapshots.
 - Team access restoration preserves existing scope and reporting supervisor through staff_manage_controls; dialogs identify the selected member separately from the manager dropdown.
+- Service collection review is read-only and uses authorized paginated bookings with exact counts; captured timestamps/refunds, held inspection and commission accrual remain separate, never payout permission.

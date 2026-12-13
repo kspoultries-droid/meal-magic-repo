@@ -28,7 +28,13 @@ describe("supervised rider operations", () => {
   });
   it("food kitchen dispatch is not proof the rider picked it up", () => {
     expect(nextDeliveryAction("food", "delivering", "assigned")).toBe("arrived_pickup");
-    expect(nextDeliveryAction("food", "preparing", "arrived_pickup")).toBeNull();
+    expect(nextDeliveryAction("food", "preparing", "arrived_pickup")).toBe("pickup");
+  });
+  it("allows physical food handover after acceptance, never before arrival or on an unaccepted order", () => {
+    expect(nextDeliveryAction("food", "confirmed", "arrived_pickup")).toBe("pickup");
+    expect(nextDeliveryAction("food", "pending", "arrived_pickup")).toBeNull();
+    expect(nextDeliveryAction("food", "preparing", "assigned")).toBe("arrived_pickup");
+    expect(nextDeliveryAction("grocery_cart", "preparing", "arrived_pickup")).toBeNull();
   });
   it("keeps return pending blocked until supervision resolves it", () => {
     expect(nextDeliveryAction("food", "delivering", "return_pending")).toBeNull();

@@ -1,4 +1,6 @@
 import InspectionFeeDrafts from "@/components/admin/InspectionFeeDrafts";
+import ServiceFinanceReview from "@/components/admin/ServiceFinanceReview";
+import { useAuth } from "@/hooks/useAuth";
 import { tr } from "@/lib/i18n/tr";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,6 +36,7 @@ const COLOR_OPTIONS = [
 ];
 
 const ServicesTab = () => {
+  const { isAdmin } = useAuth();
   return (
     <Tabs defaultValue="bookings">
       <TabsList className="mb-4 flex w-full justify-start overflow-x-auto">
@@ -42,12 +45,14 @@ const ServicesTab = () => {
         <TabsTrigger value="services" className="text-xs px-1">{tr("Services", "سروسز")}</TabsTrigger>
         <TabsTrigger value="categories" className="text-xs px-1">{tr("Categories", "کیٹیگریز")}</TabsTrigger>
         <TabsTrigger value="settings" className="text-xs px-1">{tr("⚙️ Settings", "⚙️ سیٹنگز")}</TabsTrigger>
+        {isAdmin && <TabsTrigger value="collection" className="text-xs px-1 whitespace-nowrap">{tr("Collection review", "وصولی کا جائزہ")}</TabsTrigger>}
       </TabsList>
       <TabsContent value="bookings"><BookingsSection /></TabsContent>
       <TabsContent value="complaints"><TicketsQueue serviceOnly /></TabsContent>
       <TabsContent value="services"><ServicesSection /></TabsContent>
       <TabsContent value="categories"><CategoriesSection /></TabsContent>
       <TabsContent value="settings"><Button asChild variant="outline" className="mb-4"><Link to="/service-manager">{tr("Department Monitoring & Checklists", "شعبہ وار نگرانی اور چیک لسٹس")}</Link></Button><SettingsSection /><div className="mt-4"><InspectionFeeDrafts /></div></TabsContent>
+      {isAdmin && <TabsContent value="collection"><ServiceFinanceReview /></TabsContent>}
     </Tabs>
   );
 };

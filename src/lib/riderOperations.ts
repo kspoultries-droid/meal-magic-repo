@@ -17,7 +17,7 @@ export function deliveryCash(order: { payment_method?: string | null; total_amou
 export function nextDeliveryAction(kind: string, status: string, stage = "assigned") {
   if (deliveryClosed(status) || stage === "return_pending") return null;
   if (stage === "assigned") return "arrived_pickup";
-  if (stage === "arrived_pickup") return (kind === "food" ? status === "delivering" : groceryReady(status)) ? "pickup" : null;
+  if (stage === "arrived_pickup") return (kind === "food" ? ["confirmed", "preparing", "delivering"].includes(status) : groceryReady(status)) ? "pickup" : null;
   if (stage === "picked_up") return "arrived_customer";
   if (stage === "arrived_customer") return "deliver";
   return null;
