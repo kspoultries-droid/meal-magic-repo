@@ -31,6 +31,7 @@ import { useHeroSettings } from "@/hooks/useHeroSettings";
 import { servicesHeroDefaults, heroBackgroundStyle } from "@/lib/heroConfig";
 import { getStoredCityId } from "@/hooks/useCityServices";
 import { matchesSearch } from "@/lib/searchMatch";
+import { servicePricing } from "@/lib/servicePricing";
 
 const iconMap: Record<string, any> = {
   AirVent, Wrench, Zap, Sparkles, Paintbrush, Hammer, Car,
@@ -73,7 +74,8 @@ const Services = () => {
   const [locatingUser, setLocatingUser] = useState(false);
   const navigate = useNavigate();
   const { user, isAdmin } = useAuth();
-  const inspectionFee = Number(selectedService?.inspection_fee || 0);
+  const pricing = servicePricing(selectedService || {});
+  const inspectionFee = pricing.fee;
   const wallet = useQuery({ queryKey: ["service-booking-wallet", user?.id], enabled: !!user && !!selectedService && inspectionFee > 0, queryFn: async () => {
     const { data, error } = await supabase.from("wallets").select("balance").eq("user_id", user!.id).maybeSingle();
     if (error) throw error;
@@ -279,6 +281,9 @@ const Services = () => {
       _scheduled_time: bookingTime,
       _notes: fullNotes || null,
       _expected_fee: inspectionFee,
+      _expected_mode: pricing.mode,
+      _expected_price: pricing.price,
+      _expected_scope: selectedService.fixed_scope || "",
     });
     if (error) {
       toast.error(error.message || t("services.bookingFailed"));
@@ -505,7 +510,7 @@ const Services = () => {
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
-                      <span className={`text-sm font-extrabold ${effectivelyActive ? "text-primary" : "text-muted-foreground"}`}>Rs {service.price}</span>
+                      <span className={`text-sm font-extrabold ${effectivelyActive ? "text-primary" : "text-muted-foreground"}`}>{servicePricing(service).fixed ? tr("Fixed price", "فکس قیمت") : tr("Estimate", "تخمینہ")}: Rs {service.price}</span>
                       {effectivelyActive && (
                         <span className="px-3 py-1 rounded-full bg-primary text-primary-foreground text-[11px] font-bold">
                           {tr("Book Now →", "Book Now / بکنگ کریں →")}
@@ -641,7 +646,13 @@ const Services = () => {
                   <p className="font-bold text-foreground">{selectedService.name}</p>
                   <p className="text-xs text-muted-foreground">{selectedService.duration}</p>
                 </div>
-                <span className="text-lg font-extrabold text-primary">Rs {selectedService.price}</span>
+                <span className="text-lg font-extrabold text-primary">{pricing.fixed ? tr("Fixed price", "فکس قیمت") : tr("Estimate", "تخمینہ")}: Rs {selectedService.price}</span>
+              </div>
+
+              <div className="rounded-lg border p-3 text-sm space-y-2">
+                <p className="font-bold">{pricing.fixed ? tr("Included work", "شامل کام") : tr("Final price after quotation approval", "کوٹیشن کی منظوری کے بعد حتمی قیمت")}</p>
+                <p>{pricing.fixed ? selectedService.fixed_scope : tr("This is an estimate, not a confirmed bill. Review and approve the quotation before work starts.", "یہ تخمینہ ہے، حتمی بل نہیں۔ کام شروع ہونے سے پہلے کوٹیشن دیکھ کر منظور کریں۔")}</p>
+                {pricing.fixed && <p className="text-xs text-muted-foreground">{tr("Extra work or materials need a separate approved quotation; they are not automatically included.", "اضافی کام یا سامان کے لیے الگ کوٹیشن کی منظوری ضروری ہے؛ وہ خودکار شامل نہیں ہیں۔")}</p>}
               </div>
 
               {/* Car Wash Station Note */}
@@ -762,7 +773,7 @@ const Services = () => {
                   <p className="text-xs text-muted-foreground">{tr("Do not arrange a separate payment with the provider. Review any quotation before approving extra work or parts.", "کاریگر کے ساتھ الگ ادائیگی طے نہ کریں۔ اضافی کام یا سامان کی کوٹیشن منظوری سے پہلے دیکھیں۔")}</p>
                   {inspectionFee > 0 ? <div className="mt-2 space-y-2">
                     <p>{tr("Inspection fee charged now from your EasyLife wallet", "معائنہ فیس ابھی ایزی لائف والیٹ سے کٹے گی")}: Rs {inspectionFee}</p>
-                    <p className="text-xs">{tr("Included in the final bill, not added twice. Cancel before departure for a full refund to the same wallet.", "حتمی بل میں شمار ہوگی، دوبارہ شامل نہیں ہوگی۔ روانگی سے پہلے منسوخی پر پوری فیس اسی والیٹ میں واپس ہوگی۔")}</p>
+                    <p className="text-xs">{tr("Included in the final bill, not added twice. Cancel before departure for a full refund to the same wallet. After departure, refunds require EasyLife review.", "حتمی بل میں شمار ہوگی، دوبارہ شامل نہیں ہوگی۔ روانگی سے پہلے منسوخی پر پوری فیس اسی والیٹ میں واپس ہوگی۔ روانگی کے بعد واپسی ایزی لائف کے جائزے سے مشروط ہے۔")}</p>
                     <p className="text-xs">{wallet.isLoading ? tr("Checking wallet…", "والیٹ کی جانچ جاری ہے…") : wallet.error ? tr("Wallet could not be checked", "والیٹ کی جانچ نہیں ہو سکی") : `${tr("Confirmed wallet balance", "تصدیق شدہ والیٹ بیلنس")}: Rs ${wallet.data ?? 0}`}</p>
                     <Button variant="outline" onClick={() => navigate("/wallet")}>{tr("Open wallet", "والیٹ کھولیں")}</Button>
                   </div> : <p className="text-xs mt-2">{tr("No inspection fee for this booking.", "اس بکنگ کی معائنہ فیس نہیں ہے۔")}</p>}
@@ -775,7 +786,7 @@ const Services = () => {
                 onClick={handleBook}
                 disabled={submitting || (inspectionFee > 0 && (wallet.isLoading || !!wallet.error || (wallet.data ?? 0) < inspectionFee))}
               >
-                {submitting ? t("services.booking") : inspectionFee > 0 ? `${tr("Confirm and pay inspection fee", "تصدیق کرکے معائنہ فیس ادا کریں")} — Rs ${inspectionFee}` : `${tr("Confirm booking", "بکنگ کنفرم کریں")} — Rs ${selectedService.price}`}
+                {submitting ? t("services.booking") : inspectionFee > 0 ? `${tr("Confirm and pay inspection fee", "تصدیق کرکے معائنہ فیس ادا کریں")} — Rs ${inspectionFee}` : pricing.fixed ? `${tr("Confirm fixed-price booking", "فکس قیمت پر بکنگ کنفرم کریں")} — Rs ${selectedService.price}` : tr("Book inspection / quotation", "معائنہ / کوٹیشن کی بکنگ کریں")}
               </Button>
             </div>
           )}

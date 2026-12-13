@@ -904,6 +904,20 @@
       "when": 1797121782066,
       "tag": "0128_service_inspection_wallet",
       "breakpoints": true
+    },
+    {
+      "idx": 129,
+      "version": "7",
+      "when": 1797156377144,
+      "tag": "0129_service_pricing_modes",
+      "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1797156636917,
+      "tag": "0130_service_fixed_scope_consent",
+      "breakpoints": true
     }
   ]
 }

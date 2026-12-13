@@ -30,6 +30,8 @@ class ServiceInspectionPostgres(unittest.TestCase):
         cls.sql((ROOT / 'drizzle/migrations/0127_service_checklist_active_supervisor_guard.sql').read_text())
         migration = next(iter(sorted((ROOT / 'drizzle/migrations').glob('*_service_inspection_wallet.sql'))))
         cls.sql(migration.read_text())
+        cls.sql((ROOT / "drizzle/migrations/0129_service_pricing_modes.sql").read_text())
+        cls.sql((ROOT / "drizzle/migrations/0130_service_fixed_scope_consent.sql").read_text())
     @classmethod
     def cleanup(cls):
         if cls.started:
@@ -165,6 +167,60 @@ class ServiceInspectionPostgres(unittest.TestCase):
         self.assertEqual(self.sql('SELECT balance FROM wallets').stdout.strip(),'700.00' if state=='t' else '1000.00')
         self.assertEqual(self.sql('SELECT status FROM service_bookings').stdout.strip(),'cancelled')
         self.assertEqual(self.sql("SELECT count(*) FROM wallet_transactions WHERE type='refund'").stdout.strip(),'0' if state=='t' else '1')
+
+    def fixed(self):
+        self.sql("SELECT set_service_pricing('00000000-0000-0000-0000-000000000020','fixed','Install one fan; materials excluded',0)")
+
+    def mode_book(self, mode='fixed', price=1500, fee=0, check=True):
+        return self.as_user(f"SELECT create_service_booking('00000000-0000-0000-0000-000000000020','Test address','2099-01-01','09:00','test',{fee},'{mode}',{price},'Install one fan; materials excluded');",check)
+
+    def test_fixed_requires_scope_and_zero_inspection(self):
+        self.assertIn('Fixed service requires',self.sql("SELECT set_service_pricing('00000000-0000-0000-0000-000000000020','fixed','short',0)",False).stderr)
+        self.assertIn('Fixed service requires',self.sql("SELECT set_service_pricing('00000000-0000-0000-0000-000000000020','fixed','Install one fan',300)",False).stderr)
+
+    def test_only_active_admin_sets_modes(self):
+        q="SELECT set_service_pricing('00000000-0000-0000-0000-000000000020','quotation','',100)"
+        self.assertIn('Active admin',self.as_user(q,False).stderr)
+        self.assertIn('Active admin',self.as_user(q,False,role='admin',suspended=True).stderr)
+
+    def test_fixed_booking_has_no_inspection_debit_and_starts_without_quote(self):
+        self.fixed(); self.mode_book()
+        self.assertEqual(self.sql('SELECT balance FROM wallets').stdout.strip(),'1000')
+        self.assertEqual(self.sql('SELECT pricing_mode_snapshot FROM service_bookings').stdout.strip(),'fixed')
+        self.sql("UPDATE service_bookings SET status='confirmed',work_stage='accepted'")
+        self.as_user("SELECT service_job_action((SELECT id FROM service_bookings),'start')",role='admin')
+        self.assertEqual(self.sql('SELECT status FROM service_bookings').stdout.strip(),'in_progress')
+
+    def test_stale_price_or_mode_is_rejected(self):
+        self.fixed()
+        for mode,price in [('quotation',1500),('fixed',1400)]:
+            self.assertIn('Service pricing changed',self.mode_book(mode,price,check=False).stderr)
+        self.assertEqual(self.sql('SELECT count(*) FROM service_bookings').stdout.strip(),'0')
+
+    def test_fixed_scope_change_requires_new_consent(self):
+        self.fixed()
+        self.sql("SELECT set_service_pricing('00000000-0000-0000-0000-000000000020','fixed','Install two fans; materials excluded',0)")
+        self.assertIn('Included work changed',self.mode_book(check=False).stderr)
+        self.assertEqual(self.sql('SELECT count(*) FROM service_bookings').stdout.strip(),'0')
+
+    def test_fixed_legacy_booking_call_cannot_skip_consent(self):
+        self.fixed()
+        self.assertIn('Review fixed service',self.book(0,False).stderr)
+
+    def test_mode_and_price_snapshots_survive_catalog_edit(self):
+        self.fixed(); self.mode_book()
+        self.sql("SELECT set_service_pricing('00000000-0000-0000-0000-000000000020','quotation','',300); UPDATE services SET price=1700")
+        self.assertEqual(self.sql("SELECT pricing_mode_snapshot||'|'||service_price_snapshot FROM service_bookings").stdout.strip(),'fixed|1500')
+        self.assertIn('immutable',self.sql("UPDATE service_bookings SET pricing_mode_snapshot='quotation'",False).stderr)
+        self.assertIn('approved quotation',self.sql('UPDATE service_bookings SET total_amount=2000',False).stderr)
+
+    def test_quotation_work_requires_customer_approval(self):
+        self.mode_book('quotation',1500,300)
+        self.sql("UPDATE service_bookings SET status='confirmed',work_stage='accepted'")
+        self.assertIn('approved quotation',self.as_user("SELECT service_job_action((SELECT id FROM service_bookings),'start')",False,role='admin').stderr)
+        self.sql("INSERT INTO service_quotations(id,booking_id,customer_id,status,total_amount) SELECT '00000000-0000-0000-0000-000000000030',id,customer_id,'proposed',2000 FROM service_bookings")
+        self.as_user("SELECT decide_service_quote('00000000-0000-0000-0000-000000000030',true)")
+        self.as_user("SELECT service_job_action((SELECT id FROM service_bookings),'start')",role='admin')
 
     def test_checklist_suspension_and_restoration(self):
         q="SELECT set_service_checklist('00000000-0000-0000-0000-000000000010','[]')"

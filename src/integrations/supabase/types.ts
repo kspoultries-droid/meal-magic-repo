@@ -3903,6 +3903,7 @@ export type Database = {
           created_at: string | null
           customer_id: string
           final_bill_path: string | null
+          fixed_scope_snapshot: string | null
           id: string
           inspection_bill_credit: number
           inspection_collected_at: string | null
@@ -3911,10 +3912,12 @@ export type Database = {
           inspection_refunded_at: string | null
           notes: string | null
           payment_method: string | null
+          pricing_mode_snapshot: string | null
           provider_id: string | null
           scheduled_date: string
           scheduled_time: string
           service_id: string
+          service_price_snapshot: number | null
           status: string | null
           total_amount: number
           updated_at: string | null
@@ -3933,6 +3936,7 @@ export type Database = {
           created_at?: string | null
           customer_id: string
           final_bill_path?: string | null
+          fixed_scope_snapshot?: string | null
           id?: string
           inspection_bill_credit?: number
           inspection_collected_at?: string | null
@@ -3941,10 +3945,12 @@ export type Database = {
           inspection_refunded_at?: string | null
           notes?: string | null
           payment_method?: string | null
+          pricing_mode_snapshot?: string | null
           provider_id?: string | null
           scheduled_date: string
           scheduled_time: string
           service_id: string
+          service_price_snapshot?: number | null
           status?: string | null
           total_amount: number
           updated_at?: string | null
@@ -3962,6 +3968,7 @@ export type Database = {
           created_at?: string | null
           customer_id?: string
           final_bill_path?: string | null
+          fixed_scope_snapshot?: string | null
           id?: string
           inspection_bill_credit?: number
           inspection_collected_at?: string | null
@@ -3970,10 +3977,12 @@ export type Database = {
           inspection_refunded_at?: string | null
           notes?: string | null
           payment_method?: string | null
+          pricing_mode_snapshot?: string | null
           provider_id?: string | null
           scheduled_date?: string
           scheduled_time?: string
           service_id?: string
+          service_price_snapshot?: number | null
           status?: string | null
           total_amount?: number
           updated_at?: string | null
@@ -4334,6 +4343,7 @@ export type Database = {
           created_at: string | null
           description: string | null
           duration: string | null
+          fixed_scope: string
           id: string
           image_url: string | null
           inspection_fee: number
@@ -4341,6 +4351,7 @@ export type Database = {
           is_active: boolean | null
           name: string
           price: number
+          pricing_mode: string
           provider_id: string | null
           rating: number | null
           sort_order: number | null
@@ -4352,6 +4363,7 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           duration?: string | null
+          fixed_scope?: string
           id?: string
           image_url?: string | null
           inspection_fee?: number
@@ -4359,6 +4371,7 @@ export type Database = {
           is_active?: boolean | null
           name: string
           price: number
+          pricing_mode?: string
           provider_id?: string | null
           rating?: number | null
           sort_order?: number | null
@@ -4369,6 +4382,7 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           duration?: string | null
+          fixed_scope?: string
           id?: string
           image_url?: string | null
           inspection_fee?: number
@@ -4376,6 +4390,7 @@ export type Database = {
           is_active?: boolean | null
           name?: string
           price?: number
+          pricing_mode?: string
           provider_id?: string | null
           rating?: number | null
           sort_order?: number | null
@@ -5571,6 +5586,33 @@ export type Database = {
             }
             Returns: string
           }
+        | {
+            Args: {
+              _address: string
+              _expected_fee: number
+              _expected_mode: string
+              _expected_price: number
+              _notes: string
+              _scheduled_date: string
+              _scheduled_time: string
+              _service_id: string
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              _address: string
+              _expected_fee: number
+              _expected_mode: string
+              _expected_price: number
+              _expected_scope: string
+              _notes: string
+              _scheduled_date: string
+              _scheduled_time: string
+              _service_id: string
+            }
+            Returns: string
+          }
       create_shop_order: {
         Args: {
           _city_id: string
@@ -6207,6 +6249,15 @@ export type Database = {
       set_service_inspection_fee_draft: {
         Args: { _amount: number; _service_id: string }
         Returns: number
+      }
+      set_service_pricing: {
+        Args: {
+          _inspection_fee: number
+          _mode: string
+          _scope: string
+          _service_id: string
+        }
+        Returns: string
       }
       set_shop_approval: {
         Args: { _approved: boolean; _reason: string; _store_id: string }
