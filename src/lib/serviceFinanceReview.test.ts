@@ -12,6 +12,9 @@ describe('service finance evidence', () => {
  it('does not report returned inspection fees as held',()=>{
   expect(serviceFinanceReview({inspection_fee_amount:300,inspection_collected_at:'2026-12-13',inspection_refunded_at:'2026-12-13'},[],[]).heldInspection).toBe(0);
  });
+ it('keeps only the unrefunded reviewed expense held after a partial inspection refund',()=>{
+  expect(serviceFinanceReview({inspection_fee_amount:300,inspection_collected_at:'2026-12-13',inspection_refunded_at:'2026-12-13',inspection_refund_amount:200,inspection_expense_amount:100,inspection_reviewed_at:'2026-12-13'},[],[]).heldInspection).toBe(100);
+ });
  it('counts net capture after partial refund only with a capture timestamp',()=>{
   expect(serviceFinanceReview({},[{amount:1000,amount_refunded:250,status:'partially_refunded',captured_at:'2026-12-13'}],[]).captured).toBe(750);
  });

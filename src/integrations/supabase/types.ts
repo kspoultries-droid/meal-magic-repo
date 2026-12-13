@@ -3908,8 +3908,14 @@ export type Database = {
           inspection_bill_credit: number
           inspection_collected_at: string | null
           inspection_departed_at: string | null
+          inspection_expense_amount: number
           inspection_fee_amount: number
+          inspection_refund_amount: number
           inspection_refunded_at: string | null
+          inspection_review_evidence_path: string | null
+          inspection_review_note: string | null
+          inspection_reviewed_at: string | null
+          inspection_reviewed_by: string | null
           notes: string | null
           payment_method: string | null
           pricing_mode_snapshot: string | null
@@ -3941,8 +3947,14 @@ export type Database = {
           inspection_bill_credit?: number
           inspection_collected_at?: string | null
           inspection_departed_at?: string | null
+          inspection_expense_amount?: number
           inspection_fee_amount?: number
+          inspection_refund_amount?: number
           inspection_refunded_at?: string | null
+          inspection_review_evidence_path?: string | null
+          inspection_review_note?: string | null
+          inspection_reviewed_at?: string | null
+          inspection_reviewed_by?: string | null
           notes?: string | null
           payment_method?: string | null
           pricing_mode_snapshot?: string | null
@@ -3973,8 +3985,14 @@ export type Database = {
           inspection_bill_credit?: number
           inspection_collected_at?: string | null
           inspection_departed_at?: string | null
+          inspection_expense_amount?: number
           inspection_fee_amount?: number
+          inspection_refund_amount?: number
           inspection_refunded_at?: string | null
+          inspection_review_evidence_path?: string | null
+          inspection_review_note?: string | null
+          inspection_reviewed_at?: string | null
+          inspection_reviewed_by?: string | null
           notes?: string | null
           payment_method?: string | null
           pricing_mode_snapshot?: string | null
@@ -6130,6 +6148,19 @@ export type Database = {
             }
             Returns: undefined
           }
+      review_service_inspection_refund: {
+        Args: {
+          _booking_id: string
+          _evidence_path?: string
+          _review_note: string
+          _verified_expense: number
+          _worker_fault: boolean
+        }
+        Returns: {
+          approved_expense: number
+          refund_amount: number
+        }[]
+      }
       review_wallet_topup: {
         Args: {
           _approve: boolean

@@ -23,7 +23,7 @@ export default function ServiceFinanceReview() {
  }});
  const change=(next:number)=>setParams(prev=>{const p=new URLSearchParams(prev);p.set('serviceFinancePage',String(next));return p;});
  return <Card><CardHeader><CardTitle>{tr('Service collection review','سروس وصولی کا جائزہ')}</CardTitle></CardHeader><CardContent className="space-y-3">
-  <p className="text-sm text-muted-foreground">{tr('Completed work is not proof of payment. Recorded commission is accrued, not collected revenue or permission to pay a provider. Inspection fees remain held separately. This page does not collect or transfer money.','کام مکمل ہونا ادائیگی کا ثبوت نہیں۔ درج کمیشن حسابی ہے، وصول شدہ آمدنی یا کاریگر کو ادائیگی کی اجازت نہیں۔ معائنہ فیس الگ امانت ہے۔ یہاں رقم وصول یا منتقل نہیں ہوتی۔')}</p>
+  <p className="text-sm text-muted-foreground">{tr('Completed work is not proof of payment. Recorded commission is accrued, not collected revenue or permission to pay a provider. Inspection fees remain held separately. This completed-work ledger is read-only and does not collect or transfer money.','کام مکمل ہونا ادائیگی کا ثبوت نہیں۔ درج کمیشن حسابی ہے، وصول شدہ آمدنی یا کاریگر کو ادائیگی کی اجازت نہیں۔ معائنہ فیس الگ امانت ہے۔ مکمل کام کا یہ ریکارڈ صرف پڑھنے کے لیے ہے، رقم وصول یا منتقل نہیں کرتا۔')}</p>
   <Button variant="outline" onClick={()=>void query.refetch()} disabled={query.isFetching}>{tr('Refresh collection review','وصولی کا جائزہ تازہ کریں')}</Button>
   {query.isLoading&&<p>{tr('Loading...','لوڈ ہو رہا ہے...')}</p>}
   {query.error&&<p role="alert">{tr('Collection records could not refresh. Retry; no money has changed.','وصولی کے ریکارڈ تازہ نہیں ہوئے۔ دوبارہ کوشش کریں؛ رقم میں تبدیلی نہیں ہوئی۔')}</p>}

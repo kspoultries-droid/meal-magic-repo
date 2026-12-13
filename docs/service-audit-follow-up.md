@@ -74,3 +74,9 @@ The earlier statements about 80% fixed services, an 80/20 cancelled-inspection s
 - Read-only collection review now separates payment capture/refunds, held inspection fees and accrued commission without changing settlement policy.
 - Atomic restaurant/kitchen and physical rider handover completed; 537 Vitest and 53 isolated SQL scenarios passed. New bilingual browser checks and existing service-mode flows passed with writes intercepted.
 - Full evidence and external/decision dependencies: remaining-work-verification-2026-12-13.md. No independent live financial/device certification or automatic post-departure distribution.
+
+## Post-departure refund decision and implementation — 2026-12-13
+- Owner approved case-specific financial review: verified worker fault/work-not-provided receives a full wallet refund; customer cancellation permits only reviewed documented expense, with the remainder returned to the same wallet.
+- Active-admin review now requires private evidence for positive customer-cancellation expense. Retained amounts remain held and are not automatic worker/platform income or payout. Zero-refund decisions remain distinguishable from pending and full refunds.
+- 549 Vitest tests, 35 inspection/pricing + 20 kitchen + 8 food-minimum isolated PostgreSQL scenarios, and 9 EN/UR browser checks passed. Duplicate browser submissions were reproduced and fixed with an immediate request lock. Actual admin reads confirmed no live collected inspection cases; all write flows were intercepted.
+- Evidence: docs/service-post-departure-refund-verification-2026-12-13.md. Live money/device pilot and retained-expense allocation remain open.

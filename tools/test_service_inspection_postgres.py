@@ -32,6 +32,7 @@ class ServiceInspectionPostgres(unittest.TestCase):
         cls.sql(migration.read_text())
         cls.sql((ROOT / "drizzle/migrations/0129_service_pricing_modes.sql").read_text())
         cls.sql((ROOT / "drizzle/migrations/0130_service_fixed_scope_consent.sql").read_text())
+        cls.sql((ROOT / "tools/sql/service_post_departure_refund_review.sql").read_text())
     @classmethod
     def cleanup(cls):
         if cls.started:
@@ -49,8 +50,8 @@ class ServiceInspectionPostgres(unittest.TestCase):
     def setUp(self):
         self.sql("TRUNCATE service_bookings,services,service_categories,wallets,wallet_transactions,payments,service_job_events,service_quotations,ledger_transactions; INSERT INTO service_categories VALUES('00000000-0000-0000-0000-000000000010','[]'); INSERT INTO services(id,category_id,inspection_fee,price) VALUES('00000000-0000-0000-0000-000000000020','00000000-0000-0000-0000-000000000010',300,1500); INSERT INTO wallets(user_id,balance) VALUES('00000000-0000-0000-0000-000000000001',1000);")
 
-    def as_user(self, sql, check=True, suspended=False, city=True, role='customer'):
-        return self.sql(f"SET app.test_uid='00000000-0000-0000-0000-000000000001'; SET app.test_role='{role}'; SET app.test_suspended='{str(suspended).lower()}'; SET app.test_city='{str(city).lower()}'; "+sql,check)
+    def as_user(self, sql, check=True, suspended=False, city=True, role='customer', uid='00000000-0000-0000-0000-000000000001'):
+        return self.sql(f"SET app.test_uid='{uid}'; SET app.test_role='{role}'; SET app.test_suspended='{str(suspended).lower()}'; SET app.test_city='{str(city).lower()}'; "+sql,check)
 
     def book(self, fee=300, check=True):
         return self.as_user(f"SELECT create_service_booking('00000000-0000-0000-0000-000000000020','Test address','2099-01-01','09:00','test',{fee});",check)
@@ -167,6 +168,91 @@ class ServiceInspectionPostgres(unittest.TestCase):
         self.assertEqual(self.sql('SELECT balance FROM wallets').stdout.strip(),'700.00' if state=='t' else '1000.00')
         self.assertEqual(self.sql('SELECT status FROM service_bookings').stdout.strip(),'cancelled')
         self.assertEqual(self.sql("SELECT count(*) FROM wallet_transactions WHERE type='refund'").stdout.strip(),'0' if state=='t' else '1')
+
+    def departed_cancel(self):
+        self.book()
+        self.sql("UPDATE service_bookings SET status='confirmed',work_stage='accepted'")
+        self.as_user("SELECT service_job_action((SELECT id FROM service_bookings),'en_route');",role='admin')
+        self.cancel()
+
+    def review(self, worker=True, expense=0, path=None, check=True, suspended=False, role='admin'):
+        path_sql=f"'{path}'" if path else 'NULL'
+        return self.as_user(f"SELECT review_service_inspection_refund((SELECT id FROM service_bookings),{str(worker).lower()},{expense},'Verified review evidence',{path_sql});",check,suspended=suspended,role=role,uid='00000000-0000-0000-0000-000000000002')
+
+    def evidence(self, booking='(SELECT id FROM service_bookings)'):
+        self.sql(f"INSERT INTO storage.objects VALUES('service-evidence','00000000-0000-0000-0000-000000000002/'||{booking}||'/receipt.jpg')")
+
+    def test_worker_fault_refunds_full_fee_exactly_once(self):
+        self.departed_cancel(); self.review()
+        self.assertEqual(self.sql('SELECT balance FROM wallets').stdout.strip(),'1000.00')
+        self.assertEqual(self.sql("SELECT inspection_refund_amount||'|'||inspection_expense_amount||'|'||(inspection_reviewed_by='00000000-0000-0000-0000-000000000002') FROM service_bookings").stdout.strip(),'300.00|0.00|true')
+        self.assertEqual(self.sql("SELECT count(*) FROM wallet_transactions WHERE type='refund'").stdout.strip(),'1')
+        self.assertIn('Pending post-departure',self.review(check=False).stderr)
+        self.assertEqual(self.sql('SELECT balance FROM wallets').stdout.strip(),'1000.00')
+
+    def test_customer_cancellation_partial_refund_keeps_expense_held(self):
+        self.departed_cancel(); self.evidence()
+        self.assertIn('Private expense evidence',self.review(worker=False,expense=100,path='PLACEHOLDER',check=False).stderr)
+        booking=self.sql('SELECT id FROM service_bookings').stdout.strip()
+        self.review(worker=False,expense=100,path=f'00000000-0000-0000-0000-000000000002/{booking}/receipt.jpg')
+        self.assertEqual(self.sql("SELECT balance||'|'||total_spent FROM wallets").stdout.strip(),'900.00|100.00')
+        self.assertEqual(self.sql("SELECT inspection_refund_amount||'|'||inspection_expense_amount FROM service_bookings").stdout.strip(),'200.00|100.00')
+        self.assertEqual(self.sql("SELECT count(*) FROM wallet_transactions WHERE type='refund'").stdout.strip(),'1')
+        self.assertEqual(self.sql('SELECT count(*) FROM ledger_transactions').stdout.strip(),'2')
+
+    def test_positive_expense_requires_matching_private_evidence(self):
+        self.departed_cancel()
+        result=self.review(worker=False,expense=100,check=False)
+        self.assertIn('Private expense evidence',result.stderr)
+        self.assertEqual(self.sql('SELECT balance FROM wallets').stdout.strip(),'700.00')
+        self.assertEqual(self.sql('SELECT inspection_reviewed_at IS NULL FROM service_bookings').stdout.strip(),'t')
+
+    def test_zero_expense_customer_cancellation_refunds_full_fee(self):
+        self.departed_cancel(); self.review(worker=False,expense=0)
+        self.assertEqual(self.sql('SELECT balance FROM wallets').stdout.strip(),'1000.00')
+        self.assertEqual(self.sql('SELECT inspection_expense_amount FROM service_bookings').stdout.strip(),'0.00')
+
+    def test_zero_refund_review_moves_no_wallet_or_revenue(self):
+        self.departed_cancel(); self.evidence()
+        booking=self.sql('SELECT id FROM service_bookings').stdout.strip()
+        self.review(worker=False,expense=300,path=f'00000000-0000-0000-0000-000000000002/{booking}/receipt.jpg')
+        self.assertEqual(self.sql('SELECT balance FROM wallets').stdout.strip(),'700.00')
+        self.assertEqual(self.sql('SELECT inspection_refunded_at IS NULL FROM service_bookings').stdout.strip(),'t')
+        self.assertEqual(self.sql('SELECT inspection_reviewed_at IS NOT NULL FROM service_bookings').stdout.strip(),'t')
+        self.assertEqual(self.sql("SELECT count(*) FROM wallet_transactions WHERE type='refund'").stdout.strip(),'0')
+        self.assertEqual(self.sql('SELECT count(*) FROM ledger_transactions').stdout.strip(),'1')
+
+    def test_invalid_or_worker_fault_expense_is_rejected_atomically(self):
+        self.departed_cancel()
+        for worker,expense in [(True,100),(False,-1),(False,301),(False,'NaN')]:
+            self.assertNotEqual(self.review(worker=worker,expense=expense,check=False).returncode,0)
+        self.assertEqual(self.sql('SELECT balance FROM wallets').stdout.strip(),'700.00')
+        self.assertEqual(self.sql('SELECT inspection_reviewed_at IS NULL FROM service_bookings').stdout.strip(),'t')
+
+    def test_only_active_admin_reviews_post_departure_refund(self):
+        self.departed_cancel()
+        self.assertIn('Active admin',self.review(check=False,role='customer').stderr)
+        self.assertIn('Active admin',self.review(check=False,suspended=True).stderr)
+        self.assertEqual(self.sql('SELECT balance FROM wallets').stdout.strip(),'700.00')
+
+    def test_review_requires_actual_departure_cancellation_and_collection(self):
+        self.book(); self.cancel()
+        self.assertIn('Pending post-departure',self.review(check=False).stderr)
+        self.assertEqual(self.sql('SELECT balance FROM wallets').stdout.strip(),'1000.00')
+
+    def test_new_review_fields_are_server_managed(self):
+        self.departed_cancel()
+        self.assertIn('server managed',self.as_user('UPDATE service_bookings SET inspection_expense_amount=100',False).stderr)
+        self.assertIn('server managed',self.as_user("UPDATE service_bookings SET inspection_reviewed_at=now()",False,role='admin').stderr)
+
+    def test_concurrent_reviews_refund_once(self):
+        from concurrent.futures import ThreadPoolExecutor
+        self.departed_cancel()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results=list(pool.map(lambda _:self.review(check=False),range(2)))
+        self.assertEqual(sum(r.returncode==0 for r in results),1)
+        self.assertEqual(self.sql('SELECT balance FROM wallets').stdout.strip(),'1000.00')
+        self.assertEqual(self.sql("SELECT count(*) FROM wallet_transactions WHERE type='refund'").stdout.strip(),'1')
 
     def fixed(self):
         self.sql("SELECT set_service_pricing('00000000-0000-0000-0000-000000000020','fixed','Install one fan; materials excluded',0)")
