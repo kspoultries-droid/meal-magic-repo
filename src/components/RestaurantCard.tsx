@@ -52,7 +52,7 @@ const RestaurantCard = ({ restaurant, index = 99, restaurantOnly = false }: Rest
       {/* Image */}
       <Button variant="ghost" type="button"
         aria-label={L(`View ${name} menu`, `${name} کا مینو دیکھیں`)}
-        className="relative block h-auto aspect-[2.1/1] w-full p-0 rounded-none overflow-hidden hover:bg-transparent"
+        className="relative block h-auto aspect-[16/9] w-full p-0 rounded-none overflow-hidden hover:bg-transparent"
         onClick={() => navigate(`/restaurant/${restaurantId}`)}
       >
         <img
@@ -74,6 +74,14 @@ const RestaurantCard = ({ restaurant, index = 99, restaurantOnly = false }: Rest
           </div>
         )}
 
+        <span className="absolute bottom-2.5 end-2.5 flex items-center gap-1 rounded-full bg-card/95 px-2 py-0.5 text-[11px] font-bold text-foreground shadow-soft">
+          <Clock className="size-3 text-primary" /><bdi>{deliveryTime}</bdi>
+        </span>
+        {paysDeliveryFee && isActive && (
+          <span className="absolute top-2.5 start-2.5 flex items-center gap-1 rounded-full bg-destructive px-2.5 py-1 text-[11px] font-extrabold text-destructive-foreground shadow-soft">
+            <Bike className="size-3" /> {L("Free delivery", "فری ڈیلیوری")}
+          </span>
+        )}
         {discount && isActive && (
           <div className="absolute bottom-3 start-3 bg-primary text-primary-foreground text-[11px] font-semibold px-2.5 py-1 rounded-lg flex items-center gap-1">
             <Tag className="w-3 h-3" />

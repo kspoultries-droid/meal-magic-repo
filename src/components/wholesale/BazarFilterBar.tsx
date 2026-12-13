@@ -33,7 +33,7 @@ const BazarFilterBar = ({ filters, onChange, resultCount, grid, onGridChange, si
   const clear = () => onChange({ sort: "featured", minPrice: "", maxPrice: "", minRating: "", size: "", color: "", discountOnly: false, nationwide: false, wishlistOnly: false });
 
   return (
-    <div className="sticky top-0 z-20 border-y border-border/70 bg-background/95 py-1.5 backdrop-blur-md">
+    <div className="sticky top-[calc(env(safe-area-inset-top,0px)+4rem)] z-20 border-y border-border/70 bg-background/95 py-1.5 backdrop-blur-md">
       <div className="container mx-auto flex items-center gap-1.5 px-4">
         <Sheet>
           <SheetTrigger asChild><Button variant="outline" size="sm" className="h-8 gap-1 px-2 text-[10px]"><SlidersHorizontal className="size-3" /> {t("bazar.filters")} {activeCount > 0 && <span className="grid size-4 place-items-center rounded-full bg-primary text-[9px] text-primary-foreground">{activeCount}</span>}</Button></SheetTrigger>

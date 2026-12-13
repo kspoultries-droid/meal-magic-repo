@@ -80,7 +80,7 @@ const BazarHero = ({ searchQuery, onSearchChange, hideAds }: Props) => {
   if (!loaded) return <header aria-busy="true" aria-label={tr("Bazar", "بازار")} className="h-[calc(15rem+env(safe-area-inset-top,0px))] bg-background" />;
 
   const searchBar = (
-    <div className="flex items-center gap-2 px-3 pb-2 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)] sm:px-6">
+    <div className="sticky top-0 z-40 flex items-center gap-2 bg-background/95 px-3 pb-2 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)] backdrop-blur-md sm:px-6">
       <label className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full border border-border bg-card px-4 text-card-foreground shadow-soft focus-within:ring-2 focus-within:ring-ring">
         <Search className="size-5 shrink-0 text-primary" />
         <input value={searchQuery} onChange={(e) => onSearchChange(e.target.value)} placeholder={displayText(config.searchPlaceholder)} enterKeyHint="search" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
@@ -90,7 +90,7 @@ const BazarHero = ({ searchQuery, onSearchChange, hideAds }: Props) => {
     </div>
   );
 
-  if (hideAds || total === 0) return <header className="bg-background">{searchBar}</header>;
+  if (hideAds || total === 0) return searchBar;
 
   const pill = (title: string, badge?: string | null) => (
     <span className="absolute bottom-6 start-3 flex max-w-[80%] items-center gap-1.5 rounded-full bg-card/85 py-1 pe-1 ps-3 text-foreground shadow-card backdrop-blur-md">
@@ -101,8 +101,9 @@ const BazarHero = ({ searchQuery, onSearchChange, hideAds }: Props) => {
   );
 
   return (
+    <>
+    {searchBar}
     <header className="bg-background">
-      {searchBar}
       <div className="relative mx-3 overflow-hidden rounded-2xl shadow-card sm:mx-6">
         <Carousel setApi={setApi} dir={rtl ? "rtl" : "ltr"} opts={{ loop: total > 1, direction: rtl ? "rtl" : "ltr" }} plugins={total > 1 ? [autoplay.current] : []} className="w-full">
           <CarouselContent className="ml-0">
@@ -127,6 +128,7 @@ const BazarHero = ({ searchQuery, onSearchChange, hideAds }: Props) => {
         </div>
       )}
     </header>
+    </>
   );
 };
 

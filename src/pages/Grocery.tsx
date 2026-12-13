@@ -189,12 +189,14 @@ const Grocery = () => {
 
       <section className="px-3 pt-3">
         <GroceryHeroSlider />
-        <label className="mx-auto mt-3 flex h-12 max-w-3xl items-center gap-2.5 rounded-full border border-border bg-card px-4 text-card-foreground shadow-soft focus-within:ring-2 focus-within:ring-ring">
+      </section>
+      <div className="sticky-search bg-background/95 px-3 py-2 backdrop-blur-md">
+        <label className="mx-auto flex h-12 max-w-3xl items-center gap-2.5 rounded-full border border-border bg-card px-4 text-card-foreground shadow-soft focus-within:ring-2 focus-within:ring-ring">
           <Search className="size-5 shrink-0 text-primary" />
           <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder={L("Search a shop or item (English / Urdu)", "دکان یا چیز تلاش کریں (اردو / English)")} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
           {searchQuery && <Button variant="ghost" size="icon" type="button" aria-label={L("Clear", "صاف کریں")} onClick={() => setSearchQuery("")} className="grid size-7 place-items-center rounded-full bg-muted"><X className="size-3.5" /></Button>}
         </label>
-      </section>
+      </div>
 
 
       {!groceryLive ? (

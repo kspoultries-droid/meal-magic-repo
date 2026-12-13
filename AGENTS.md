@@ -61,3 +61,4 @@
 - Staff are added by phone (mapped to the phone-account auth email) or email; staff_add stays the authoritative lookup.
 - Out-of-area food/grocery: neutral OutOfAreaCard to Bazar; 10 km food radius is display-only, server decides.
 - Cancel by custody (picked_up_at), not status; arrival GPS override only 150-500 m with audited reason.
+- Customer search bars use the shared `.sticky-search` class and the Navbar hides on scroll down via `html[data-nav-hidden]`; search stays reachable on long lists without a second fixed bar.

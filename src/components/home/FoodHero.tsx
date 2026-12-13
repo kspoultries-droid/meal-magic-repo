@@ -81,23 +81,26 @@ const FoodHero = ({ searchQuery, onSearchChange, hideAds }: Props) => {
   };
 
   const searchBar = (
-    <div className="container mx-auto px-4 pb-2 pt-4">
-      <h1 className="mb-3 text-xl font-extrabold text-foreground">{tr("EasyLife Food", "ایزی لائف فوڈ")}</h1>
+    <>
+      <h1 className="container mx-auto px-4 pt-4 text-xl font-extrabold text-foreground">{tr("EasyLife Food", "ایزی لائف فوڈ")}</h1>
+      <div className="sticky-search bg-background/95 backdrop-blur-md"><div className="container mx-auto px-4 py-2">
       <form role="search" onSubmit={event => { event.preventDefault(); document.getElementById("food-results")?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" }); }} className="flex h-12 items-center gap-2 rounded-lg bg-card ps-3.5 shadow-soft ring-1 ring-border focus-within:ring-2 focus-within:ring-primary">
         <Search className="size-5 shrink-0 text-muted-foreground" />
         <input value={searchQuery} onChange={(e) => onSearchChange(e.target.value)} placeholder={tr("Restaurant or dish", "ریسٹورنٹ یا ڈش تلاش کریں")} enterKeyHint="search" aria-label={tr("Search food", "کھانا تلاش کریں")} className="min-w-0 flex-1 bg-transparent text-sm text-card-foreground outline-none placeholder:text-muted-foreground" />
         {searchQuery && <Button variant="ghost" size="icon" type="button" aria-label={tr("Clear", "صاف کریں")} onClick={() => onSearchChange("")} className="grid size-8 shrink-0 place-items-center text-muted-foreground"><X className="size-4" /></Button>}
         <Button type="submit" size="sm" className="m-1.5 h-9 px-3 text-xs font-bold">{tr("Search", "تلاش")}</Button>
       </form>
-    </div>
+    </div></div>
+    </>
   );
 
-  if (hideAds) return <header>{searchBar}</header>;
+  if (hideAds) return searchBar;
 
   const H = "h-auto aspect-[16/8] sm:aspect-[16/6]";
   return (
-    <header className="relative isolate">
-      {searchBar}
+    <>
+    {searchBar}
+    <header className="relative">
       <div className="container mx-auto px-4 pt-3">
       <div className="relative mx-auto max-w-3xl overflow-hidden rounded-lg shadow-soft">
         <Carousel setApi={setApi} dir={rtl ? "rtl" : "ltr"} opts={{ loop: total > 1, direction: rtl ? "rtl" : "ltr" }} plugins={total > 1 && !reducedMotion ? [autoplay.current] : []} className="w-full">
@@ -134,6 +137,7 @@ const FoodHero = ({ searchQuery, onSearchChange, hideAds }: Props) => {
       </div>
       </div>
     </header>
+    </>
   );
 };
 

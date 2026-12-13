@@ -188,6 +188,13 @@ html.pull-refresh-enabled { overscroll-behavior-y: contain; }
 
 .customer-category-tabs { top: var(--navbar-height); }
 
+/* Smart header: the brand bar slides away while scrolling down; search stays pinned. */
+.app-navbar { transition: transform 0.22s ease; }
+html[data-nav-hidden="true"] .app-navbar { transform: translateY(-100%); }
+.sticky-search { position: sticky; top: var(--navbar-height); z-index: 40; transition: top 0.22s ease; }
+html[data-nav-hidden="true"] .sticky-search,
+html[data-nav-hidden="true"] .customer-category-tabs { top: env(safe-area-inset-top, 0px); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

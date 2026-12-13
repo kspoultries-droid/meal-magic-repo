@@ -1,7 +1,7 @@
 import { User, LogOut, Shield, Store, Bike, Menu, X, Headphones, Wrench, ClipboardList } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import LocationPill from "@/components/location/LocationPill";
 import LanguageSwitcher from "@/components/common/LanguageSwitcher";
 import NotificationBell from "@/components/common/NotificationBell";
@@ -16,6 +16,19 @@ const Navbar = () => {
   const { t, lang } = useLanguage();
   const L = (en: string, ur: string) => (lang === "ur" ? ur : en);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y < 120 || y < last - 8) root.dataset.navHidden = "false";
+      else if (y > last + 8) root.dataset.navHidden = "true";
+      if (Math.abs(y - last) > 8) last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); delete root.dataset.navHidden; };
+  }, []);
 
   const hasRoles = isStaff || isAdmin || isRestaurantOwner || isRider || isSupport || isMechanic || isServiceManager;
 
