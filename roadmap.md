@@ -2,7 +2,7 @@
 - [x] Team identity, direct restore request via existing owner RPC, reason guidance and consistent access badges verified EN/UR. Restore writes were intercepted; Kashif traders remains untouched.
 - [x] Department/status server filters, exact-count pagination, pending/active/history separation, scrolling tabs and bidirectional names verified; 520 tests passed.
 - [x] Per-service manually editable draft fee control, default 0, active-admin RPC/guard and EN/UR failed-save retention checks.
-- [ ] Activate inspection fee workflow: waits on collection timing, cancellation/no-work/allocation terms; requires booking snapshot, customer notice, verified settlement and exact-once bill credit.
+- [ ] Activate inspection fee workflow: booking-time payment to EasyLife and verified-payment-before-dispatch approved; waits on cancellation/no-work/allocation terms and verified collection integration; requires booking snapshot, customer notice, verified settlement and exact-once bill credit.
 - [x] Catalog review candidates and full recent discussion list recorded in docs/service-audit-follow-up.md.
 - [ ] Catalog retirement/merging waits on owner decisions for candidate test/overlapping services; no records deleted.
 - [ ] Fixed-price vs inspection/quotation modes; confirmed collection vs accrued commission; provider cash/credit security; supervisor salary/quality bonus reports remain pending business/financial work.
