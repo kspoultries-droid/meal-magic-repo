@@ -14,7 +14,7 @@ import { useCityServices } from "@/hooks/useCityServices";
 
 const Index = () => {
   const [searchQuery, setSearchQuery] = useState("");
-  const activeCategory = "All";
+  const [activeCategory, setActiveCategory] = useState("All");
   const [quickFilter, setQuickFilter] = useState<QuickFilter>(null);
   const isSearching = searchQuery.trim().length > 0;
   const { foodLive, city, cities, setCityId } = useCityServices();
@@ -37,7 +37,7 @@ const Index = () => {
         }}
       />
 
-      {!isSearching && !quickFilter && <CategoryRail />}
+      {!isSearching && !quickFilter && <CategoryRail active={activeCategory} onSelect={(slug) => { setActiveCategory(slug); setTimeout(() => document.getElementById("food-results")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }} />}
       <RestaurantGrid searchQuery={searchQuery} activeCategory={activeCategory} quickFilter={quickFilter} onClearQuickFilter={() => setQuickFilter(null)} />
       </>
       )}
