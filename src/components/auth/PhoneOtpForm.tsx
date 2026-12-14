@@ -3,7 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { supabase } from "@/integrations/supabase/client";
-import { User } from "lucide-react";
+import { Gift, User } from "lucide-react";
+import { captureRefFromUrl, getStoredRef } from "@/lib/referral";
 import { tr } from "@/lib/i18n/tr";
 import { normalizePkMobile, otpErrorText, sendOtp, verifyOtpLink, verifyOtpLogin } from "@/lib/phoneOtp";
 
@@ -17,6 +18,7 @@ type Props = {
 export default function PhoneOtpForm({ purpose, initialPhone = "", onDone }: Props) {
   const [phone, setPhone] = useState(initialPhone);
   const [name, setName] = useState("");
+  const [referral, setReferral] = useState(() => { captureRefFromUrl(); return getStoredRef(); });
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"phone" | "code" | "name">("phone");
   const [busy, setBusy] = useState(false);
@@ -87,6 +89,11 @@ export default function PhoneOtpForm({ purpose, initialPhone = "", onDone }: Pro
       if (data.user) {
         await supabase.from("profiles").update({ full_name: n }).eq("id", data.user.id);
         await supabase.auth.updateUser({ data: { full_name: n } });
+        const ref = referral.trim().toUpperCase();
+        if (ref) {
+          const { error: refError } = await (supabase.rpc as any)("claim_signup_referral", { _code: ref });
+          if (refError) { setError(/own code/i.test(refError.message) ? tr("You cannot use your own code", "آپ اپنا کوڈ استعمال نہیں کر سکتے") : tr("Referral code not found — check it or leave it empty", "ریفرل کوڈ درست نہیں — دوبارہ دیکھیں یا خالی چھوڑ دیں")); return; }
+        }
       }
       onDone(sentPhone.current, true);
     } catch { setError(otpErrorText("server_error")); } finally { setBusy(false); }
@@ -135,6 +142,10 @@ export default function PhoneOtpForm({ purpose, initialPhone = "", onDone }: Pro
           <div className="relative">
             <User className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
             <Input aria-label={tr("Your name", "آپ کا نام")} placeholder={tr("Your name", "آپ کا نام")} value={name} onChange={(e) => setName(e.target.value)} className="h-12 pl-10" maxLength={80} autoFocus />
+          </div>
+          <div className="relative">
+            <Gift className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
+            <Input aria-label={tr("Friend's referral code (optional)", "دوست کا ریفرل کوڈ (اختیاری)")} placeholder={tr("Friend's referral code (optional)", "دوست کا ریفرل کوڈ (اختیاری)")} value={referral} onChange={(e) => setReferral(e.target.value.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 12))} className="h-12 pl-10 tracking-widest" dir="ltr" />
           </div>
           <Button type="button" className="h-12 w-full text-base" disabled={busy} onClick={saveName}>{tr("Create account", "اکاؤنٹ بنائیں")}</Button>
         </>

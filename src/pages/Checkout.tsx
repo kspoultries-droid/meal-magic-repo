@@ -3,6 +3,8 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { FIRST_ORDER_MIN } from "@/lib/firstOrderPromo";
+import FirstOrderHint from "@/components/checkout/FirstOrderHint";
 import { useCart } from "@/contexts/CartContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -208,6 +210,18 @@ const Checkout = () => {
       : supabase.from("grocery_stores").select("pays_delivery_fee").eq("id", sourceId).maybeSingle();
     q.then(({ data }) => { setVendorPaysDelivery(Boolean((data as any)?.pays_delivery_fee)); setFoodMinimum(Number((data as any)?.minimum_order) || 0); setFreeAbove(Number((data as any)?.free_delivery_above) || 0); });
   }, [items]);
+
+  // First food order promotion: the server decides eligibility (Rs 500+ food, up to Rs 150 of the fee, paid by EasyLife).
+  const [firstOrderSubsidy, setFirstOrderSubsidy] = useState(0);
+  useEffect(() => {
+    const food = items.length > 0 && items.every((i) => (i.source || "restaurant") === "restaurant");
+    const thresholdFree = freeAbove > 0 && totalPrice >= freeAbove;
+    if (!user || !food || vendorPaysDelivery || thresholdFree || deliveryFee <= 0 || totalPrice < FIRST_ORDER_MIN) { setFirstOrderSubsidy(0); return; }
+    let live = true;
+    (supabase.rpc as any)("my_food_first_order_subsidy", { _subtotal: totalPrice, _fee: deliveryFee })
+      .then(({ data, error }: any) => { if (live) setFirstOrderSubsidy(error ? 0 : Number(data) || 0); });
+    return () => { live = false; };
+  }, [user, items, totalPrice, deliveryFee, vendorPaysDelivery, freeAbove]);
 
 
   const getCurrentLocation = () => {
@@ -445,7 +459,7 @@ const Checkout = () => {
     }
   };
 
-  const grandTotal = Math.max(0, totalPrice + (freeLeft === 0 ? 0 : deliveryFee) - (voucher?.discount || 0));
+  const grandTotal = Math.max(0, totalPrice + (freeLeft === 0 ? 0 : deliveryFee - firstOrderSubsidy) - (voucher?.discount || 0));
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background via-secondary/20 to-background pb-32">
@@ -512,8 +526,10 @@ const Checkout = () => {
               {belowFoodMinimum && <p role="alert" data-testid="min-order-alert" className="rounded-lg bg-destructive/10 px-2 py-1.5 text-xs font-bold text-destructive">{L(`Minimum order is Rs ${foodMinimum}. Add Rs ${foodMinimum - totalPrice} more.`, `کم از کم آرڈر Rs ${foodMinimum} ہے۔ مزید Rs ${foodMinimum - totalPrice} کی اشیاء شامل کریں۔`)}</p>}
               <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">{t("checkout.deliveryFee")}</span>
-                <span className="font-semibold">{quoteLoading ? t("checkout.calculating") : quoteError ? "—" : (freeLeft === 0 || deliveryFee === 0 && (vendorPaysDelivery || restaurantDeliveryMode === "self")) ? L("Free delivery", "مفت ڈیلیوری") : `Rs ${deliveryFee}`}</span>
+                <span className="font-semibold">{quoteLoading ? t("checkout.calculating") : quoteError ? "—" : (freeLeft === 0 || deliveryFee === 0 && (vendorPaysDelivery || restaurantDeliveryMode === "self")) ? L("Free delivery", "مفت ڈیلیوری") : firstOrderSubsidy > 0 ? (firstOrderSubsidy >= deliveryFee ? <><s className="mr-1 text-muted-foreground">Rs {deliveryFee}</s>{L("Free", "مفت")}</> : <><s className="mr-1 text-muted-foreground">Rs {deliveryFee}</s>Rs {deliveryFee - firstOrderSubsidy}</>) : `Rs ${deliveryFee}`}</span>
               </div>
+              {firstOrderSubsidy > 0 && freeLeft !== 0 && <p data-testid="first-order-free-delivery" className="rounded-lg bg-primary/10 px-2 py-1.5 text-xs font-bold text-primary">{L("🎉 Free delivery on your first order — from EasyLife", "🎉 پہلے آرڈر پر مفت ڈیلیوری — EasyLife کی طرف سے")}</p>}
+              {isRestaurantOrder && user && firstOrderSubsidy === 0 && freeLeft !== 0 && deliveryFee > 0 && totalPrice < FIRST_ORDER_MIN && <FirstOrderHint subtotal={totalPrice} userId={user.id} />}
               {quoteError && <p role="alert" className="text-xs font-bold text-destructive">{quoteError}</p>}
               {multiShop && packageQuotes.length > 0 && (
                 <div className="space-y-1 rounded-lg bg-primary/5 px-2.5 py-1.5 text-[11px]">

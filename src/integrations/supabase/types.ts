@@ -2157,6 +2157,7 @@ export type Database = {
           payment_method: string | null
           payment_status: string | null
           picked_up_at: string | null
+          platform_delivery_subsidy: number
           prep_minutes: number | null
           ready_at: string | null
           receiver_name: string | null
@@ -2206,6 +2207,7 @@ export type Database = {
           payment_method?: string | null
           payment_status?: string | null
           picked_up_at?: string | null
+          platform_delivery_subsidy?: number
           prep_minutes?: number | null
           ready_at?: string | null
           receiver_name?: string | null
@@ -2254,6 +2256,7 @@ export type Database = {
           payment_method?: string | null
           payment_status?: string | null
           picked_up_at?: string | null
+          platform_delivery_subsidy?: number
           prep_minutes?: number | null
           ready_at?: string | null
           receiver_name?: string | null
@@ -5614,6 +5617,7 @@ export type Database = {
       can_supervise_service: { Args: { _booking_id: string }; Returns: boolean }
       can_upload_service_evidence: { Args: { _path: string }; Returns: boolean }
       claim_daily_coin: { Args: Record<PropertyKey, never>; Returns: Json }
+      claim_signup_referral: { Args: { _code: string }; Returns: boolean }
       complete_service_check: {
         Args: { _booking_id: string; _done: boolean; _item_id: string }
         Returns: undefined
@@ -5771,6 +5775,15 @@ export type Database = {
           _restaurant_id: string
         }
         Returns: string
+      }
+      food_first_order_subsidy: {
+        Args: {
+          _customer: string
+          _exclude?: string
+          _fee: number
+          _subtotal: number
+        }
+        Returns: number
       }
       get_city_services: {
         Args: Record<PropertyKey, never>
@@ -6025,6 +6038,10 @@ export type Database = {
       mechanic_can_access_booking: {
         Args: { _booking_id: string; _user_id: string }
         Returns: boolean
+      }
+      my_food_first_order_subsidy: {
+        Args: { _fee: number; _subtotal: number }
+        Returns: number
       }
       my_permissions: { Args: Record<PropertyKey, never>; Returns: string[] }
       notify_user: {

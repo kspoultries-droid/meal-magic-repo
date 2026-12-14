@@ -62,3 +62,4 @@
 - Out-of-area food/grocery: neutral OutOfAreaCard to Bazar; 10 km food radius is display-only, server decides.
 - Cancel by custody (picked_up_at), not status; arrival GPS override only 150-500 m with audited reason.
 - Install page: customers get home-screen install only; APK for partners or ?for=partner (APK warnings scare customers).
+- First-order delivery promotion is decided by food_first_order_subsidy in create_order and stored in orders.platform_delivery_subsidy; commission, minimum checks and ledger add it back so EasyLife, not the restaurant or rider, funds it.

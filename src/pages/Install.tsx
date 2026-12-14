@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Download, Smartphone, ArrowLeft, Copy, Check } from "lucide-react";
+import { Download, Smartphone, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { captureRefFromUrl, getStoredRef } from "@/lib/referral";
 import { useAuth } from "@/hooks/useAuth";
@@ -14,7 +14,6 @@ const APK_URL = "https://github.com/kspoultries-droid/meal-magic-repo/releases/l
 const Install = () => {
   const navigate = useNavigate();
   const [ref, setRef] = useState("");
-  const [copied, setCopied] = useState(false);
   const { isAdmin, isRestaurantOwner, isRider, isStaff, isMechanic, isServiceManager } = useAuth();
   // APK is only for partners/team (background alerts, GPS); customers install the browser app without a file download or security warning.
   const isPartner = isAdmin || isRestaurantOwner || isRider || isStaff || isMechanic || isServiceManager || new URLSearchParams(window.location.search).get("for") === "partner";
@@ -39,16 +38,6 @@ const Install = () => {
     return "other";
   }, []);
 
-  const copyCode = async () => {
-    try {
-      await navigator.clipboard.writeText(ref);
-      setCopied(true);
-      toast.success(tr("Code copied", "کوڈ کاپی ہو گیا"));
-    } catch {
-      toast.error(tr("Failed to copy — write down the code", "کاپی نہیں ہوا — کوڈ لکھ لیں"));
-    }
-  };
-
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
@@ -64,12 +53,9 @@ const Install = () => {
         <CardContent className="space-y-4">
           {ref && (
             <div className="p-4 rounded-lg bg-primary/10 border border-primary/30 text-center space-y-2">
-              <p className="text-sm text-muted-foreground">{tr("Your friend's code — Use when signing up — new customers get free delivery on their first order", "آپ کے دوست کا کوڈ — اکاؤنٹ بناتے وقت لگائیں، نئے صارف کے پہلے آرڈر پر مفت ڈیلیوری")}</p>
+              <p className="text-sm text-muted-foreground">{tr("Your friend's gift — free delivery on your first food order of Rs 500 or more", "دوست کا تحفہ — Rs 500 یا زیادہ کے پہلے فوڈ آرڈر پر مفت ڈیلیوری")}</p>
               <p className="text-3xl font-bold tracking-widest text-primary" dir="ltr">{ref}</p>
-              <Button variant="outline" className="w-full" onClick={copyCode}>
-                {copied ? <Check className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
-                {tr("Copy Code", "کوڈ کاپی کریں")}
-              </Button>
+              <p className="text-xs text-muted-foreground">{tr("The code is added automatically when you create your account.", "اکاؤنٹ بناتے وقت یہ کوڈ خود لگ جائے گا۔")}</p>
             </div>
           )}
 
@@ -89,7 +75,7 @@ const Install = () => {
                 <Button className="w-full" size="lg" onClick={() => navigate("/")}>{tr("Open EasyLife", "ایزی لائف کھولیں")}</Button>
               ) : canInstall ? (
                 <Button className="w-full active:scale-95 transition-transform" size="lg" onClick={installNow}>
-                  <Download className="w-5 h-5 mr-2" /> {tr("Install app — no download", "ایپ انسٹال کریں — کوئی فائل نہیں")}
+                  <Download className="w-5 h-5 mr-2" /> {tr("Install app", "ایپ انسٹال کریں")}
                 </Button>
               ) : (
                 <div className="p-3 rounded-lg bg-secondary text-sm space-y-1">
@@ -97,7 +83,6 @@ const Install = () => {
                   <p className="text-muted-foreground">{tr("In Chrome tap the ⋮ menu (top right) → \"Add to Home screen\" or \"Install app\".", "Chrome میں اوپر دائیں ⋮ مینو دبائیں ← \"Add to Home screen\" یا \"Install app\"۔")}</p>
                 </div>
               )}
-              <p className="text-muted-foreground text-xs text-center">{tr("Safe and light — no file download, no security warning.", "محفوظ اور ہلکی — نہ فائل ڈاؤن لوڈ، نہ کوئی سیکیورٹی وارننگ۔")}{ref && tr(" Use the code above while creating your account.", " اکاؤنٹ بناتے وقت اوپر والا کوڈ لگائیں۔")}</p>
               <Button variant="outline" className="w-full" onClick={() => navigate("/auth")}>{tr("Create Account / Order Now", "اکاؤنٹ بنائیں / آرڈر کریں")}</Button>
               {isPartner && (
                 <div className="rounded-lg border p-3 space-y-2">
