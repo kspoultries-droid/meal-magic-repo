@@ -61,5 +61,3 @@
 - Staff are added by phone (mapped to the phone-account auth email) or email; staff_add stays the authoritative lookup.
 - Out-of-area food/grocery: neutral OutOfAreaCard to Bazar; 10 km food radius is display-only, server decides.
 - Cancel by custody (picked_up_at), not status; arrival GPS override only 150-500 m with audited reason.
-
-- Services page shows a Coming Soon + partner registration card whenever no service category is active, hiding estimates, search and helpers; services launch later than food/grocery/Bazar.
