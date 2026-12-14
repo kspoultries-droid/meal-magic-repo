@@ -946,6 +946,13 @@
       "when": 1797167152563,
       "tag": "0134_service_cash_expected_provider_and_read_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "7",
+      "when": 1797271910564,
+      "tag": "0135_restrict_service_cash_policy_read",
+      "breakpoints": true
     }
   ]
 }
