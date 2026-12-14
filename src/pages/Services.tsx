@@ -83,6 +83,8 @@ const Services = () => {
   } });
   const { config: heroConfig, loaded: heroLoaded, save: saveHero } = useHeroSettings("hero_services", servicesHeroDefaults);
   const servicesRef = useRef<HTMLDivElement>(null);
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
+  const servicesLaunched = !categoriesLoaded || categories.some(c => c.is_active);
 
   useEffect(() => {
     const fetchCategories = async () => {
@@ -92,6 +94,7 @@ const Services = () => {
         .order("is_active", { ascending: false })
         .order("sort_order");
       setCategories(data || []);
+      setCategoriesLoaded(true);
     };
     fetchCategories();
   }, []);
@@ -338,7 +341,7 @@ const Services = () => {
         </div>
       </div>}
 
-      <div className="container mx-auto px-4 pt-3">
+      {servicesLaunched && <div className="container mx-auto px-4 pt-3">
           <div className="flex h-12 min-w-0 items-center gap-3 rounded-full border border-border bg-card px-4 shadow-soft focus-within:ring-2 focus-within:ring-ring">
             <Search className="w-5 h-5 text-primary shrink-0" />
             <input
@@ -349,8 +352,22 @@ const Services = () => {
               className="w-full bg-transparent outline-none text-foreground placeholder:text-muted-foreground text-sm"
             />
           </div>
-      </div>
+      </div>}
 
+      {!servicesLaunched ? (
+        <div className="container mx-auto px-4 py-4 space-y-3">
+          <section className="rounded-3xl bg-gradient-to-br from-primary to-primary/80 p-6 text-center text-primary-foreground shadow-soft">
+            <Wrench className="mx-auto mb-3 h-12 w-12" />
+            <h2 className="text-2xl font-extrabold">{tr("Home Services — Coming Soon", "ہوم سروسز — جلد آ رہی ہیں")}</h2>
+            <p className="mt-2 text-sm opacity-90">{tr("Electricians, plumbers, AC & fridge repair and more will be bookable here soon.", "الیکٹریشن، پلمبر، اے سی و فریج مرمت اور مزید سروسز جلد یہاں بک ہو سکیں گی۔")}</p>
+          </section>
+          <section className="rounded-3xl border bg-card p-5 shadow-soft">
+            <h3 className="text-lg font-extrabold text-foreground">{tr("Are you a skilled worker or workshop owner?", "کیا آپ کاریگر یا ورکشاپ کے استاد ہیں؟")}</h3>
+            <p className="mt-1 text-sm text-muted-foreground">{tr("Register your shop or yourself now and get work as soon as services launch.", "ابھی اپنی دکان یا خود کو رجسٹر کریں اور سروسز شروع ہوتے ہی کام حاصل کریں۔")}</p>
+            <Button className="mt-4 w-full" onClick={() => navigate("/partner")}>{tr("Register as service partner", "سروس پارٹنر رجسٹر کریں")}</Button>
+          </section>
+        </div>
+      ) : (<>
       {/* Promotional Ads - hide when category selected */}
       {!activeCategory && <PromotionalAds placement="home" />}
 
@@ -611,6 +628,7 @@ const Services = () => {
           </div>
         )}
       </div>
+      </>)}
 
       {/* Helpline */}
       <HelplineSection />
