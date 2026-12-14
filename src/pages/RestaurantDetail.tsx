@@ -1,7 +1,7 @@
 import { img } from "@/lib/imageUrl";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useCart } from "@/contexts/CartContext";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -45,6 +45,9 @@ const RestaurantDetail = () => {
     },
   });
   const restaurant = data?.restaurant;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const offerDish = searchParams.get("dish");
+  const [highlightId, setHighlightId] = useState<string | null>(null);
   const menuItems = data?.menuItems || [];
   const starIds: string[] = (data?.restaurant as { featured_menu_item_ids?: string[] } | undefined)?.featured_menu_item_ids || [];
   const starred = starIds.map(id => menuItems.find(item => item.id === id)).filter(item => item && item.image_url);
@@ -60,6 +63,16 @@ const RestaurantDetail = () => {
     document.querySelectorAll("[data-menu-section]").forEach(element => observer.observe(element));
     return () => observer.disconnect();
   }, [categoryKey, loading]);
+  // Ad deep link: scroll to the advertised dish, highlight it and open its order sheet once.
+  useEffect(() => {
+    if (!offerDish || loading || !data) return;
+    const item = data.menuItems.find(entry => entry.id === offerDish);
+    setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete("dish"); return next; }, { replace: true });
+    if (!item) return;
+    setHighlightId(item.id);
+    requestAnimationFrame(() => document.querySelector(`[data-dish-id="${item.id}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
+    setSheetItem(item as unknown as MenuItemLike);
+  }, [offerDish, loading, data, setSearchParams]);
   const paused = !!restaurant?.busy_until && new Date(restaurant.busy_until).getTime() > Date.now();
   const closed = restaurant?.is_active === false || paused;
   const add = (item: typeof menuItems[number]) => {
@@ -131,7 +144,8 @@ const RestaurantDetail = () => {
             {filtered.filter(item => (item.category || L("Main", "مرکزی")) === category).map(item => {
               const quantity = items.filter(line => line.menu_item_id === item.id && line.line_type !== "addon").reduce((sum,line) => sum + line.quantity, 0);
               const price = foodStartingPrice([item]);
-              return <article key={item.id} data-testid="menu-item-card" className={`relative flex min-w-0 gap-3 rounded-xl border bg-card p-3 shadow-sm transition-shadow hover:shadow-md ${quantity > 0 ? "border-primary" : "border-border"}`}>
+              return <article key={item.id} data-testid="menu-item-card" data-dish-id={item.id} className={`relative flex min-w-0 gap-3 rounded-xl border bg-card p-3 shadow-sm transition-shadow hover:shadow-md ${highlightId === item.id ? "border-2 border-primary ring-2 ring-primary/30" : quantity > 0 ? "border-primary" : "border-border"}`}>
+                {highlightId === item.id && <span className="absolute -top-2 start-3 rounded-full bg-destructive px-2 py-0.5 text-[10px] font-extrabold text-destructive-foreground">{L("🔥 Special offer", "🔥 خاص آفر")}</span>}
                 <button type="button" className="flex min-w-0 flex-1 flex-col gap-1 text-start disabled:opacity-60" aria-label={L(`View ${item.name}`, `${item.name} دیکھیں`)} onClick={() => setSheetItem(item as unknown as MenuItemLike)} disabled={closed}>
                   <h3 className="break-words text-sm font-bold">{item.name}</h3>
                   {item.description && <p className="line-clamp-2 break-words text-xs text-muted-foreground">{item.description}</p>}

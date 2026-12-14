@@ -48,14 +48,15 @@ const AdProductPicker = ({ onPick }: { onPick: (p: AdSelection, product: boolean
     setBusiness(row); setQ(""); setPage(0);
     onPick({ id: row.id, name: row.name, brand: row.name, image: row.image_url, price: null, originalPrice: null,
       link: kind === "restaurant" ? `/restaurant/${row.id}` : `/grocery/${row.id}`,
-      placement: kind === "restaurant" ? "restaurant" : row.store_type === "wholesale" ? "bazar" : "grocery" }, false);
+      placement: kind === "restaurant" ? "home" : row.store_type === "wholesale" ? "bazar" : "grocery" }, false);
   };
   const selectItem = (row: any) => {
-    const oldPrice = row.discount_price != null && row.discount_price > 0 && row.discount_price < row.price ? row.price : null;
+    // The catalog price is the original price; the admin types only the new offer price.
+    const discounted = row.discount_price != null && row.discount_price > 0 && row.discount_price < row.price;
     onPick({ id: row.id, name: row.name, brand: business?.name || row.service_categories?.name || row.name,
-      image: row.image_url || business?.image_url || null, price: oldPrice ? row.discount_price : row.price,
-      originalPrice: oldPrice, link: kind === "service" ? "/services" : kind === "restaurant" ? `/restaurant/${business?.id}` : `/product/${row.id}`,
-      placement: kind === "service" ? "services" : kind === "restaurant" ? "restaurant" : business?.store_type === "wholesale" ? "bazar" : "grocery" }, true);
+      image: row.image_url || business?.image_url || null, price: discounted ? row.discount_price : null,
+      originalPrice: row.price ?? null, link: kind === "service" ? "/services" : kind === "restaurant" ? `/restaurant/${business?.id}?dish=${row.id}` : `/product/${row.id}`,
+      placement: kind === "service" ? "services" : kind === "restaurant" ? "home" : business?.store_type === "wholesale" ? "bazar" : "grocery" }, true);
   };
 
   return <div className="space-y-3">

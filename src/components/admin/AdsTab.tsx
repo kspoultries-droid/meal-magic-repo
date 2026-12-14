@@ -15,14 +15,15 @@ import { Label } from "@/components/ui/label";
 import { Plus, Loader2, ChevronLeft, ChevronRight, Upload, Trash2, RefreshCw, Megaphone, Eye, EyeOff, Package } from "lucide-react";
 
 const PLACEMENT_LABELS: Record<string, string> = {
-  home: tr("🏠 Home", "🏠 ہوم پیج"),
+  home: tr("🍔 Food page", "🍔 فوڈ پیج"),
   grocery: tr("🛒 Grocery", "🛒 گروسری"),
-  restaurant: tr("🍔 Restaurant", "🍔 ریسٹورنٹ"),
   services: tr("🔧 Services", "🔧 سروسز"),
   checkout: tr("💳 Checkout", "💳 چیک آؤٹ"),
   bazar_top: tr("📦 Market Top Banner (15)", "📦 بازار ٹاپ بینر (15)"),
   bazar: tr("📦 Market Mid Ad", "📦 بازار درمیانی ایڈ"),
 };
+// Legacy rows may still carry "restaurant"; it is the same food page.
+const placementLabel = (p: string) => p === "restaurant" ? PLACEMENT_LABELS.home : PLACEMENT_LABELS[p] || p;
 
 const AD_TYPES: Record<string, { label: string; hint: string; cta: string }> = {
   banner: { label: tr("🏢 Brand Campaign", "🏢 برانڈ کیمپین"), hint: tr("e.g. JazzCash, Coca-Cola — brand awareness only", "مثلاً JazzCash، Coca-Cola — صرف برانڈ کی تشہیر"), cta: tr("Learn More", "مزید جانیں") },
@@ -46,7 +47,7 @@ const AdsTab = () => {
   const [packageId, setPackageId] = useState("");
   const [startDate, setStartDate] = useState(new Date().toISOString().split("T")[0]);
   const [endDate, setEndDate] = useState("");
-  const [paymentStatus, setPaymentStatus] = useState("pending");
+  const [paymentStatus, setPaymentStatus] = useState("paid");
   const [paymentAmount, setPaymentAmount] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
@@ -116,7 +117,7 @@ const AdsTab = () => {
     setOfferBadge(""); setPromoCode(""); setSubtitle(""); setShowText(true);
     setAdType(product ? "product" : "banner");
     setCtaText(product ? tr("View item", "چیز دیکھیں") : tr("View shop", "دکان دیکھیں"));
-    setPlacements(["home", selection.placement]); setFormError("");
+    setPlacements([...new Set(["home", selection.placement])]); setFormError("");
   };
 
   const next = () => {
@@ -212,7 +213,7 @@ const AdsTab = () => {
                   <p className="text-xs text-muted-foreground">{pkg.description}</p>
                   <div className="flex flex-wrap gap-1">
                     {pkg.placements?.map((p: string) => (
-                      <Badge key={p} variant="outline" className="text-xs">{PLACEMENT_LABELS[p] || p}</Badge>
+                      <Badge key={p} variant="outline" className="text-xs">{placementLabel(p)}</Badge>
                     ))}
                   </div>
                   <div className="text-sm space-y-0.5">
@@ -315,7 +316,7 @@ const AdsTab = () => {
                       <TableCell>
                         <div className="flex flex-wrap gap-1">
                           {ad.placements?.map((p: string) => (
-                            <Badge key={p} variant="outline" className="text-[10px]">{PLACEMENT_LABELS[p] || p}</Badge>
+                            <Badge key={p} variant="outline" className="text-[10px]">{placementLabel(p)}</Badge>
                           ))}
                         </div>
                       </TableCell>

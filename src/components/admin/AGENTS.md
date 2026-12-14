@@ -23,3 +23,4 @@
 - Completed-service collection review is read-only and uses authorized paginated bookings with exact counts; captured timestamps/refunds, held inspection and commission accrual remain separate, never payout permission.
 - Post-departure inspection refunds use the active-admin review RPC: worker fault refunds fully, customer-cancellation expenses need private evidence, and retained amounts stay held rather than becoming automatic income or payout.
 - ServiceCashControl uses active-admin custody RPCs, exact returned provider/booking/amount and revision checks; changing any attested field resets confirmation, and immediate locks retain failed drafts. Custody never captures payments or authorizes payouts.
+- Item ads take the catalog price as the original price and link restaurant dishes as /restaurant/:id?dish=:itemId, which opens and highlights that dish; admin-made ads default to paid, and the food page reads both "home" and legacy "restaurant" placements.

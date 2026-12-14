@@ -41,7 +41,7 @@ const Partner = () => {
   // Role-conflict aware: rider can't apply as vendor; vendor can't apply as rider (admins can test all)
   const availableTypes = TYPES.filter(t => {
     if (isAdmin) return true;
-    if (isRider) return t.value === "rider"; // rider stays rider
+    if (isRider) return false; // an existing rider opens the rider dashboard instead of a new form
     if (isRestaurantOwner || isMechanic) return t.value !== "rider"; // vendors can't become riders
     return true;
   });
@@ -239,7 +239,8 @@ const Partner = () => {
           <CardContent>
             {availableTypes.length === 0 ? (
               <div className="p-4 rounded-lg bg-amber-50 border border-amber-200 text-sm text-amber-900 text-center">
-                {tr("You are already a partner. One person cannot be a rider and vendor at the same time. View your existing applications below.", "آپ پہلے سے پارٹنر ہیں۔ ایک بندہ بیک وقت رائیڈر اور دکاندار نہیں ہو سکتا۔ نیچے اپنی موجودہ درخواستیں دیکھیں۔")}
+                {isRider ? tr("You are already a registered rider.", "آپ پہلے سے رجسٹرڈ رائیڈر ہیں۔") : tr("You are already a partner. View your existing applications below.", "آپ پہلے سے پارٹنر ہیں۔ نیچے اپنی موجودہ درخواستیں دیکھیں۔")}
+                {isRider && <div className="mt-3"><Button onClick={() => navigate("/rider-dashboard")}>{tr("Open rider dashboard", "رائیڈر ڈیش بورڈ کھولیں")}</Button></div>}
               </div>
             ) : (
             <Tabs value={tab} onValueChange={(v) => setTab(v as PartnerType)}>

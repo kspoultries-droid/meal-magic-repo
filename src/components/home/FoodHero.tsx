@@ -49,7 +49,7 @@ const FoodHero = ({ searchQuery, onSearchChange, hideAds }: Props) => {
   useEffect(() => {
     supabase.from("promotional_ads").select("*").eq("is_active", true).order("sort_order").then(({ data }) => {
       const today = new Date().toISOString().slice(0, 10);
-      setAds(((data || []) as any[]).filter((ad) => typeof ad.image_url === "string" && ad.image_url.trim() && ad.placements?.includes("home") && ad.payment_status === "paid"
+      setAds(((data || []) as any[]).filter((ad) => typeof ad.image_url === "string" && ad.image_url.trim() && (ad.placements?.includes("home") || ad.placements?.includes("restaurant")) && ad.payment_status === "paid"
         && (!ad.start_date || ad.start_date <= today) && (!ad.end_date || ad.end_date >= today)).slice(0, MAX_SLIDES) as Ad[]);
     });
   }, []);
