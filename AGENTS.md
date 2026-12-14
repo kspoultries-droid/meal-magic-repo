@@ -61,3 +61,5 @@
 - Staff are added by phone (mapped to the phone-account auth email) or email; staff_add stays the authoritative lookup.
 - Out-of-area food/grocery: neutral OutOfAreaCard to Bazar; 10 km food radius is display-only, server decides.
 - Cancel by custody (picked_up_at), not status; arrival GPS override only 150-500 m with audited reason.
+- Customer install links offer the browser app (home-screen install) only; the APK is shown to partners/team or with ?for=partner, because side-loaded APK warnings scare customers.
+- A signed-in customer with no current or saved location reuses their latest order's pin as the browsing location; it is display convenience, the server still decides delivery.

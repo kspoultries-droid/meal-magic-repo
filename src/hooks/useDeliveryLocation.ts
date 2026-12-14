@@ -55,7 +55,18 @@ export const useDeliveryLocation = () => {
       lng: a.lng,
     }));
     setSaved(list);
-    if (!readDeliveryLocation(user.id) && list[0]) setStoredLocation(list[0], user.id);
+    if (readDeliveryLocation(user.id)) return;
+    if (list[0]) { setStoredLocation(list[0], user.id); return; }
+    // No saved address: reuse the pin of the customer's latest order so a new device does not start empty.
+    const latest = async (table: "orders" | "grocery_cart_orders") => (await supabase.from(table)
+      .select("delivery_address, delivery_lat, delivery_lng, created_at").eq("customer_id", user.id)
+      .not("delivery_lat", "is", null).not("delivery_lng", "is", null)
+      .order("created_at", { ascending: false }).limit(1).maybeSingle()).data as any;
+    const [food, shop] = await Promise.all([latest("orders"), latest("grocery_cart_orders")]);
+    const last = [food, shop].filter(Boolean).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
+    const { data: again } = await supabase.auth.getSession();
+    if (!last || again.session?.user.id !== user.id || readDeliveryLocation(user.id)) return;
+    setStoredLocation({ label: "پچھلا پتہ", address: last.delivery_address || "", lat: Number(last.delivery_lat), lng: Number(last.delivery_lng), source: "address" }, user.id);
   }, [user]);
 
   useEffect(() => {

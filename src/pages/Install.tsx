@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Download, Smartphone, ArrowLeft, Copy, Check } from "lucide-react";
 import { toast } from "sonner";
 import { captureRefFromUrl, getStoredRef } from "@/lib/referral";
+import { useAuth } from "@/hooks/useAuth";
+import { canPromptInstall, onInstallAvailability, promptInstall } from "@/lib/installPrompt";
 
 const APK_URL = "https://github.com/kspoultries-droid/meal-magic-repo/releases/latest/download/EasyLife.apk";
 
@@ -13,6 +15,17 @@ const Install = () => {
   const navigate = useNavigate();
   const [ref, setRef] = useState("");
   const [copied, setCopied] = useState(false);
+  const { isAdmin, isRestaurantOwner, isRider, isStaff, isMechanic, isServiceManager } = useAuth();
+  // APK is only for partners/team (background alerts, GPS); customers install the browser app without a file download or security warning.
+  const isPartner = isAdmin || isRestaurantOwner || isRider || isStaff || isMechanic || isServiceManager || new URLSearchParams(window.location.search).get("for") === "partner";
+  const [canInstall, setCanInstall] = useState(canPromptInstall());
+  const [installed, setInstalled] = useState(() => window.matchMedia?.("(display-mode: standalone)").matches);
+  useEffect(() => onInstallAvailability(() => setCanInstall(canPromptInstall())), []);
+  const installNow = async () => {
+    try { navigator.vibrate?.(40); } catch { /* ignore */ }
+    const ok = await promptInstall();
+    if (ok) { setInstalled(true); toast.success(tr("EasyLife added to your home screen", "ایزی لائف آپ کی ہوم اسکرین پر لگ گئی")); }
+  };
 
   useEffect(() => {
     captureRefFromUrl();
@@ -72,15 +85,30 @@ const Install = () => {
             </div>
           ) : (
             <div className="space-y-3">
-              <Button asChild className="w-full" size="lg">
-                <a href={APK_URL}>
-                  <Download className="w-5 h-5 mr-2" /> {tr("Download App (Android)", "ایپ ڈاؤن لوڈ کریں (Android)")}
-                </a>
-              </Button>
-              <p className="text-muted-foreground text-xs text-center">
-                {tr("Once the download is complete, tap the file and", "ڈاؤن لوڈ مکمل ہو تو فائل پر ٹیپ کریں اور")} <b>Install</b> {tr("press. If the phone prompts for permission, tap \"Allow\".", "دبائیں۔ فون اجازت مانگے تو \"Allow\" کر دیں۔")}
-                {ref && tr("Open the app and paste the code above while creating your account.", " ایپ کھول کر اکاؤنٹ بناتے وقت اوپر والا کوڈ paste کریں۔")}
-              </p>
+              {installed ? (
+                <Button className="w-full" size="lg" onClick={() => navigate("/")}>{tr("Open EasyLife", "ایزی لائف کھولیں")}</Button>
+              ) : canInstall ? (
+                <Button className="w-full active:scale-95 transition-transform" size="lg" onClick={installNow}>
+                  <Download className="w-5 h-5 mr-2" /> {tr("Install app — no download", "ایپ انسٹال کریں — کوئی فائل نہیں")}
+                </Button>
+              ) : (
+                <div className="p-3 rounded-lg bg-secondary text-sm space-y-1">
+                  <p className="font-semibold">{tr("Add to home screen", "ہوم اسکرین پر لگائیں")}</p>
+                  <p className="text-muted-foreground">{tr("In Chrome tap the ⋮ menu (top right) → \"Add to Home screen\" or \"Install app\".", "Chrome میں اوپر دائیں ⋮ مینو دبائیں ← \"Add to Home screen\" یا \"Install app\"۔")}</p>
+                </div>
+              )}
+              <p className="text-muted-foreground text-xs text-center">{tr("Safe and light — no file download, no security warning.", "محفوظ اور ہلکی — نہ فائل ڈاؤن لوڈ، نہ کوئی سیکیورٹی وارننگ۔")}{ref && tr(" Use the code above while creating your account.", " اکاؤنٹ بناتے وقت اوپر والا کوڈ لگائیں۔")}</p>
+              <Button variant="outline" className="w-full" onClick={() => navigate("/auth")}>{tr("Create Account / Order Now", "اکاؤنٹ بنائیں / آرڈر کریں")}</Button>
+              {isPartner && (
+                <div className="rounded-lg border p-3 space-y-2">
+                  <p className="text-xs font-semibold">{tr("Riders and shop partners", "رائیڈرز اور دکان پارٹنرز")}</p>
+                  <Button asChild variant="secondary" className="w-full">
+                    <a href={APK_URL} onClick={() => toast.success(tr("Download started — check the notification bar.", "ڈاؤن لوڈ شروع — نوٹیفکیشن بار دیکھیں۔"), { id: "apk-download" })}>
+                      <Download className="w-4 h-4 mr-2" /> {tr("Partner app (APK)", "پارٹنر ایپ (APK)")}
+                    </a>
+                  </Button>
+                </div>
+              )}
               {platform === "other" && (
                 <p className="text-muted-foreground text-xs text-center">{tr("iPhone users: open this page in Safari and select \"Add to Home Screen\".", "آئی فون والے یہ صفحہ Safari میں کھول کر \"Add to Home Screen\" کریں۔")}</p>
               )}

@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "@fontsource-variable/noto-sans-arabic";
 import "./index.css";
+import "./lib/installPrompt";
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
