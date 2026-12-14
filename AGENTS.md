@@ -61,5 +61,5 @@
 - Staff are added by phone (mapped to the phone-account auth email) or email; staff_add stays the authoritative lookup.
 - Out-of-area food/grocery: neutral OutOfAreaCard to Bazar; 10 km food radius is display-only, server decides.
 - Cancel by custody (picked_up_at), not status; arrival GPS override only 150-500 m with audited reason.
-- Install page: customers get home-screen install only; APK for partners or ?for=partner (APK warnings scare customers).
-- First-order delivery promotion is decided by food_first_order_subsidy in create_order and stored in orders.platform_delivery_subsidy; commission, minimum checks and ledger add it back so EasyLife, not the restaurant or rider, funds it.
+- Install: customers home-screen only; APK for partners/?for=partner.
+- First-order promo: food_first_order_subsidy → orders.platform_delivery_subsidy; commission/minimum/ledger add it back so EasyLife funds it.
