@@ -1,4 +1,5 @@
 import { deliveryClosed } from "@/lib/riderOperations";
+import { restaurantFoodValue } from "@/lib/firstOrderPromo";
 import { tr } from "@/lib/i18n/tr";
 import RestaurantMenuManager from "@/components/menu/RestaurantMenuManager";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -460,7 +461,7 @@ const OwnerOrdersTab = () => {
     : orders;
   const activeOrders = visible.filter((o) => !deliveryClosed(o.status));
   const doneOrders = visible.filter((o) => deliveryClosed(o.status));
-  const foodAmount = (o: any) => Math.max(0, Math.round(Number(o.total_amount || 0) - Number(o.delivery_fee || 0)));
+  const foodAmount = (o: any) => restaurantFoodValue(o);
   const dayTotal = doneOrders.reduce((s, o) => s + foodAmount(o), 0);
 
   const renderActive = (o: any) => {

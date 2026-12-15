@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { customerDeliveryCharge, deliveryIsFree } from "@/lib/firstOrderPromo";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -321,7 +322,8 @@ const OrderTracking = () => {
               <span className="font-bold shrink-0">Rs {Number(item.unit_price ?? item.price) * item.quantity}</span>
             </div>
           ))}
-          <div className="flex justify-between text-sm"><span>{L("Delivery fee", "ڈیلیوری فیس")}</span><span>Rs {order.delivery_fee_payer === "vendor" ? 0 : Number(order.delivery_fee || 0)}</span></div>
+          <div className="flex justify-between text-sm"><span>{L("Delivery fee", "ڈیلیوری فیس")}</span><span data-testid="delivery-charge" className={deliveryIsFree(order) ? "font-bold text-primary" : undefined}>{deliveryIsFree(order) ? L("Free", "مفت") : `Rs ${customerDeliveryCharge(order)}`}</span></div>
+          {Number(order.platform_delivery_subsidy) > 0 && <p className="text-xs text-primary">{L("First order gift — delivery paid by EasyLife", "پہلے آرڈر کا تحفہ — ڈیلیوری EasyLife کی طرف سے")}</p>}
           {Number(order.discount_amount) > 0 && <div className="flex justify-between text-sm text-primary"><span>{L("Discount", "رعایت")}</span><span>- Rs {Number(order.discount_amount)}</span></div>}
           <div className="flex justify-between text-base font-bold border-t pt-3"><span>{L("Total", "کل")}</span><span>Rs {Number(order.final_amount ?? order.total_amount ?? 0).toLocaleString("en-US")}</span></div>
           <p className="text-xs text-muted-foreground">{L("Payment", "ادائیگی")}: {order.payment_method === "cod" || !order.payment_method ? L("Cash on delivery", "ڈیلیوری پر نقد") : order.payment_method}</p>

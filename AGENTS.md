@@ -61,3 +61,5 @@
 - Cancel by custody (picked_up_at), not status; arrival GPS override only 150-500 m with audited reason.
 - Install: customers home-screen only; APK for partners/?for=partner.
 - First-order promo: food_first_order_subsidy → orders.platform_delivery_subsidy; commission/minimum/ledger add it back so EasyLife funds it.
+- Referral codes: captured at app start on any URL, claimed by ReferralClaimer after sign-in; reward identity is the account phone.
+- Password reset reads the email link before the auth client consumes it (lib/recoveryLink).

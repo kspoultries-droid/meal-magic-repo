@@ -1,5 +1,6 @@
 /** Renders a receipt as a monochrome-friendly PNG so Bluetooth thermal printer apps (RawBT) print Urdu correctly. */
 import type { ReceiptKind } from "./receiptPrint";
+import { customerDeliveryCharge, deliveryIsFree } from "./firstOrderPromo";
 
 export type ReceiptLine = { text: string; right?: string; size?: number; bold?: boolean; center?: boolean; rule?: boolean };
 
@@ -19,7 +20,7 @@ export const receiptLines = (order: any, kind: ReceiptKind, opts: { restaurantNa
   if (kind === "bill") {
     const total = Number(order.total_amount || 0);
     const tax = opts.taxPercent ? Math.round((total * opts.taxPercent) / (100 + opts.taxPercent)) : 0;
-    L.push({ text: "ڈلیوری", right: String(Math.round(Number(order.delivery_fee || 0))) });
+    L.push({ text: "ڈلیوری", right: deliveryIsFree(order) ? "مفت" : String(customerDeliveryCharge(order)) });
     if (tax) L.push({ text: `ٹیکس (${opts.taxPercent}% شامل)`, right: String(tax) });
     L.push({ text: "کل", right: `Rs ${Math.round(total)}`, size: 32, bold: true });
     L.push({ text: order.payment_method === "cod" ? "نقد ادائیگی" : order.payment_method || "", center: true });

@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { supabase } from "@/integrations/supabase/client";
 import { Gift, User } from "lucide-react";
-import { captureRefFromUrl, getStoredRef } from "@/lib/referral";
+import { captureRefFromUrl, clearStoredRef, getStoredRef } from "@/lib/referral";
 import { tr } from "@/lib/i18n/tr";
 import { normalizePkMobile, otpErrorText, sendOtp, verifyOtpLink, verifyOtpLogin } from "@/lib/phoneOtp";
 
@@ -95,6 +95,7 @@ export default function PhoneOtpForm({ purpose, initialPhone = "", onDone }: Pro
           if (refError) { setError(/own code/i.test(refError.message) ? tr("You cannot use your own code", "آپ اپنا کوڈ استعمال نہیں کر سکتے") : tr("Referral code not found — check it or leave it empty", "ریفرل کوڈ درست نہیں — دوبارہ دیکھیں یا خالی چھوڑ دیں")); return; }
         }
       }
+      clearStoredRef();
       onDone(sentPhone.current, true);
     } catch { setError(otpErrorText("server_error")); } finally { setBusy(false); }
   };

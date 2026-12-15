@@ -63,7 +63,7 @@ const Auth = () => {
           email,
           password,
           options: {
-            data: { full_name: fullName, referral_code: referralCode.trim() || undefined },
+            data: { full_name: fullName, referral_code: referralCode.trim().toUpperCase() || undefined },
             emailRedirectTo: window.location.origin,
           },
         });

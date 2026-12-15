@@ -6044,6 +6044,7 @@ export type Database = {
         Returns: number
       }
       my_permissions: { Args: Record<PropertyKey, never>; Returns: string[] }
+      my_referral_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       notify_user: {
         Args: {
           _body: string

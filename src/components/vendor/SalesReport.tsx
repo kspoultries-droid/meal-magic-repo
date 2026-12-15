@@ -1,4 +1,5 @@
 import { tr } from "@/lib/i18n/tr";
+import { restaurantFoodValue } from "@/lib/firstOrderPromo";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -42,7 +43,7 @@ const SalesReport = () => {
 
     const [{ data: foodOrders }, { data: gOrders }] = await Promise.all([
       restIds.length
-        ? supabase.from("orders").select("id, total_amount, delivery_fee, created_at")
+        ? supabase.from("orders").select("id, total_amount, delivery_fee, platform_delivery_subsidy, created_at")
             .in("restaurant_id", restIds).in("status", DELIVERED).gte("created_at", since)
         : Promise.resolve({ data: [] as any[] }),
       storeIds.length
@@ -72,8 +73,8 @@ const SalesReport = () => {
 
     const rows: OrderRow[] = [
       ...(foodOrders || []).map((o: any) => ({
-        total: Number(o.total_amount || 0),
-        net: Math.max(0, Number(o.total_amount || 0) - Number(o.delivery_fee || 0)),
+        total: Number(o.total_amount || 0) + Number(o.platform_delivery_subsidy || 0),
+        net: restaurantFoodValue(o),
         at: new Date(o.created_at),
         items: itemsByOrder.get(o.id) || [],
       })),

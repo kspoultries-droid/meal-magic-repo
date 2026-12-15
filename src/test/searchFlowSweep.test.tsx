@@ -52,6 +52,6 @@ describe("name-search candidate preservation", () => {
     rows.current=[...Array.from({length:20},(_,i)=>({id:`other-${i}`,name:"Milk"})),{id:"sugar",name:"Sugar",price:160,image_url:null}];
     fireEvent.change(screen.getByRole("textbox",{name:"Search business or item"}),{target:{value:"suger"}});
     fireEvent.click(await screen.findByRole("button",{name:"Sugar Rs 160"}));
-    await waitFor(()=>expect(pick).toHaveBeenCalledWith(expect.objectContaining({id:"sugar",price:160}),true));
+    await waitFor(()=>expect(pick).toHaveBeenCalledWith(expect.objectContaining({id:"sugar",originalPrice:160,price:null}),true));
   });
 });

@@ -1,3 +1,4 @@
+import { customerDeliveryCharge, deliveryIsFree } from "./firstOrderPromo";
 /** Receipt documents never navigate the WebView or open a popup. */
 const esc = (s: unknown) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] ?? c));
@@ -32,7 +33,7 @@ ${kind === "bill" && opts.ntn ? `<div class="c">NTN: ${esc(opts.ntn)}</div>` : "
 <div class="c big">#${esc(String(order.id).slice(0, 6).toUpperCase())}</div>
 <div class="c">${esc(created)}</div><hr>${rows}<hr>
 ${order.special_instructions ? `<div><b>ہدایات:</b> ${esc(order.special_instructions)}</div><hr>` : ""}
-${kind === "bill" ? `<div class="r"><span>ڈلیوری</span><span>${Math.round(Number(order.delivery_fee || 0))}</span></div>
+${kind === "bill" ? `<div class="r"><span>ڈلیوری</span><span>${deliveryIsFree(order) ? "مفت" : customerDeliveryCharge(order)}</span></div>
 ${tax ? `<div class="r"><span>ٹیکس (${opts.taxPercent}% شامل)</span><span>${tax}</span></div>` : ""}
 <div class="r big"><span>کل</span><span>Rs ${Math.round(total)}</span></div>
 <div class="c">${esc(order.payment_method === "cod" ? "نقد ادائیگی" : order.payment_method || "")}</div><hr><div class="c">شکریہ — Easy Life</div>` : ""}

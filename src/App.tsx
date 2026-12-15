@@ -21,6 +21,7 @@ import { SmartAppBanner } from "@/components/common/SmartAppBanner";
 import { RoleStartRedirect } from "@/components/common/RoleStartRedirect";
 import { RiderLocationProvider } from "@/contexts/RiderLocationContext";
 import ShoppingLogin from "@/components/common/ShoppingLogin";
+import { ReferralClaimer } from "@/components/common/ReferralClaimer";
 
 
 // Auto-reload once when a lazy chunk fails to load (typically after a redeploy
@@ -191,6 +192,7 @@ const App = () => (
               <RoutePrefetcher />
               <SmartAppBanner />
               <ShoppingLogin />
+              <ReferralClaimer />
               <PullToRefresh />
               <RoleStartRedirect />
               <CartDrawer />

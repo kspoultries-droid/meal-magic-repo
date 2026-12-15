@@ -15,3 +15,7 @@ export function getStoredRef(): string {
 export function shareLink(code?: string | null) {
   return code ? `${SHARE_BASE}?ref=${encodeURIComponent(code)}` : SHARE_BASE;
 }
+
+export function clearStoredRef() {
+  try { localStorage.removeItem(KEY); } catch {}
+}

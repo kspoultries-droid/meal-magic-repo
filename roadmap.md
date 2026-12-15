@@ -1,3 +1,11 @@
+# Current request — Small tasks before launch (APK, data cleanup, SMS, payments stay last)
+- [x] Referral code remembered from any page link and claimed after any sign-in; reward now uses the account phone (0137). 6 isolated SQL tests + browser checks passed.
+- [x] Password reset: form opens at once from the email link, saves under timeouts, expired link offers a new one in place. Browser-checked with intercepted saves; a real email round trip on the phone is unverified.
+- [x] Free first delivery shown as free on tracking and receipts; restaurant sales keep full food value. Vitest + browser on the real subsidised order.
+- [x] Profile: UID kept, referral code/copy/share and friends tracker; fingerprint hidden where unsupported.
+- [ ] Missed Rs 100 for the delivered Hareem Alia order waits on the owner's answer; coins stay visible unless the owner says hide.
+- [ ] Google sign-in returning to the login screen: cause not established; needs the on-phone error or a fresh recording.
+
 # Current request — Provider cash capacity
 - [x] Admin-confirmed cash custody and received-remittance journal; no automatic capture, commission or payout.
 - [x] Shared serialized new-assignment/acceptance cash capacity guard; preserve ongoing work and cancellations.
