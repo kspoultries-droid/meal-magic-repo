@@ -1,3 +1,9 @@
+# Current request — Operations cleanup
+- [x] Separate business location requests from complaints with server-filtered pages and preserved authorization, including legacy no-GPS requests.
+- [x] Keep external delivery and audit records available in secondary expandable sections; rider title now identifies a report, not a hardcoded live count.
+- [x] Close only the 2 exact QA relocation tickets, preserving records and business locations.
+- [x] 568 tests / 115 suites passed; real authenticated EN/UR × 411/1280px complaints/location/history/dispatch/audit/rider/support checks passed. Failed ticket writes intercepted: drafts retained, no real request resolved by browser. Only 2 exact approved QA tickets closed; 7 open location requests and 2 complaints retained. No live orders, finances or pins changed.
+
 # Current request — Small tasks before launch (APK, data cleanup, SMS, payments stay last)
 - [x] Referral code remembered from any page link and claimed after any sign-in; reward now uses the account phone (0137). 6 isolated SQL tests + browser checks passed.
 - [x] Password reset: form opens at once from the email link, saves under timeouts, expired link offers a new one in place. Browser-checked with intercepted saves; a real email round trip on the phone is unverified.

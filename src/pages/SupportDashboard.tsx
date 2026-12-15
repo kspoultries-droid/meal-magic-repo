@@ -142,7 +142,8 @@ const SupportDashboard = () => {
         </div>
 
         <Tabs defaultValue="food">
-          <TabsList className="w-full grid grid-cols-4">
+          <TabsList className="w-full h-auto flex justify-start overflow-x-auto">
+            <TabsTrigger value="locations" className="text-xs">{tr("Location requests", "مقام کی درخواستیں")}</TabsTrigger>
             <TabsTrigger value="tickets" className="text-xs">{tr("🆘 Complaints", "🆘 شکایات")}</TabsTrigger>
             <TabsTrigger value="food" className="text-xs">🍔 {t("sup.foodOrders")}</TabsTrigger>
             <TabsTrigger value="grocery" className="text-xs">🛒 {t("admin.grocery")}</TabsTrigger>
@@ -150,6 +151,7 @@ const SupportDashboard = () => {
           </TabsList>
 
           <TabsContent value="tickets"><TicketsQueue /></TabsContent>
+          <TabsContent value="locations"><TicketsQueue locations /></TabsContent>
 
           {/* Food Orders */}
           <TabsContent value="food">

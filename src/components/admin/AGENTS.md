@@ -24,3 +24,8 @@
 - Post-departure inspection refunds use the active-admin review RPC: worker fault refunds fully, customer-cancellation expenses need private evidence, and retained amounts stay held rather than becoming automatic income or payout.
 - ServiceCashControl uses active-admin custody RPCs, exact returned provider/booking/amount and revision checks; changing any attested field resets confirmation, and immediate locks retain failed drafts. Custody never captures payments or authorizes payouts.
 - Item ads take the catalog price as the original price and link restaurant dishes as /restaurant/:id?dish=:itemId, which opens and highlights that dish; admin-made ads default to paid, and the food page reads both "home" and legacy "restaurant" placements.
+
+# Operations presentation
+
+- Support tickets are server-filtered into complaints and business-location requests by their reserved description prefix, including legacy requests without GPS; location review never changes pins when closing a ticket.
+- Operations retains audit and external delivery tools in secondary expandable sections; preserve existing staff access and action authorization.

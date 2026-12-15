@@ -17,7 +17,7 @@ import RiderCityRequests from "@/components/admin/RiderCityRequests";
 import { AdminListTools, AdminPagination } from "@/components/admin/AdminListTools";
 import LanguageSwitcher from "@/components/common/LanguageSwitcher";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -72,7 +72,9 @@ const AdminDashboard = () => {
   const { t } = useLanguage();
   const [recordQuery, setRecordQuery] = useState("");
   const [pendingRemittances, setPendingRemittances] = useState(0);
-  const [tab, setTab] = useState("overview");
+  const location = useLocation();
+  const [tab, setTab] = useState(location.pathname === "/operations" ? "operations" : "overview");
+  const [recordsOpen, setRecordsOpen] = useState(false);
   const [teamTab, setTeamTab] = useState("team");
   const [opsTab, setOpsTab] = useState("orders");
   const [partnersTab, setPartnersTab] = useState("applications");
@@ -84,7 +86,7 @@ const AdminDashboard = () => {
     setRecordQuery(query);
     setTab(section);
     if (sub) {
-      if (section === "operations") setOpsTab(sub);
+      if (section === "operations") { setOpsTab(sub === "audit" ? "orders" : sub); if (sub === "audit") setRecordsOpen(true); }
       else if (section === "partners") setPartnersTab(sub);
       else if (section === "finance") setFinanceTab(sub);
       else if (section === "content") setContentTab(sub);
@@ -137,7 +139,7 @@ const AdminDashboard = () => {
           {isAdmin && <AdminSearch onNavigate={goto} />}
           <NotificationBell />
           <LanguageSwitcher />
-          {can("orders") && <Button variant="default" size="sm" onClick={() => navigate("/operations")}>{tr("Operations", "آپریشنز")}</Button>}{can("support") && <Button variant="outline" size="sm" onClick={() => navigate("/support-dashboard")}>{tr("Complaints", "شکایات")}</Button>}
+          {can("orders") && <Button variant="default" size="sm" onClick={() => goto("operations", "orders")}>{tr("Operations", "آپریشنز")}</Button>}{can("support") && <Button variant="outline" size="sm" onClick={() => navigate("/support-dashboard")}>{tr("Complaints", "شکایات")}</Button>}
           <Button variant="outline" size="sm" onClick={() => navigate("/")}>🏠 {t("common.home")}</Button>
           <span className="hidden text-xs text-muted-foreground lg:inline">{user?.email}</span>
           <Button variant="outline" size="sm" onClick={() => { signOut(); navigate("/"); }}>
@@ -152,7 +154,7 @@ const AdminDashboard = () => {
             <TabsTrigger value="work" className="h-8 shrink-0 gap-1.5 px-3 text-xs"><Clock3 className="size-3.5" />{tr("Today's Tasks", "آج کا کام")}</TabsTrigger>
             {isAdmin && <TabsTrigger value="overview" className="h-8 shrink-0 gap-1.5 rounded-md px-3 text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><LayoutDashboard className="h-3.5 w-3.5" /> {t("admin.commandCenter")}</TabsTrigger>}
             {work.operations.length > 0 && <TabsTrigger value="operations" className="h-8 shrink-0 gap-1.5 rounded-md px-3 text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><ShoppingBag className="h-3.5 w-3.5" /> {t("admin.operations")}</TabsTrigger>}
-            {(can("partners") || can("riders")) && <TabsTrigger value="partners" className="h-8 shrink-0 gap-1.5 rounded-md px-3 text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Store className="h-3.5 w-3.5" /> {t("admin.partners")}</TabsTrigger>}
+            {(can("partners") || can("riders") || can("support")) && <TabsTrigger value="partners" className="h-8 shrink-0 gap-1.5 rounded-md px-3 text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Store className="h-3.5 w-3.5" /> {t("admin.partners")}</TabsTrigger>}
             {isAdmin && <TabsTrigger value="people" className="h-8 shrink-0 gap-1.5 rounded-md px-3 text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Users className="h-3.5 w-3.5" /> {t("admin.people")}</TabsTrigger>}
             {can("finance") && <TabsTrigger value="finance" className="relative h-8 shrink-0 gap-1.5 rounded-md px-3 text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Ticket className="h-3.5 w-3.5" /> {t("admin.finance")}{pendingRemittances > 0 && <Badge className="h-4 min-w-4 justify-center px-1 text-[10px]">{pendingRemittances}</Badge>}</TabsTrigger>}
             {can("content") && <TabsTrigger value="content" className="h-8 shrink-0 gap-1.5 rounded-md px-3 text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Megaphone className="h-3.5 w-3.5" /> {t("admin.content")}</TabsTrigger>}
@@ -165,16 +167,18 @@ const AdminDashboard = () => {
 
           {work.operations.length > 0 && <TabsContent value="operations" className="admin-compact">
             <Tabs value={opsTab} onValueChange={value => { setRecordQuery(""); setOpsTab(value); }}>
-              <TabsList className="admin-subtabs mb-3 flex h-auto w-full justify-start gap-1 overflow-x-auto no-scrollbar bg-muted/60 p-1">{work.operations.includes("orders") && <TabsTrigger value="orders">{t("common.orders")}</TabsTrigger>}{work.operations.includes("grocery-dispatch") && <TabsTrigger value="grocery-dispatch">{t("admin.dispatch")}</TabsTrigger>}{work.operations.includes("rider-supervision") && <TabsTrigger value="rider-supervision">{tr("Rider Monitoring", "رائیڈر نگرانی")}</TabsTrigger>}{work.operations.includes("photo-orders") && <TabsTrigger value="photo-orders">{t("admin.photoOrders")}</TabsTrigger>}{work.operations.includes("audit") && <TabsTrigger value="audit">{t("admin.auditLog")}</TabsTrigger>}{can("support") && <TabsTrigger value="support">{tr("Complaints", "شکایات")}</TabsTrigger>}</TabsList>
-              {work.operations.includes("orders") && <TabsContent value="orders"><OrdersTab initialQuery={recordQuery} /></TabsContent>}{work.operations.includes("grocery-dispatch") && <TabsContent value="grocery-dispatch"><PartnerDeliveryJobs /><GroceryDispatchTab initialQuery={recordQuery} /></TabsContent>}{work.operations.includes("rider-supervision") && <TabsContent value="rider-supervision"><RiderOperationsPanel /></TabsContent>}{work.operations.includes("photo-orders") && <TabsContent value="photo-orders"><PhotoOrdersTab initialQuery={recordQuery} /></TabsContent>}{work.operations.includes("audit") && <TabsContent value="audit"><AuditLogTab /></TabsContent>}
+              <TabsList className="admin-subtabs mb-3 flex h-auto w-full justify-start gap-1 overflow-x-auto no-scrollbar bg-muted/60 p-1">{work.operations.includes("orders") && <TabsTrigger value="orders">{t("common.orders")}</TabsTrigger>}{work.operations.includes("grocery-dispatch") && <TabsTrigger value="grocery-dispatch">{t("admin.dispatch")}</TabsTrigger>}{work.operations.includes("rider-supervision") && <TabsTrigger value="rider-supervision">{tr("Rider Monitoring", "رائیڈر نگرانی")}</TabsTrigger>}{work.operations.includes("photo-orders") && <TabsTrigger value="photo-orders">{t("admin.photoOrders")}</TabsTrigger>}{can("support") && <TabsTrigger value="support">{tr("Complaints", "شکایات")}</TabsTrigger>}</TabsList>
+              {work.operations.includes("orders") && <TabsContent value="orders"><OrdersTab initialQuery={recordQuery} /></TabsContent>}{work.operations.includes("grocery-dispatch") && <TabsContent value="grocery-dispatch"><GroceryDispatchTab initialQuery={recordQuery} /><details className="mt-4 rounded-lg border p-3"><summary className="cursor-pointer text-sm font-medium">{tr("External delivery requests", "بیرونی ڈیلیوری درخواستیں")}</summary><PartnerDeliveryJobs /></details></TabsContent>}{work.operations.includes("rider-supervision") && <TabsContent value="rider-supervision"><RiderOperationsPanel /></TabsContent>}{work.operations.includes("photo-orders") && <TabsContent value="photo-orders"><PhotoOrdersTab initialQuery={recordQuery} /></TabsContent>}
               {can("support") && <TabsContent value="support"><TicketsQueue /></TabsContent>}
             </Tabs>
+            {work.operations.includes("audit") && <details className="mt-4 rounded-lg border p-3" open={recordsOpen} onToggle={event => setRecordsOpen(event.currentTarget.open)}><summary className="cursor-pointer text-sm font-medium">{tr("Operations records", "آپریشنز ریکارڈ")}</summary>{recordsOpen && <div className="mt-3"><AuditLogTab /></div>}</details>}
           </TabsContent>}
 
-          {work.partners.length > 0 && <TabsContent value="partners" className="admin-compact">
+          {(work.partners.length > 0 || can("support")) && <TabsContent value="partners" className="admin-compact">
             <Tabs value={partnersTab} onValueChange={value => { setRecordQuery(""); setPartnersTab(value); }}>
-              <TabsList className="admin-subtabs mb-3 flex h-auto w-full justify-start gap-1 overflow-x-auto no-scrollbar bg-muted/60 p-1">{work.partners.includes("applications") && <TabsTrigger value="applications">{t("admin.applications")}</TabsTrigger>}{work.partners.includes("restaurants") && <TabsTrigger value="restaurants">{t("admin.restaurants")}</TabsTrigger>}{work.partners.includes("riders") && <TabsTrigger value="riders">{t("admin.riders")}</TabsTrigger>}{work.partners.includes("grocery") && <TabsTrigger value="grocery">{t("admin.grocery")}</TabsTrigger>}{work.partners.includes("services") && <TabsTrigger value="services">{t("admin.services")}</TabsTrigger>}{work.partners.includes("wholesale-cats") && <TabsTrigger value="wholesale-cats">{t("admin.bazarCats")}</TabsTrigger>}</TabsList>
+              <TabsList className="admin-subtabs mb-3 flex h-auto w-full justify-start gap-1 overflow-x-auto no-scrollbar bg-muted/60 p-1">{work.partners.includes("applications") && <TabsTrigger value="applications">{t("admin.applications")}</TabsTrigger>}{work.partners.includes("restaurants") && <TabsTrigger value="restaurants">{t("admin.restaurants")}</TabsTrigger>}{work.partners.includes("riders") && <TabsTrigger value="riders">{t("admin.riders")}</TabsTrigger>}{work.partners.includes("grocery") && <TabsTrigger value="grocery">{t("admin.grocery")}</TabsTrigger>}{work.partners.includes("services") && <TabsTrigger value="services">{t("admin.services")}</TabsTrigger>}{work.partners.includes("wholesale-cats") && <TabsTrigger value="wholesale-cats">{t("admin.bazarCats")}</TabsTrigger>}{can("support") && <TabsTrigger value="locations">{tr("Location requests", "مقام کی درخواستیں")}</TabsTrigger>}</TabsList>
               {work.partners.includes("applications") && <TabsContent value="applications"><ApplicationsTab /></TabsContent>}{work.partners.includes("restaurants") && <TabsContent value="restaurants"><RestaurantsTab initialQuery={recordQuery} /></TabsContent>}{work.partners.includes("riders") && <TabsContent value="riders"><RidersTab onPay={id => goto("finance", "rider-pay", id)} /></TabsContent>}{work.partners.includes("grocery") && <TabsContent value="grocery"><GroceryTab initialQuery={recordQuery} /></TabsContent>}{work.partners.includes("services") && <TabsContent value="services"><ServicesTab /></TabsContent>}{work.partners.includes("wholesale-cats") && <TabsContent value="wholesale-cats"><WholesaleCategoriesTab /></TabsContent>}
+              {can("support") && <TabsContent value="locations"><TicketsQueue locations /></TabsContent>}
             </Tabs>
           </TabsContent>}
 
