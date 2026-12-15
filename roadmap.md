@@ -4,7 +4,7 @@
 - [x] Free first delivery shown as free on tracking and receipts; restaurant sales keep full food value. Vitest + browser on the real subsidised order.
 - [x] Profile: UID kept, referral code/copy/share and friends tracker; fingerprint hidden where unsupported.
 - [x] Missed Rs 100 not credited: the owner confirmed that order was a test, so only future orders earn the reward.
-- [ ] Coins stay visible unless the owner says hide.
+- [x] Coins stay visible: the owner confirmed daily-visit coins should keep showing as before.
 - [ ] Google sign-in returning to the login screen: cause not established; needs the on-phone error or a fresh recording.
 
 # Current request — Provider cash capacity
