@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { FIRST_ORDER_MIN } from "@/lib/firstOrderPromo";
 import FirstOrderHint from "@/components/checkout/FirstOrderHint";
+import FarAwayNotice from "@/components/checkout/FarAwayNotice";
 import { useCart } from "@/contexts/CartContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -649,6 +650,7 @@ const Checkout = () => {
                 </label>
               </>
             )}
+            <FarAwayNotice pin={coords} onChangeAddress={() => setLocSheetOpen(true)} />
             {coords && (
               <p className="text-xs text-primary font-semibold">📍 GPS: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}</p>
             )}

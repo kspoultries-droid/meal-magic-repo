@@ -1,3 +1,7 @@
+# Current request — Far-address notice and wallet receipt
+- [x] Checkout asks for confirmation when the phone is over 25 km from the delivery pin; advisory only, no new location prompt. Vitest + browser (Sukkur shown, RYK quiet).
+- [x] Admin wallet receipt image opens; neutral guidance and a reference-mismatch hint replace the red text. Browser-checked on the real pending request; approve not clicked, no money changed.
+
 # Current request — Operations cleanup
 - [x] Separate business location requests from complaints with server-filtered pages and preserved authorization, including legacy no-GPS requests.
 - [x] Keep external delivery and audit records available in secondary expandable sections; rider title now identifies a report, not a hardcoded live count.
