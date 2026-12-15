@@ -8,6 +8,7 @@ import LocationSheet from "@/components/location/LocationSheet";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { shopStatusStep } from "@/lib/shopOrders";
 import { deliveryPresentation } from "@/lib/deliveryPresentation";
+import { orderCashDue, orderWalletPaid } from "@/lib/walletPay";
 
 const OrderConfirmation = () => {
   const { type, id } = useParams<{ type: string; id: string }>();
@@ -90,6 +91,8 @@ const OrderConfirmation = () => {
               {isGrocery && <p className="flex items-center gap-1.5 pb-1 font-semibold"><DeliveryIcon className="h-4 w-4 text-primary"/>{delivery.label}</p>}
               <div className="flex justify-between"><span className="text-muted-foreground">{t("common.total")}</span><span className="font-extrabold text-primary text-base">Rs {order.final_amount ?? order.total_amount}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">{t("conf.payment")}</span><span className="font-semibold uppercase">{order.payment_method || "COD"}</span></div>
+              {orderWalletPaid(order) > 0 && <div className="flex justify-between text-primary"><span>{L("Paid from wallet", "والیٹ سے ادا")}</span><span className="font-semibold">− Rs {orderWalletPaid(order)}</span></div>}
+              {orderWalletPaid(order) > 0 && <div className="flex justify-between"><span className="text-muted-foreground">{L("Cash on delivery", "ڈیلیوری پر نقد")}</span><span className="font-semibold">Rs {orderCashDue(order)}</span></div>}
               <div className="flex items-start gap-1.5 pt-1">
                 <MapPin className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
                 <span className="min-w-0 flex-1 text-muted-foreground">{order.delivery_address || t("conf.noAddress")}</span>

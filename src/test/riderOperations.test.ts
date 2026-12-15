@@ -44,6 +44,10 @@ describe("supervised rider operations", () => {
   it("uses final grocery amount for actual cash collection", () => {
     expect(deliveryCash({ total_amount: 1500, final_amount: 1420, payment_method: "cod" })).toBe(1420);
   });
+  it("leaves out the part the customer paid from the wallet", () => {
+    expect(deliveryCash({ total_amount: 1900, wallet_paid: 100, payment_method: "cod" })).toBe(1800);
+    expect(deliveryCash({ total_amount: 1900, wallet_paid: 1900, payment_method: "cod" })).toBe(0);
+  });
   it("does not collect cash on prepaid orders", () => {
     expect(deliveryCash({ total_amount: 1500, payment_method: "card" })).toBe(0);
   });

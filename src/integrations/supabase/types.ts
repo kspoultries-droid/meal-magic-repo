@@ -2172,6 +2172,7 @@ export type Database = {
           updated_at: string | null
           vehicle_type_id: string | null
           voucher_code: string | null
+          wallet_paid: number
         }
         ComputedFields: never
         Insert: {
@@ -2222,6 +2223,7 @@ export type Database = {
           updated_at?: string | null
           vehicle_type_id?: string | null
           voucher_code?: string | null
+          wallet_paid?: number
         }
         Update: {
           accepted_at?: string | null
@@ -2271,6 +2273,7 @@ export type Database = {
           updated_at?: string | null
           vehicle_type_id?: string | null
           voucher_code?: string | null
+          wallet_paid?: number
         }
         Relationships: [
           {
@@ -5598,6 +5601,7 @@ export type Database = {
         Args: { _code: string; _kind: string; _order_id: string }
         Returns: Json
       }
+      apply_wallet_to_order: { Args: { _order_id: string }; Returns: number }
       approve_partner_application: {
         Args: { _application_id: string }
         Returns: undefined

@@ -11,8 +11,9 @@ export function riderPresenceFresh(rider: { is_available?: boolean; is_suspended
   return !!rider.is_available && !rider.is_suspended && withinPresence(rider.last_seen_at, now) && withinPresence(rider.location_updated_at, now);
 }
 export function groceryReady(status: string) { return ["ready", "ready_for_pickup"].includes(status); }
-export function deliveryCash(order: { payment_method?: string | null; total_amount?: number | string | null; final_amount?: number | string | null }) {
-  return (order.payment_method || "cod").toLowerCase() === "cod" ? Number(order.final_amount ?? order.total_amount ?? 0) : 0;
+export function deliveryCash(order: { payment_method?: string | null; total_amount?: number | string | null; final_amount?: number | string | null; wallet_paid?: number | string | null }) {
+  // the part already paid from the customer wallet is never collected at the door
+  return (order.payment_method || "cod").toLowerCase() === "cod" ? Math.max(0, Number(order.final_amount ?? order.total_amount ?? 0) - (Number(order.wallet_paid) || 0)) : 0;
 }
 export function nextDeliveryAction(kind: string, status: string, stage = "assigned") {
   if (deliveryClosed(status) || stage === "return_pending") return null;

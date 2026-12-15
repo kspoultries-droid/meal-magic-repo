@@ -6,6 +6,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { FIRST_ORDER_MIN } from "@/lib/firstOrderPromo";
 import FirstOrderHint from "@/components/checkout/FirstOrderHint";
 import FarAwayNotice from "@/components/checkout/FarAwayNotice";
+import WalletPayOption from "@/components/checkout/WalletPayOption";
+import { useWalletBalance } from "@/hooks/useWalletBalance";
+import { walletSplit } from "@/lib/walletPay";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCart } from "@/contexts/CartContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,6 +38,9 @@ const Checkout = () => {
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("cod");
+  const [useWallet, setUseWallet] = useState(true);
+  const { data: walletBalance = 0 } = useWalletBalance(user?.id);
+  const queryClient = useQueryClient();
   const [cities, setCities] = useState<any[]>([]);
   const [selectedCity, setSelectedCity] = useState("");
   const [deliveryFee, setDeliveryFee] = useState(0);
@@ -449,6 +456,11 @@ const Checkout = () => {
 
         if (orderError) throw orderError;
         await redeemVoucherOnOrder("food", orderId);
+        if (walletPay.wallet > 0) {
+          const { data: paid, error: walletError } = await supabase.rpc("apply_wallet_to_order", { _order_id: orderId });
+          if (walletError || !Number(paid)) toast.warning(L("Wallet could not be used; please pay the full bill in cash.", "والیٹ استعمال نہیں ہو سکا؛ پورا بل نقد ادا کریں۔"));
+          void queryClient.invalidateQueries({ queryKey: ["wallet-balance"] });
+        }
         toast.success(L("Order placed successfully! 🎉", "آرڈر کامیابی سے دیا گیا! 🎉"));
         clearCart();
         navigate(`/order-confirmation/food/${orderId}`);
@@ -461,6 +473,9 @@ const Checkout = () => {
   };
 
   const grandTotal = Math.max(0, totalPrice + (freeLeft === 0 ? 0 : deliveryFee - firstOrderSubsidy) - (voucher?.discount || 0));
+  // Wallet payment is offered on food orders only; the server takes the real amount from the saved bill.
+  const canUseWallet = isRestaurantOrder && Math.floor(walletBalance) >= 1;
+  const walletPay = walletSplit(walletBalance, grandTotal, canUseWallet && useWallet);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background via-secondary/20 to-background pb-32">
@@ -587,6 +602,7 @@ const Checkout = () => {
               <span className="font-extrabold text-foreground">{t("checkout.payable")}</span>
               <span className="text-2xl font-extrabold text-primary">Rs {grandTotal}</span>
             </div>
+            {canUseWallet && <WalletPayOption balance={walletBalance} wallet={walletPay.wallet} cash={walletPay.cash} checked={useWallet} onChange={setUseWallet} />}
           </div>
         </div>
 
@@ -746,8 +762,8 @@ const Checkout = () => {
       <div className="fixed inset-x-0 bottom-0 z-[70] border-t border-border/50 bg-background/95 px-4 py-2.5 pb-[calc(env(safe-area-inset-bottom)+10px)] shadow-elegant backdrop-blur-xl">
         <div className="container mx-auto max-w-2xl flex items-center gap-3">
           <div className="flex-1">
-            <p className="text-[10px] text-muted-foreground">{t("checkout.payable")}</p>
-            <p className="text-lg font-extrabold text-primary leading-tight">Rs {grandTotal}</p>
+            <p className="text-[10px] text-muted-foreground">{walletPay.wallet > 0 ? L("Cash on delivery", "ڈیلیوری پر نقد") : t("checkout.payable")}</p>
+            <p className="text-lg font-extrabold text-primary leading-tight">Rs {walletPay.wallet > 0 ? walletPay.cash : grandTotal}</p>
           </div>
           <Button className="flex-[2] h-12 text-base font-extrabold bg-gradient-primary shadow-glow hover:shadow-elegant hover:scale-[1.02] transition-all" disabled={submitting || belowFoodMinimum || ((isGroceryOrder || isRestaurantOrder) && (quoteLoading || !!quoteError || !deliveryQuote || deliveryQuote.needs_quote))} onClick={placeOrder}>
             {submitting ? t("checkout.placing") : `${t("checkout.placeOrder")} ✓`}

@@ -9,7 +9,7 @@ import { MapPin, PackageCheck, Home, Check, AlertTriangle, Loader2 } from "lucid
 import { toast } from "sonner";
 import { deliveryCash, nextDeliveryAction } from "@/lib/riderOperations";
 
-type Order = { id: string; status: string; delivery_stage?: string; payment_method?: string | null; final_amount?: number | string | null; total_amount?: number | string | null; delivery_failure_reason?: string | null; accepted_at?: string | null; created_at?: string | null; prep_minutes?: number | null; ready_at?: string | null };
+type Order = { id: string; status: string; delivery_stage?: string; payment_method?: string | null; final_amount?: number | string | null; total_amount?: number | string | null; wallet_paid?: number | string | null; delivery_failure_reason?: string | null; accepted_at?: string | null; created_at?: string | null; prep_minutes?: number | null; ready_at?: string | null };
 const steps = ["assigned", "arrived_pickup", "picked_up", "arrived_customer", "delivered"];
 const labels = [tr("Arrived at store", "دکان پہنچا"), tr("Order picked up", "سامان اٹھایا"), tr("At door", "دروازے پر"), tr("Completed", "مکمل")];
 const actions = {
@@ -59,6 +59,7 @@ export default function RiderDeliveryActions({ order, kind, onChanged }: { order
     {kind === "food" && order.status === "delivering" && ["assigned", "arrived_pickup"].includes(stage) && <p className="rounded-md border bg-primary/10 p-2 text-xs font-bold text-primary">{tr("Food is ready — pick up immediately", "کھانا تیار ہے — فوراً پک اَپ کریں")}</p>}
     {kind === "food" && action === "pickup" && <p role="note" className="rounded-md border bg-warning/10 p-2 text-xs font-bold text-warning">{tr("Confirm only after the packed food is physically in your hands. A preparation estimate is not proof of handover.", "صرف پیک شدہ کھانا اپنے ہاتھ میں لینے کے بعد تصدیق کریں۔ تیاری کا متوقع وقت سامان کی وصولی کا ثبوت نہیں۔")}</p>}
     <p className="text-xs font-bold">{tr("Cash collection: Rs", "نقد وصولی / Cash: Rs")} {due}</p>
+    {Number(order.wallet_paid) > 0 && <p data-testid="rider-wallet-note" className="text-xs font-semibold text-primary">{tr(`Rs ${Number(order.wallet_paid)} already paid from wallet — collect only Rs ${due}`, `Rs ${Number(order.wallet_paid)} والیٹ سے ادا ہو چکے — صرف Rs ${due} نقد لیں`)}</p>}
     {stage === "return_pending" ? <p className="rounded-md border border-warning/30 bg-warning/10 p-2 text-xs text-warning">{tr("Return pending —", "واپسی زیرِنگرانی / Return pending —")} {order.delivery_failure_reason}</p> : action === "pickup" ? <SwipeConfirm label={actions.pickup.label} disabled={busy} onConfirm={() => run("pickup")} /> : action ? <Button className="min-h-11 w-full text-xs" disabled={busy} onClick={() => { if (action === "deliver") { setCash(""); setDialog("deliver"); } else void run(action); }}>
       {busy ? <Loader2 className="animate-spin" /> : (() => { const Icon = actions[action].Icon; return <Icon />; })()}{actions[action].label}
     </Button> : stage === "arrived_pickup" ? <p className="text-xs text-muted-foreground">{tr("Waiting for readiness", "سامان تیار ہونے کا انتظار / Waiting for readiness")}</p> : null}

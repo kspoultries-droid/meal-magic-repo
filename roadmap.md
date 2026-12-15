@@ -349,3 +349,11 @@
 - [x] Quote approval updates pending payment amount
 - [ ] Collection-verified commission/payout and service ledger (needs owner go-ahead)
 - [ ] Salary + bonus scorecard
+
+## Current request — Pay food orders from the wallet (2026-12-15)
+- [x] Checkout option (on by default) to use the wallet balance; rest stays cash on delivery; voucher + wallet together.
+- [x] Server: wallet debit after order, rider collects only the cash part, cancelled order returns the wallet part.
+- [x] Tracking, confirmation and rider screens show the wallet part and the cash due.
+- [x] 8 disposable-database money tests, unit tests and a signed-in browser run with order writes stubbed. No real order or wallet was touched.
+- [ ] Wallet payment for Grocery/Bazar orders — separate work (partial fulfilment and advance rules differ).
+- [ ] One real food order on a phone with a real wallet balance through delivery — needs a live order.

@@ -1,0 +1,54 @@
+-- Cash the rider collects, carries and owes for a food order excludes the part already paid from the customer's wallet.
+DO $mig$
+DECLARE d text;
+BEGIN
+  SELECT pg_get_functiondef('public.settle_order_on_delivery()'::regprocedure) INTO d;
+  IF position($q$COALESCE(wallet_balance,0) + COALESCE(NEW.total_amount,0)$q$ in d) = 0 THEN RAISE EXCEPTION 'settle_order_on_delivery anchor 1 missing'; END IF;
+  d := replace(d, $q$COALESCE(wallet_balance,0) + COALESCE(NEW.total_amount,0)$q$, $q$COALESCE(wallet_balance,0) + GREATEST(0, COALESCE(NEW.total_amount,0) - COALESCE(NEW.wallet_paid,0))$q$);
+  EXECUTE d;
+  SELECT pg_get_functiondef('public.zz_post_order_financials()'::regprocedure) INTO d;
+  IF position($q$_lines jsonb; _pay uuid;$q$ in d) = 0 THEN RAISE EXCEPTION 'zz_post_order_financials anchor 1 missing'; END IF;
+  d := replace(d, $q$_lines jsonb; _pay uuid;$q$, $q$_lines jsonb; _pay uuid; _wal numeric(14,2) := 0;$q$);
+  IF position($q$  _fee := ROUND(COALESCE(NEW.delivery_fee,0),2);
+$q$ in d) = 0 THEN RAISE EXCEPTION 'zz_post_order_financials anchor 2 missing'; END IF;
+  d := replace(d, $q$  _fee := ROUND(COALESCE(NEW.delivery_fee,0),2);
+$q$, $q$  _fee := ROUND(COALESCE(NEW.delivery_fee,0),2);
+  _wal := LEAST(_total, ROUND(COALESCE((to_jsonb(NEW)->>'wallet_paid')::numeric,0),2));
+$q$);
+  IF position($q$'direction','debit','amount', _total, 'memo','order collection'),$q$ in d) = 0 THEN RAISE EXCEPTION 'zz_post_order_financials anchor 3 missing'; END IF;
+  d := replace(d, $q$'direction','debit','amount', _total, 'memo','order collection'),$q$, $q$'direction','debit','amount', _total - _wal, 'memo','order collection'),
+      jsonb_build_object('account','order_wallet_held','party', COALESCE(NEW.customer_id::text,''), 'direction','debit','amount', _wal, 'memo','paid from customer wallet'),$q$);
+  IF position($q$NEW.rider_id IS NOT NULL AND _total > 0 THEN$q$ in d) = 0 THEN RAISE EXCEPTION 'zz_post_order_financials anchor 4 missing'; END IF;
+  d := replace(d, $q$NEW.rider_id IS NOT NULL AND _total > 0 THEN$q$, $q$NEW.rider_id IS NOT NULL AND _total - _wal > 0 THEN$q$);
+  IF position($q$_kind, NEW.id, _total, 'COD collected on delivery')$q$ in d) = 0 THEN RAISE EXCEPTION 'zz_post_order_financials anchor 5 missing'; END IF;
+  d := replace(d, $q$_kind, NEW.id, _total, 'COD collected on delivery')$q$, $q$_kind, NEW.id, _total - _wal, 'COD collected on delivery')$q$);
+  EXECUTE d;
+  SELECT pg_get_functiondef('public.rider_cash_due(uuid)'::regprocedure) INTO d;
+  IF position($q$THEN total_amount ELSE 0 END) cash FROM orders$q$ in d) = 0 THEN RAISE EXCEPTION 'rider_cash_due anchor 1 missing'; END IF;
+  d := replace(d, $q$THEN total_amount ELSE 0 END) cash FROM orders$q$, $q$THEN total_amount - COALESCE(wallet_paid,0) ELSE 0 END) cash FROM orders$q$);
+  EXECUTE d;
+  SELECT pg_get_functiondef('public.get_rider_summary()'::regprocedure) INTO d;
+  IF position($q$THEN total_amount ELSE 0 END) cash,COALESCE(delivered_at,updated_at) at FROM orders$q$ in d) = 0 THEN RAISE EXCEPTION 'get_rider_summary anchor 1 missing'; END IF;
+  d := replace(d, $q$THEN total_amount ELSE 0 END) cash,COALESCE(delivered_at,updated_at) at FROM orders$q$, $q$THEN total_amount - COALESCE(wallet_paid,0) ELSE 0 END) cash,COALESCE(delivered_at,updated_at) at FROM orders$q$);
+  EXECUTE d;
+  SELECT pg_get_functiondef('public.rider_operations_report(integer)'::regprocedure) INTO d;
+  IF position($q$cash_received,COALESCE(total_amount,0) total,payment_method FROM orders$q$ in d) = 0 THEN RAISE EXCEPTION 'rider_operations_report anchor 1 missing'; END IF;
+  d := replace(d, $q$cash_received,COALESCE(total_amount,0) total,payment_method FROM orders$q$, $q$cash_received,COALESCE(total_amount,0)-COALESCE(wallet_paid,0) total,payment_method FROM orders$q$);
+  EXECUTE d;
+  SELECT pg_get_functiondef('public.guard_safe_rider_assignment()'::regprocedure) INTO d;
+  IF position($q$payment_method,total_amount INTO c,w,pm,amount FROM orders WHERE id=oid$q$ in d) = 0 THEN RAISE EXCEPTION 'guard_safe_rider_assignment anchor 1 missing'; END IF;
+  d := replace(d, $q$payment_method,total_amount INTO c,w,pm,amount FROM orders WHERE id=oid$q$, $q$payment_method,total_amount-COALESCE(wallet_paid,0) INTO c,w,pm,amount FROM orders WHERE id=oid$q$);
+  EXECUTE d;
+  SELECT pg_get_functiondef('public.rider_delivery_action(text,uuid,text,double precision,double precision,numeric,text)'::regprocedure) INTO d;
+  IF position($q$total_amount,0) payable INTO o FROM public.orders t$q$ in d) = 0 THEN RAISE EXCEPTION 'rider_delivery_action anchor 1 missing'; END IF;
+  d := replace(d, $q$total_amount,0) payable INTO o FROM public.orders t$q$, $q$total_amount,0)-COALESCE(wallet_paid,0) payable INTO o FROM public.orders t$q$);
+  EXECUTE d;
+  SELECT pg_get_functiondef('public.staff_force_deliver(text,uuid,text)'::regprocedure) INTO d;
+  IF position($q$total_amount,0) payable INTO o FROM public.orders t$q$ in d) = 0 THEN RAISE EXCEPTION 'staff_force_deliver anchor 1 missing'; END IF;
+  d := replace(d, $q$total_amount,0) payable INTO o FROM public.orders t$q$, $q$total_amount,0)-COALESCE(wallet_paid,0) payable INTO o FROM public.orders t$q$);
+  EXECUTE d;
+  SELECT pg_get_functiondef('public.snapshot_rider_offer_pay()'::regprocedure) INTO d;
+  IF position($q$o.payment_method,o.total_amount INTO dist,pm,total FROM orders o$q$ in d) = 0 THEN RAISE EXCEPTION 'snapshot_rider_offer_pay anchor 1 missing'; END IF;
+  d := replace(d, $q$o.payment_method,o.total_amount INTO dist,pm,total FROM orders o$q$, $q$o.payment_method,o.total_amount-COALESCE(o.wallet_paid,0) INTO dist,pm,total FROM orders o$q$);
+  EXECUTE d;
+END $mig$;

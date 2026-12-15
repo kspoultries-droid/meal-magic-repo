@@ -967,6 +967,20 @@
       "when": 1797356214972,
       "tag": "0137_referral_reward_account_phone_and_summary",
       "breakpoints": true
+    },
+    {
+      "idx": 138,
+      "version": "7",
+      "when": 1797367506172,
+      "tag": "0138_food_order_wallet_payment",
+      "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1797367532795,
+      "tag": "0139_food_order_wallet_rider_cash",
+      "breakpoints": true
     }
   ]
 }
