@@ -357,3 +357,11 @@
 - [x] 8 disposable-database money tests, unit tests and a signed-in browser run with order writes stubbed. No real order or wallet was touched.
 - [ ] Wallet payment for Grocery/Bazar orders — separate work (partial fulfilment and advance rules differ).
 - [ ] One real food order on a phone with a real wallet balance through delivery — needs a live order.
+
+## Current request — Maximum prelaunch QA (all records are test data)
+- [x] Authenticated food order: full wallet Rs 780, rider offer/pickup/arrival/delivery with cash Rs 0; balanced ledger and Rs 70 rider earning.
+- [x] Authenticated food order: wallet Rs 220 + cash Rs 1,860; real rider cash journal, commission, captured payment and balanced ledger.
+- [x] Restaurant cancellation without wallet; accepted-order admin cancellation returns Rs 220 once.
+- [ ] Comprehensive unit/isolated SQL regressions and EN/UR mobile/desktop browser sweep.
+- [ ] Verify and fix found presentation/runtime issues; routing connector old provider URL requires a replacement connection.
+- [ ] Inventory and clean only test orders, payment/ratings/unneeded history after QA; preserve shops, menus, products, accounts and settings (scope confirmed 2026-12-16).

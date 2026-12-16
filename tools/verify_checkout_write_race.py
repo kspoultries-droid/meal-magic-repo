@@ -55,13 +55,14 @@ def assert_integrity(config, result):
 
 
 async def run(config, output):
-    from playwright.async_api import async_playwright
+    from playwright.async_api import async_playwright, expect
     from lovable_playwright_defaults import signed_in_context
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
         context = await signed_in_context(browser)
         page = await context.new_page()
-        await page.goto('http://localhost:8080/my-orders', wait_until='networkidle')
+        await page.goto('http://localhost:8080/my-orders', wait_until='domcontentloaded')
+        await expect(page.get_by_role('heading').first).to_be_visible()
         result = await page.evaluate('''async config => {
           const {supabase:s}=await import('/src/integrations/supabase/client.ts');
           const session=(await s.auth.getSession()).data.session;
@@ -79,7 +80,7 @@ async def run(config, output):
         }''', config)
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(json.dumps(result, indent=2))
-        await page.reload(wait_until='networkidle')
+        await page.reload(wait_until='domcontentloaded')
         await page.screenshot(path=str(output.with_suffix('.png')))
         print(json.dumps({k: result[k] for k in ('marker', 'concurrency', 'successes')}))
         await browser.close()

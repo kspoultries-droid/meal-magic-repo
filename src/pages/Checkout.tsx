@@ -750,8 +750,8 @@ const Checkout = () => {
           </h2>
           <div className="flex items-center gap-3 p-3 border border-border bg-background rounded-xl">
             <span className="text-lg">💵</span>
-            <span className="font-semibold text-sm text-foreground">{t("checkout.cod")}</span>
-            <span className="ms-auto text-[11px] text-muted-foreground">{L("Only option", "واحد طریقہ")}</span>
+            <span className="font-semibold text-sm text-foreground">{walletPay.wallet > 0 ? walletPay.cash === 0 ? L("EasyLife wallet", "EasyLife والیٹ") : L("Wallet + cash on delivery", "والیٹ + ڈیلیوری پر نقد") : t("checkout.cod")}</span>
+            <span className="ms-auto text-[11px] text-muted-foreground">{walletPay.wallet > 0 ? L("Selected above", "اوپر منتخب") : L("Cash payment", "نقد ادائیگی")}</span>
           </div>
         </div>
 

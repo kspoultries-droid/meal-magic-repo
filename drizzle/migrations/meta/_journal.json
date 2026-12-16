@@ -981,6 +981,20 @@
       "when": 1797367532795,
       "tag": "0139_food_order_wallet_rider_cash",
       "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1797425346215,
+      "tag": "0140_qualify_admin_trend_commission",
+      "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1797425600676,
+      "tag": "0141_serialize_customer_active_order_limit",
+      "breakpoints": true
     }
   ]
 }
