@@ -1,5 +1,5 @@
--- UNAPPLIED: migration tool failed on 0113/0114 snapshot collision.
--- Submit through lov_database migration only; never apply via an alternative route.
+-- APPLIED 2026-12-16 via drizzle/migrations/0141_serialize_customer_active_order_limit.sql.
+-- Regression fixture retained here; changes must still go through the migration tool.
 CREATE OR REPLACE FUNCTION public.enforce_customer_order_limit()
  RETURNS trigger
  LANGUAGE plpgsql

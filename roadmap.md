@@ -356,12 +356,19 @@
 - [x] Tracking, confirmation and rider screens show the wallet part and the cash due.
 - [x] 8 disposable-database money tests, unit tests and a signed-in browser run with order writes stubbed. No real order or wallet was touched.
 - [ ] Wallet payment for Grocery/Bazar orders — separate work (partial fulfilment and advance rules differ).
-- [ ] One real food order on a phone with a real wallet balance through delivery — needs a live order.
+- [x] Two real food orders on Cloud completed through the authenticated browser rider UI (full wallet and wallet + cash). Physical phone/GPS remains separate.
 
 ## Current request — Maximum prelaunch QA (all records are test data)
 - [x] Authenticated food order: full wallet Rs 780, rider offer/pickup/arrival/delivery with cash Rs 0; balanced ledger and Rs 70 rider earning.
 - [x] Authenticated food order: wallet Rs 220 + cash Rs 1,860; real rider cash journal, commission, captured payment and balanced ledger.
 - [x] Restaurant cancellation without wallet; accepted-order admin cancellation returns Rs 220 once.
-- [ ] Comprehensive unit/isolated SQL regressions and EN/UR mobile/desktop browser sweep.
-- [ ] Verify and fix found presentation/runtime issues; routing connector old provider URL requires a replacement connection.
-- [ ] Inventory and clean only test orders, payment/ratings/unneeded history after QA; preserve shops, menus, products, accounts and settings (scope confirmed 2026-12-16).
+- [x] 578 Vitest, 99 disposable PostgreSQL and 18 probe-safety tests passed; 88 EN/UR × mobile/desktop route checks passed.
+- [x] Cancelled food payment displays wallet return/no cash due; checkout/confirmation identify wallet payments. Admin trend ambiguity fixed and browser verified.
+- [x] Active-order serialization applied; 30 real concurrent food checkouts returned exactly 2 successes, 28 limit rejections; both generated orders then cancelled through admin UI.
+- [x] Real grocery and Bazar order checkout → stock reservation → shop acceptance/readiness → rider delivery; stock/sold counts, cash journals and ledger balance verified.
+- [x] Bounded read probe: 230 requests, up to 50 simultaneous reads, 0 errors; p95 2,658 ms at 50. Not distinct-rider or maximum delivery capacity certification.
+- [ ] Routing provider retired its old URL; existing connector cannot change its base while connections exist. Requires a replacement connection or removal/recreation of the existing workspace connection.
+- [x] Cleanup inventory confirmed: keep 31 profiles, 47 roles, 8 restaurants/178 menu items, 36 shops/311 products, catalog and settings. Ledger aggregate and all transaction groups balance.
+- [ ] Destructive cleanup was declined; no deletion/financial reset ran. Scope remains order/payment/rating/unneeded history only, with shop stock restoration; waits for renewed approval.
+- [ ] Physical-device SMS/Google/reset email, background GPS/push, camera/printer/APK, merchant/courier and independent-worker settlement pilots require their hardware/accounts; not certified by browser simulations.
+- [x] Aggregate report: docs/maximum-prelaunch-qa-2026-12-16.md.

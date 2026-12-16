@@ -3,3 +3,5 @@
 - Checkout's far-address notice is advisory (farFromAddress) and reads GPS only when already granted; ordering for another place stays allowed.
 - Staff private documents load through a direct authenticated fetch (staffDocument), because functions.invoke decodes image responses as text.
 - Food wallet payment: orders.wallet_paid is written only by apply_wallet_to_order (after the voucher, pending orders, whole rupees) and returned by the cancel trigger; payment_method stays "cod" and every cash figure (walletPay/deliveryCash, rider RPCs, ledger) is total minus wallet_paid. Grocery/Bazar orders have no wallet part yet.
+
+- Cancelled food wallet summaries use the persisted cancellation and wallet_paid snapshot to show the server refund; hide cash collection without altering the historical bill.
