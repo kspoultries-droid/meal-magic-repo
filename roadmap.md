@@ -3,7 +3,7 @@
 - [x] Services live flow on a temporarily active Electrician category: booking, accept, on the way, inspection, Rs 1,000 quotation, customer approval, start, 6 checklist items, completion, 5/5 rating; category switched off again.
 - [x] Found and fixed: city-less catalog bookings could not be accepted or assigned by any provider (0145, 3 isolated SQL tests).
 - [ ] Courier parcels and ration lists stay cash; wallet there waits on courier setup.
-- [ ] Dashboards bounce to the login screen when the first role check takes over 8 seconds (seen 3 of 5 loads in the sandbox); a retry before clearing roles is offered, not built.
+- [x] Dashboard role-read recovery: 3 bounded 15-second attempts, retry UI for unknown initial access, same-account retention on failed refreshes and stale-account protection. 590 Vitest passed; real authenticated dashboard 5 loads, simulated 9-second reads, initial/background failures and EN/UR mobile retry recovery passed. See docs/dashboard-auth-recovery.md.
 - [ ] Inspection-fee booking, admin cash custody/remittance and supervisor assignment were not run live this turn (covered by 51 isolated SQL tests only).
 
 # Current request — Order deletion leftovers
