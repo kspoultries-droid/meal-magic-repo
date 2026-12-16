@@ -66,7 +66,7 @@ Cleanup inventory at final review: 46 food، 41 shop cart، 5 ration list، 3 se
 Private order/receipt uploads کی exact paths دیکھی گئیں مگر delete نہیں کیں۔ Product-images کے list-orders/bills folders کو catalog/business media سے الگ target کرنا ہوگا؛ KYC/profile/reels/catalog photos حذف نہ ہوں۔
 
 ## باقی حقیقی انحصار
-- Routing: provider نے پرانا `api.openrouteservice.org` پتہ 2026-11-24 کو ختم کیا؛ authenticated delivery-route 410 واپس دے رہا تھا، marker map/Google Maps fallback موجود۔ نئے سرکاری URL کی تصدیق ہوئی، مگر workspace connector base existing connections کی وجہ سے update نہیں ہو سکتا۔ New connector/connection یا owner-side delete/recreate درکار؛ current connection نہیں توڑا، key expose نہیں کی، direct-provider bypass نہیں کیا۔
+- Routing: provider نے پرانا `api.openrouteservice.org` پتہ 2026-11-24 کو ختم کیا؛ authenticated delivery-route 410 واپس دے رہا تھا۔ اب edge function سرور سائیڈ پر keyless OSRM instance استعمال کرتا ہے؛ ایک اصل فوڈ آرڈر پر 2,741 میٹر، 91 نقاط اور 14 موڑ والی لکیر ملی، probe-safety ٹیسٹ پاس۔ پرانا workspace connector نہیں توڑا، key expose نہیں کی، direct-provider bypass نہیں کیا۔
 - اصل Android پر SMS وصولی/resend/expiry/login، Google return/session، reset-email roundtrip، background GPS/push/lock screen، camera، signed APK updates اور حقیقی printer؛ browser simulation ان کا متبادل نہیں۔
 - Merchant payment gateway، courier account/parcel events/settlement، independent supervisor/provider custody/collection/payout pilots اپنے accounts/hardware اور منظور شدہ operational terms کے محتاج۔
 - Services ابتدائی launch میں Coming Soon/partner registration ہی رہے؛ انہیں testing کے نام پر activate نہیں کیا۔

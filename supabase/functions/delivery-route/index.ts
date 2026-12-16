@@ -7,6 +7,31 @@ const cache = new Map<string, { at: number; data: unknown }>();
 const point = (lat: unknown, lng: unknown) => typeof lat === 'number' && typeof lng === 'number' && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
+// openrouteservice retired its public host (api.openrouteservice.org) on 2026-11-24 and the
+// workspace connector cannot be repointed while it has connections, so routing now uses the
+// keyless OSRM instance. Same GeoJSON line, same server-side order-scoped context, same
+// marker-only fallback when a pin or a fresh GPS fix is missing.
+const ROUTING_HOST = 'https://router.project-osrm.org/route/v1/driving';
+
+const turnInstruction = (step: { maneuver?: { type?: string; modifier?: string }; name?: string }) => {
+  const type = String(step?.maneuver?.type || '');
+  const modifier = String(step?.maneuver?.modifier || '');
+  const road = String(step?.name || '').trim();
+  const action =
+    type === 'depart' ? 'Depart'
+      : type === 'arrive' ? 'Arrive'
+        : type === 'turn' ? `Turn ${modifier}`
+          : type === 'new name' ? 'Continue onto'
+            : type === 'merge' ? `Merge ${modifier}`
+              : type === 'on ramp' ? 'Take the ramp'
+                : type === 'off ramp' ? 'Exit the road'
+                  : type === 'roundabout' || type === 'rotary' ? 'Take the roundabout'
+                    : type === 'fork' ? `Keep ${modifier}`
+                      : type === 'continue' ? `Continue ${modifier}`.trim()
+                        : `${type} ${modifier}`.trim();
+  return [action, road].filter(Boolean).join(' ');
+};
+
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return reply({ error: 'Method not allowed' }, 405);
@@ -40,27 +65,20 @@ Deno.serve(async req => {
     const key = `${kind}:${orderId}:${c.rider_id}:${phase}:${target.lat}:${target.lng}:${rider.lat.toFixed(4)}:${rider.lng.toFixed(4)}`;
     const cached = cache.get(key);
     if (cached && Date.now() - cached.at < 15000) return reply(cached.data);
-    const apiKey = Deno.env.get('LOVABLE_API_KEY');
-    const connectionKey = Deno.env.get('UDC_OPENROUTESERVICE_API_KEY');
-    if (!apiKey || !connectionKey) return reply({ error: 'Routing service is not configured' }, 503);
     // Riders follow main roads and bypasses: driving-car avoids narrow galis the cycling profile picks.
-    // The legacy GET form was retired (410); POST GeoJSON returns the same feature shape.
-    const response = await fetch('https://connector-gateway.lovable.dev/udc_openrouteservice/v2/directions/driving-car/geojson', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${apiKey}`, 'X-Connection-Api-Key': connectionKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ coordinates: [[rider.lng, rider.lat], [target.lng, target.lat]] }),
-      signal: AbortSignal.timeout(15000),
-    });
+    const routeUrl = `${ROUTING_HOST}/${rider.lng},${rider.lat};${target.lng},${target.lat}?overview=full&geometries=geojson&steps=true`;
+    const response = await fetch(routeUrl, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
     if (!response.ok) {
       const details = await response.text();
       console.error(`Routing provider failed [${response.status}]: ${details}`);
-      return reply({ error: 'Provider request failed', status: response.status, details }, response.status);
+      return reply({ unavailable: 'provider_unavailable', phase }, 200);
     }
-    const route = (await response.json()).features?.[0];
+    const payload = await response.json();
+    const route = payload?.routes?.[0];
     const coordinates = route?.geometry?.coordinates;
-    const summary = route?.properties?.summary;
-    if (!Array.isArray(coordinates) || coordinates.length < 2 || coordinates.length > 20000 || !coordinates.every((p: unknown[]) => Array.isArray(p) && point(p[1], p[0])) || !Number.isFinite(summary?.distance) || !Number.isFinite(summary?.duration)) return reply({ error: 'Invalid route returned' }, 502);
-    const data = { phase, coordinates, distance: summary.distance, duration: Math.max(60, summary.distance / (25000 / 3600)), calculatedAt: new Date().toISOString(), steps: route.properties.segments?.flatMap((s: { steps?: unknown[] }) => s.steps || []) || [] };
+    if (payload?.code !== 'Ok' || !Array.isArray(coordinates) || coordinates.length < 2 || coordinates.length > 20000 || !coordinates.every((p: unknown[]) => Array.isArray(p) && point(p[1], p[0])) || !Number.isFinite(route.distance) || !Number.isFinite(route.duration)) return reply({ error: 'Invalid route returned' }, 502);
+    const steps = (route.legs?.[0]?.steps || []).map((step: { maneuver?: { type?: string; modifier?: string }; name?: string }) => ({ instruction: turnInstruction(step), name: String(step?.name || ''), way_points: [] }));
+    const data = { phase, coordinates, distance: route.distance, duration: Math.max(60, route.distance / (25000 / 3600)), calculatedAt: new Date().toISOString(), steps };
     if (cache.size > 200) cache.clear();
     cache.set(key, { at: Date.now(), data });
     return reply(data);

@@ -367,7 +367,7 @@
 - [x] Active-order serialization applied; 30 real concurrent food checkouts returned exactly 2 successes, 28 limit rejections; both generated orders then cancelled through admin UI.
 - [x] Real grocery and Bazar order checkout → stock reservation → shop acceptance/readiness → rider delivery; stock/sold counts, cash journals and ledger balance verified.
 - [x] Bounded read probe: 230 requests, up to 50 simultaneous reads, 0 errors; p95 2,658 ms at 50. Not distinct-rider or maximum delivery capacity certification.
-- [ ] Routing provider retired its old URL; existing connector cannot change its base while connections exist. Requires a replacement connection or removal/recreation of the existing workspace connection.
+- [x] Routing provider retired its old URL; the edge function now calls the keyless OSRM instance server-side. A real food order returned a 2,741 m / 91-point line with 14 turn instructions; probe-safety tests still pass.
 - [x] Cleanup inventory confirmed: keep 31 profiles, 47 roles, 8 restaurants/178 menu items, 36 shops/311 products, catalog and settings. Ledger aggregate and all transaction groups balance.
 - [ ] Destructive cleanup was declined; no deletion/financial reset ran. Scope remains order/payment/rating/unneeded history only, with shop stock restoration; waits for renewed approval.
 - [ ] Physical-device SMS/Google/reset email, background GPS/push, camera/printer/APK, merchant/courier and independent-worker settlement pilots require their hardware/accounts; not certified by browser simulations.

@@ -8,7 +8,7 @@
 - Rider offer pay is snapshotted separately from customer delivery fees; missing verified distances enter finance review, and returns retain rider capacity until dispatcher confirmation.
 - Pilot timings and offer outcomes are reported by service; batching and incentive expansion require real supervised pilot evidence, not simulated results.
 - Rider GPS has one app-level publisher writing only riders coordinates and GPS timestamps; Android uses the background watcher and native HTTP instead of browser GPS, with Legacy Bridge enabled for background callbacks; customer tracking uses an active-order-authorized RPC, never broad rider-table reads or saved delivery addresses.
-- Delivery routes use an authenticated order-scoped context and server-side openrouteservice gateway; infer the target from persisted delivery stage, never client-submitted endpoints, and retain marker-only fallback for missing pins/GPS.
+- Delivery routes use an authenticated order-scoped context and one server-side keyless OSRM call; infer the target from persisted delivery stage, never client-submitted endpoints, and retain marker-only fallback for missing pins/GPS.
 - Food eligibility is checked by one server predicate in quoting, order inserts/transitions and offers; reject invalid/missing pins instead of erasing them, and never substitute a fallback fee for an invalid delivery area.
 
 - Shared UI tokens govern surfaces; navigation stays brand-isolated.
