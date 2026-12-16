@@ -6059,6 +6059,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      order_row_kind: { Args: { _table: string }; Returns: string }
       owns_reel_source: {
         Args: { _source_id: string; _source_type: string; _user_id: string }
         Returns: boolean

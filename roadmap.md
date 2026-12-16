@@ -1,3 +1,7 @@
+# Current request — Order deletion leftovers
+- [x] Deleting an order or booking now removes its uncaptured payment, rider offers and staff case (0142); orders with captured money or ledger entries refuse deletion. 6 isolated SQL tests; live probe order removed with its payment and case.
+- [ ] Existing leftovers from earlier deletions (15 food + 3 service payments, 11 rider offers, 22 staff cases) wait for the owner's test-data cleanup go-ahead; 7 of those payments are captured.
+
 # Current request — Far-address notice and wallet receipt
 - [x] Checkout asks for confirmation when the phone is over 25 km from the delivery pin; advisory only, no new location prompt. Vitest + browser (Sukkur shown, RYK quiet).
 - [x] Admin wallet receipt image opens; neutral guidance and a reference-mismatch hint replace the red text. Browser-checked on the real pending request; approve not clicked, no money changed.
