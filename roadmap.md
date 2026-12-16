@@ -1,3 +1,11 @@
+# Current request — Shop wallet payment and services live flow
+- [x] Grocery/Bazar rider-delivered cart orders take the wallet (0143, whole rupees 0144). 18 isolated SQL + 582 Vitest; live orders: grocery Rs 300 wallet + Rs 2,530 cash delivered, Bazar Rs 4,580 fully from wallet delivered with Rs 0 cash, shop rejection returned Rs 420; ledgers balanced.
+- [x] Services live flow on a temporarily active Electrician category: booking, accept, on the way, inspection, Rs 1,000 quotation, customer approval, start, 6 checklist items, completion, 5/5 rating; category switched off again.
+- [x] Found and fixed: city-less catalog bookings could not be accepted or assigned by any provider (0145, 3 isolated SQL tests).
+- [ ] Courier parcels and ration lists stay cash; wallet there waits on courier setup.
+- [ ] Dashboards bounce to the login screen when the first role check takes over 8 seconds (seen 3 of 5 loads in the sandbox); a retry before clearing roles is offered, not built.
+- [ ] Inspection-fee booking, admin cash custody/remittance and supervisor assignment were not run live this turn (covered by 51 isolated SQL tests only).
+
 # Current request — Order deletion leftovers
 - [x] Deleting an order or booking now removes its uncaptured payment, rider offers and staff case (0142); orders with captured money or ledger entries refuse deletion. 6 isolated SQL tests; live probe order removed with its payment and case.
 - [ ] Existing leftovers from earlier deletions (15 food + 3 service payments, 11 rider offers, 22 staff cases) wait for the owner's test-data cleanup go-ahead; 7 of those payments are captured.

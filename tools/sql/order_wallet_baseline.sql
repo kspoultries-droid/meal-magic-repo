@@ -307,3 +307,26 @@ BEGIN
  RETURN NEW;
 END $function$
 ;
+
+CREATE OR REPLACE FUNCTION public.settle_grocery_order_on_delivery()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE amt numeric; k text;
+BEGIN
+ IF NEW.status IN ('delivered','completed') AND OLD.status NOT IN ('delivered','completed') AND NEW.rider_id IS NOT NULL THEN
+ amt:=COALESCE((to_jsonb(NEW)->>'final_amount')::numeric,NEW.total_amount,0);
+ k:=CASE TG_TABLE_NAME WHEN 'grocery_cart_orders' THEN 'grocery_cart' ELSE 'grocery_list' END;
+ IF lower(COALESCE(NEW.payment_method,'cod'))='cod' THEN
+ PERFORM set_config('app.bypass_rider_guard','on',true);
+ UPDATE riders SET wallet_balance=COALESCE(wallet_balance,0)+amt WHERE id=NEW.rider_id;
+ PERFORM set_config('app.bypass_rider_guard','off',true);
+ END IF;
+ PERFORM record_rider_earning(k,NEW.id,NEW.rider_id);
+ IF k='grocery_list' AND lower(COALESCE(NEW.payment_method,'cod'))='cod' AND amt>0 THEN INSERT INTO rider_cash_journal(rider_id,entry_type,order_kind,order_id,amount,note) VALUES(NEW.rider_id,'collected',k,NEW.id,amt,'Confirmed list delivery cash') ON CONFLICT DO NOTHING; END IF;
+ END IF; RETURN NEW;
+END $function$
+
+;

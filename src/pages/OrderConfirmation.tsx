@@ -8,7 +8,7 @@ import LocationSheet from "@/components/location/LocationSheet";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { shopStatusStep } from "@/lib/shopOrders";
 import { deliveryPresentation } from "@/lib/deliveryPresentation";
-import { foodWalletRefunded, orderCashDue, orderWalletPaid } from "@/lib/walletPay";
+import { orderCashDue, orderWalletPaid, walletRefunded } from "@/lib/walletPay";
 
 const OrderConfirmation = () => {
   const { type, id } = useParams<{ type: string; id: string }>();
@@ -90,9 +90,9 @@ const OrderConfirmation = () => {
             <div className="space-y-1 text-xs">
               {isGrocery && <p className="flex items-center gap-1.5 pb-1 font-semibold"><DeliveryIcon className="h-4 w-4 text-primary"/>{delivery.label}</p>}
               <div className="flex justify-between"><span className="text-muted-foreground">{t("common.total")}</span><span className="font-extrabold text-primary text-base">Rs {order.final_amount ?? order.total_amount}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">{t("conf.payment")}</span><span className="font-semibold">{order.status === "cancelled" ? L("Cancelled — no cash due", "منسوخ — نقد ادائیگی نہیں") : orderWalletPaid(order) > 0 ? orderCashDue(order) === 0 ? L("Wallet", "والیٹ") : L("Wallet + cash", "والیٹ + نقد") : order.payment_method || "COD"}</span></div>
-              {orderWalletPaid(order) > 0 && <div className="flex justify-between text-primary"><span>{!isGrocery && foodWalletRefunded(order) ? L("Returned to wallet", "والیٹ میں واپس") : L("Paid from wallet", "والیٹ سے ادا")}</span><span className="font-semibold">{!isGrocery && foodWalletRefunded(order) ? "+" : "−"} Rs {orderWalletPaid(order)}</span></div>}
-              {orderWalletPaid(order) > 0 && order.status !== "cancelled" && <div className="flex justify-between"><span className="text-muted-foreground">{L("Cash on delivery", "ڈیلیوری پر نقد")}</span><span className="font-semibold">Rs {orderCashDue(order)}</span></div>}
+              <div className="flex justify-between"><span className="text-muted-foreground">{t("conf.payment")}</span><span className="font-semibold">{["cancelled", "returned_to_store"].includes(order.status) ? L("Cancelled — no cash due", "منسوخ — نقد ادائیگی نہیں") : orderWalletPaid(order) > 0 ? orderCashDue(order) === 0 ? L("Wallet", "والیٹ") : L("Wallet + cash", "والیٹ + نقد") : order.payment_method || "COD"}</span></div>
+              {orderWalletPaid(order) > 0 && <div className="flex justify-between text-primary"><span>{walletRefunded(order) ? L("Returned to wallet", "والیٹ میں واپس") : L("Paid from wallet", "والیٹ سے ادا")}</span><span className="font-semibold">{walletRefunded(order) ? "+" : "−"} Rs {orderWalletPaid(order)}</span></div>}
+              {orderWalletPaid(order) > 0 && !walletRefunded(order) && <div className="flex justify-between"><span className="text-muted-foreground">{L("Cash on delivery", "ڈیلیوری پر نقد")}</span><span className="font-semibold">Rs {orderCashDue(order)}</span></div>}
               <div className="flex items-start gap-1.5 pt-1">
                 <MapPin className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
                 <span className="min-w-0 flex-1 text-muted-foreground">{order.delivery_address || t("conf.noAddress")}</span>

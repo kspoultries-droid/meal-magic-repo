@@ -8,3 +8,4 @@
 - Referral reward regressions load migration 0137 verbatim into disposable PostgreSQL with stubbed wallet credit; never credit a real wallet to test. Run with `nix shell nixpkgs#postgresql -c python3 tools/test_referral_reward_postgres.py`.
 - Order wallet regressions load the wallet migrations verbatim over tools/sql/order_wallet_baseline.sql (live function snapshots) in disposable PostgreSQL; never debit a real wallet or place a real order. Run with `nix shell nixpkgs#postgresql -c python3 tools/test_order_wallet_postgres.py`.
 - Order deletion regressions load the cleanup migration verbatim into disposable PostgreSQL; never delete a real order to test. Run with `nix shell nixpkgs#postgresql -c python3 tools/test_order_delete_cleanup_postgres.py`.
+- Service city-match regressions load migration 0145 verbatim into disposable PostgreSQL; never claim a real booking to test. Run with `nix shell nixpkgs#postgresql -c python3 tools/test_service_city_match_postgres.py`.

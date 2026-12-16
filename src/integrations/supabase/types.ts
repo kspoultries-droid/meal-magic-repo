@@ -886,6 +886,7 @@ export type Database = {
           updated_at: string
           vehicle_type_id: string | null
           voucher_code: string | null
+          wallet_paid: number
           weight_adjustment: number
           weight_confirmed_at: string | null
         }
@@ -956,6 +957,7 @@ export type Database = {
           updated_at?: string
           vehicle_type_id?: string | null
           voucher_code?: string | null
+          wallet_paid?: number
           weight_adjustment?: number
           weight_confirmed_at?: string | null
         }
@@ -1025,6 +1027,7 @@ export type Database = {
           updated_at?: string
           vehicle_type_id?: string | null
           voucher_code?: string | null
+          wallet_paid?: number
           weight_adjustment?: number
           weight_confirmed_at?: string | null
         }
@@ -5602,6 +5605,10 @@ export type Database = {
         Returns: Json
       }
       apply_wallet_to_order: { Args: { _order_id: string }; Returns: number }
+      apply_wallet_to_shop_order: {
+        Args: { _order_id: string }
+        Returns: number
+      }
       approve_partner_application: {
         Args: { _application_id: string }
         Returns: undefined

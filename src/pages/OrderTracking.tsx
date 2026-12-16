@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { foodWalletRefunded, orderCashDue, orderWalletPaid } from "@/lib/walletPay";
+import { orderCashDue, orderWalletPaid, walletRefunded } from "@/lib/walletPay";
 import { customerDeliveryCharge, deliveryIsFree } from "@/lib/firstOrderPromo";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -328,7 +328,7 @@ const OrderTracking = () => {
           {Number(order.discount_amount) > 0 && <div className="flex justify-between text-sm text-primary"><span>{L("Discount", "رعایت")}</span><span>- Rs {Number(order.discount_amount)}</span></div>}
           <div className="flex justify-between text-base font-bold border-t pt-3"><span>{L("Total", "کل")}</span><span>Rs {Number(order.final_amount ?? order.total_amount ?? 0).toLocaleString("en-US")}</span></div>
           {orderWalletPaid(order) > 0 && <>
-            <div className="flex justify-between text-sm text-primary"><span>{kind === "food" && foodWalletRefunded(order) ? L("Returned to wallet", "والیٹ میں واپس") : L("Paid from wallet", "والیٹ سے ادا")}</span><span data-testid="order-wallet-paid">{kind === "food" && foodWalletRefunded(order) ? "+" : "−"} Rs {orderWalletPaid(order).toLocaleString("en-US")}</span></div>
+            <div className="flex justify-between text-sm text-primary"><span>{walletRefunded(order) ? L("Returned to wallet", "والیٹ میں واپس") : L("Paid from wallet", "والیٹ سے ادا")}</span><span data-testid="order-wallet-paid">{walletRefunded(order) ? "+" : "−"} Rs {orderWalletPaid(order).toLocaleString("en-US")}</span></div>
             {!isCancelled && <div className="flex justify-between text-sm font-bold"><span>{L("Cash on delivery", "ڈیلیوری پر نقد")}</span><span data-testid="order-cash-due">Rs {orderCashDue(order).toLocaleString("en-US")}</span></div>}
           </>}
           <p className="text-xs text-muted-foreground">{L("Payment", "ادائیگی")}: {isCancelled ? L("Order cancelled — no cash to collect", "آرڈر منسوخ — نقد وصولی نہیں") : orderWalletPaid(order) > 0 ? (orderCashDue(order) === 0 ? L("Paid from wallet", "والیٹ سے ادا شدہ") : L("Wallet + cash on delivery", "والیٹ + ڈیلیوری پر نقد")) : order.payment_method === "cod" || !order.payment_method ? L("Cash on delivery", "ڈیلیوری پر نقد") : order.payment_method}</p>

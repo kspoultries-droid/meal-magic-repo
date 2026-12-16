@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { orderCashDue, orderWalletPaid } from "@/lib/walletPay";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -250,6 +251,7 @@ const ShopkeeperCartOrders = ({ storeId }: Props) => {
               <p className="text-xs text-muted-foreground">
                 💵 ادائیگی: {selected.payment_method === "cod" ? "کیش آن ڈلیوری (رائیڈر وصول کرے گا)" : selected.payment_method}
               </p>
+              {orderWalletPaid(selected) > 0 && <p data-testid="shop-wallet-note" className="text-xs font-semibold text-primary">Rs {orderWalletPaid(selected)} والیٹ سے ادا — رائیڈر صرف Rs {orderCashDue(selected)} نقد لے گا؛ آپ کا حصہ پورے بل پر ہے</p>}
               <p className="text-xs text-muted-foreground flex items-center gap-1">
                 <Bike className="w-3 h-3" /> {DISPATCH_LABEL[selected.dispatch_state] || selected.dispatch_state}
               </p>

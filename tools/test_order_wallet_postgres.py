@@ -1,4 +1,4 @@
-"""Disposable PostgreSQL regression for paying food orders from the wallet; never connects to Cloud or moves real money.
+"""Disposable PostgreSQL regression for paying food, grocery and Bazar orders from the wallet; never connects to Cloud or moves real money.
 Run with `nix shell nixpkgs#postgresql -c python3 tools/test_order_wallet_postgres.py`."""
 import os
 from pathlib import Path
@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = ROOT / 'drizzle/migrations'
 PAYMENT = Path(os.environ.get('ORDER_WALLET_SQL') or next(MIGRATIONS.glob('*food_order_wallet_payment.sql')))
 CASH = Path(os.environ.get('ORDER_WALLET_CASH_SQL') or next(MIGRATIONS.glob('*food_order_wallet_rider_cash.sql')))
+SHOP = Path(os.environ.get('SHOP_WALLET_SQL') or next(MIGRATIONS.glob('*shop_order_wallet_payment.sql')))
+WHOLE = Path(os.environ.get('WALLET_WHOLE_SQL') or next(MIGRATIONS.glob('*wallet_whole_rupee_bill_cap.sql')))
 BASELINE = ROOT / 'tools/sql/order_wallet_baseline.sql'
 CUSTOMER, OTHER, RIDER = ('00000000-0000-0000-0000-00000000000' + n for n in '123')
 
@@ -61,6 +63,12 @@ class OrderWalletPostgres(unittest.TestCase):
           CREATE TRIGGER zz_post_food_order_financials AFTER UPDATE ON orders FOR EACH ROW EXECUTE FUNCTION zz_post_order_financials();""")
         cls.sql(PAYMENT.read_text())
         cls.sql('SET check_function_bodies = off;\n' + CASH.read_text())
+        cls.sql("""ALTER TABLE grocery_cart_orders ADD COLUMN id uuid PRIMARY KEY DEFAULT gen_random_uuid(), ADD COLUMN customer_id uuid, ADD COLUMN delivery_fee numeric DEFAULT 0, ADD COLUMN delivery_method text DEFAULT 'local_rider', ADD COLUMN updated_at timestamptz;
+          ALTER TABLE grocery_cart_orders ALTER COLUMN status SET DEFAULT 'pending', ALTER COLUMN payment_method SET DEFAULT 'cod';
+          CREATE TRIGGER trg_settle_grocery_cart_order AFTER UPDATE ON grocery_cart_orders FOR EACH ROW EXECUTE FUNCTION settle_grocery_order_on_delivery();
+          CREATE TRIGGER zz_post_grocery_order_financials AFTER UPDATE ON grocery_cart_orders FOR EACH ROW EXECUTE FUNCTION zz_post_order_financials();""")
+        cls.sql('SET check_function_bodies = off;\n' + SHOP.read_text())
+        cls.sql('SET check_function_bodies = off;\n' + WHOLE.read_text())
 
     @classmethod
     def cleanup(cls):
@@ -81,7 +89,7 @@ class OrderWalletPostgres(unittest.TestCase):
         return result.stdout.strip()
 
     def setUp(self):
-        self.sql(f"""TRUNCATE orders, wallets, wallet_transactions, payments, riders, rider_cash_journal, ledger_transactions, ledger_entries, notices, refunds;
+        self.sql(f"""TRUNCATE orders, grocery_cart_orders, wallets, wallet_transactions, payments, riders, rider_cash_journal, ledger_transactions, ledger_entries, notices, refunds;
           INSERT INTO riders(id) VALUES ('{RIDER}');""")
 
     def order(self, total, balance, customer=CUSTOMER):
@@ -160,6 +168,114 @@ class OrderWalletPostgres(unittest.TestCase):
         self.assertEqual(self.sql(f"INSERT INTO orders(customer_id, total_amount, wallet_paid) VALUES ('{CUSTOMER}', 900, 900) RETURNING wallet_paid::float;").splitlines()[0], '0')
         self.pay(order)
         self.assertIn('orders_wallet_paid_range', self.run_sql(f"UPDATE orders SET total_amount = 50 WHERE id = '{order}';").stderr)
+
+
+    def shop_order(self, total, balance, method='local_rider'):
+        self.sql(f"INSERT INTO wallets(user_id, balance) VALUES ('{CUSTOMER}', {balance}) ON CONFLICT (user_id) DO UPDATE SET balance = {balance};")
+        order = self.sql(f"INSERT INTO grocery_cart_orders(customer_id, total_amount, delivery_method) VALUES ('{CUSTOMER}', {total}, '{method}') RETURNING id;").splitlines()[0]
+        self.sql(f"INSERT INTO payments(order_kind, order_id, amount) VALUES ('grocery_cart', '{order}', {total});")
+        return order
+
+    def shop_pay(self, order, uid=CUSTOMER):
+        return self.sql(f"SET test.uid = '{uid}'; SELECT apply_wallet_to_shop_order('{order}');").splitlines()[-1]
+
+    def shop_deliver(self, order):
+        self.sql(f"UPDATE grocery_cart_orders SET rider_id = '{RIDER}' WHERE id = '{order}'; UPDATE grocery_cart_orders SET status = 'delivered' WHERE id = '{order}';")
+
+    def held(self):
+        return self.sql("SELECT coalesce(sum(CASE direction WHEN 'credit' THEN amount ELSE -amount END), 0)::float FROM ledger_entries WHERE account_code = 'order_wallet_held';")
+
+    def test_shop_rs_100_wallet_on_rs_2830_bill_leaves_rs_2730_cash(self):
+        order = self.shop_order(2830, 100)
+        self.assertEqual(self.shop_pay(order), '100.00')
+        self.assertEqual(self.balance(), '0')
+        self.shop_deliver(order)
+        self.assertEqual(self.sql(f"SELECT wallet_balance::float FROM riders WHERE id = '{RIDER}';"), '2730')
+        self.assertEqual(self.sql("SELECT amount::float FROM rider_cash_journal;"), '2730')
+        self.assertEqual(self.sql(f"SELECT rider_cash_due('{RIDER}')::float;"), '2730')
+        self.assertEqual(self.sql("SELECT account_code || ' ' || amount::float FROM ledger_entries e JOIN ledger_transactions t ON t.id = e.txn_id WHERE t.txn_kind = 'order_settlement' AND direction = 'debit' ORDER BY 1;"), 'order_wallet_held 100\nrider_cash_in_hand 2730')
+        self.assertEqual(self.held(), '0')
+        self.assertEqual(self.sql("SELECT status || ' ' || amount::float FROM payments;"), 'captured 2830')
+
+    def test_shop_wallet_covering_the_whole_bill_leaves_no_cash(self):
+        order = self.shop_order(2830, 5000)
+        self.assertEqual(self.shop_pay(order), '2830.00')
+        self.assertEqual(self.balance(), '2170')
+        self.shop_deliver(order)
+        self.assertEqual(self.sql(f"SELECT wallet_balance::float FROM riders WHERE id = '{RIDER}';"), '0')
+        self.assertEqual(self.sql("SELECT count(*) FROM rider_cash_journal;"), '0')
+
+    def test_shop_bill_lowered_below_the_wallet_part_returns_the_rest_on_delivery(self):
+        order = self.shop_order(1000, 5000)
+        self.assertEqual(self.shop_pay(order), '1000.00')
+        self.sql(f"UPDATE grocery_cart_orders SET final_amount = 600 WHERE id = '{order}';")
+        self.assertEqual(self.balance(), '4000')
+        self.shop_deliver(order)
+        self.assertEqual(self.sql(f"SELECT wallet_paid::float FROM grocery_cart_orders WHERE id = '{order}';"), '600')
+        self.assertEqual(self.balance(), '4400')
+        self.assertEqual(self.sql("SELECT count(*) || ' ' || sum(amount)::float FROM wallet_transactions WHERE type = 'refund';"), '1 400')
+        self.assertEqual(self.sql(f"SELECT wallet_balance::float FROM riders WHERE id = '{RIDER}';"), '0')
+        self.assertEqual(self.held(), '0')
+
+    def test_shop_bill_raised_after_payment_leaves_the_difference_in_cash(self):
+        order = self.shop_order(1000, 300)
+        self.shop_pay(order)
+        self.sql(f"UPDATE grocery_cart_orders SET final_amount = 1150 WHERE id = '{order}';")
+        self.shop_deliver(order)
+        self.assertEqual(self.sql(f"SELECT wallet_balance::float FROM riders WHERE id = '{RIDER}';"), '850')
+        self.assertEqual(self.sql("SELECT count(*) FROM wallet_transactions WHERE type = 'refund';"), '0')
+
+    def test_shop_cancelled_or_returned_order_returns_the_wallet_part_once(self):
+        for closing in ('cancelled', 'returned_to_store'):
+            self.setUp()
+            order = self.shop_order(2830, 100)
+            self.shop_pay(order)
+            self.sql(f"UPDATE grocery_cart_orders SET status = '{closing}' WHERE id = '{order}'; UPDATE grocery_cart_orders SET updated_at = now() WHERE id = '{order}';")
+            self.assertEqual(self.balance(), '100')
+            self.assertEqual(self.sql("SELECT count(*) || ' ' || sum(amount)::float FROM wallet_transactions WHERE type = 'refund';"), '1 100')
+            self.assertEqual(self.held(), '0')
+            self.assertEqual(self.sql("SELECT count(*) FROM notices;"), '1')
+
+    def test_shop_delivered_order_later_cancelled_is_not_refunded_twice(self):
+        order = self.shop_order(2830, 100)
+        self.shop_pay(order)
+        self.shop_deliver(order)
+        self.sql(f"UPDATE grocery_cart_orders SET status = 'cancelled' WHERE id = '{order}';")
+        self.assertEqual(self.balance(), '0')
+        self.assertEqual(self.held(), '0')
+
+    def test_shop_paying_twice_debits_once(self):
+        order = self.shop_order(2830, 300)
+        self.shop_pay(order)
+        self.sql(f"UPDATE wallets SET balance = 500 WHERE user_id = '{CUSTOMER}';")
+        self.assertEqual(self.shop_pay(order), '300.00')
+        self.assertEqual(self.balance(), '500')
+        self.assertEqual(self.sql("SELECT count(*) FROM wallet_transactions WHERE type = 'payment';"), '1')
+
+    def test_shop_courier_parcels_other_customers_and_accepted_orders_are_refused(self):
+        courier = self.shop_order(2830, 100, 'courier')
+        self.assertEqual(self.shop_pay(courier), '0')
+        order = self.shop_order(2830, 100)
+        self.sql(f"INSERT INTO wallets(user_id, balance) VALUES ('{OTHER}', 900);")
+        self.assertIn('Order not found', self.run_sql(f"SET test.uid = '{OTHER}'; SELECT apply_wallet_to_shop_order('{order}');").stderr)
+        self.sql(f"UPDATE grocery_cart_orders SET status = 'confirmed' WHERE id = '{order}';")
+        self.assertEqual(self.shop_pay(order), '0')
+        self.assertEqual(self.balance(), '100')
+
+    def test_shop_wallet_part_cannot_be_written_directly(self):
+        order = self.shop_order(2830, 100)
+        self.assertIn('server managed', self.run_sql(f"UPDATE grocery_cart_orders SET wallet_paid = 500 WHERE id = '{order}';").stderr)
+        self.assertEqual(self.sql(f"INSERT INTO grocery_cart_orders(customer_id, total_amount, wallet_paid) VALUES ('{CUSTOMER}', 900, 900) RETURNING wallet_paid::float;").splitlines()[0], '0')
+
+    def test_bill_with_paisa_takes_whole_rupees_and_leaves_the_paisa_in_cash(self):
+        shop = self.shop_order(100.50, 500)
+        self.assertEqual(self.shop_pay(shop), '100.00')
+        self.assertEqual(self.balance(), '400')
+        self.shop_deliver(shop)
+        self.assertEqual(self.sql(f"SELECT wallet_balance::float FROM riders WHERE id = '{RIDER}';"), '0.5')
+        food = self.order(250.75, 400)
+        self.assertEqual(self.pay(food), '250.00')
+        self.assertEqual(self.balance(), '150')
 
 
 if __name__ == '__main__':

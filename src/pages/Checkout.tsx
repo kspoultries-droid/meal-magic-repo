@@ -8,7 +8,7 @@ import FirstOrderHint from "@/components/checkout/FirstOrderHint";
 import FarAwayNotice from "@/components/checkout/FarAwayNotice";
 import WalletPayOption from "@/components/checkout/WalletPayOption";
 import { useWalletBalance } from "@/hooks/useWalletBalance";
-import { walletSplit } from "@/lib/walletPay";
+import { shopWalletAllowed, walletSplit } from "@/lib/walletPay";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCart } from "@/contexts/CartContext";
 import { Button } from "@/components/ui/button";
@@ -334,6 +334,11 @@ const Checkout = () => {
     }) as any);
   };
 
+  const payShopOrderFromWallet = async (orderId: string) => {
+    const { data: paid, error } = await supabase.rpc("apply_wallet_to_shop_order", { _order_id: orderId });
+    return !error && Number(paid) > 0;
+  };
+
   const placeOrder = async () => {
     if (isMixed) { toast.error(L("Cart has items from different shops — order each shop separately", "کارٹ میں مختلف شاپس کے آئٹمز ہیں — ایک شاپ کا آرڈر الگ سے دیں")); return; }
     if (!address.trim()) { toast.error(L("Delivery address is required", "ڈلیوری ایڈریس درکار ہے")); return; }
@@ -373,9 +378,10 @@ const Checkout = () => {
     try {
       if (multiShop) {
         const placed: string[] = [];
+        let walletMissed = false;
         for (const storeId of shopIds) {
           const lines = items.filter((i) => i.sourceId === storeId);
-          const { error } = await supabase.rpc("create_shop_order", {
+          const { data: packageId, error } = await supabase.rpc("create_shop_order", {
             _store_id: storeId, _city_id: selectedCity, _delivery_address: address, _notes: notes || null,
             _items: lines.map((item) => ({ id: item.menu_item_id, quantity: item.quantity, variant_id: item.variant_id || null, variant_label: item.variant_label || null })),
             _receiver_name: isGift ? receiverName : null, _receiver_phone: isGift ? receiverPhone : null, _is_gift: isGift,
@@ -389,6 +395,12 @@ const Checkout = () => {
             return;
           }
           placed.push(storeId);
+          // Each parcel takes what is left in the wallet; the server decides the real amount.
+          if (walletPay.wallet > 0 && !(await payShopOrderFromWallet(packageId))) walletMissed = true;
+        }
+        if (walletPay.wallet > 0) {
+          if (walletMissed) toast.warning(L("The wallet was not used on every parcel; check each order for the cash to pay.", "والیٹ ہر پارسل پر استعمال نہیں ہوا؛ نقد رقم ہر آرڈر میں دیکھ لیں۔"));
+          void queryClient.invalidateQueries({ queryKey: ["wallet-balance"] });
         }
         toast.success(L(`${placed.length} packages ordered — each shop sends its own parcel`, `${placed.length} پیکیجز کا آرڈر ہو گیا — ہر دکان اپنا پارسل الگ بھیجے گی`));
         clearCart();
@@ -418,6 +430,10 @@ const Checkout = () => {
         });
 
         if (error) throw error;
+        if (walletPay.wallet > 0) {
+          if (!(await payShopOrderFromWallet(newId))) toast.warning(L("Wallet could not be used; please pay the full bill in cash.", "والیٹ استعمال نہیں ہو سکا؛ پورا بل نقد ادا کریں۔"));
+          void queryClient.invalidateQueries({ queryKey: ["wallet-balance"] });
+        }
         toast.success(storeType === "wholesale" ? L("Bazar order placed successfully! 🎉", "بازار آرڈر کامیابی سے دیا گیا! 🎉") : L("Grocery order placed successfully! 🛒🎉", "گروسری آرڈر کامیابی سے دیا گیا! 🛒🎉"));
         clearCart();
         navigate(`/order-confirmation/grocery/${newId}`);
@@ -473,8 +489,9 @@ const Checkout = () => {
   };
 
   const grandTotal = Math.max(0, totalPrice + (freeLeft === 0 ? 0 : deliveryFee - firstOrderSubsidy) - (voucher?.discount || 0));
-  // Wallet payment is offered on food orders only; the server takes the real amount from the saved bill.
-  const canUseWallet = isRestaurantOrder && Math.floor(walletBalance) >= 1;
+  // Wallet payment covers food and rider-delivered shop orders; courier parcels stay cash. The server takes the real amount from the saved bill.
+  const shopWallet = isGroceryOrder && shopWalletAllowed(multiShop ? packageQuotes.map((q) => q.quote.mode) : deliveryQuote ? [deliveryQuote.mode] : []);
+  const canUseWallet = (isRestaurantOrder || shopWallet) && Math.floor(walletBalance) >= 1;
   const walletPay = walletSplit(walletBalance, grandTotal, canUseWallet && useWallet);
 
   return (
