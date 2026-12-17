@@ -16,7 +16,7 @@ describe("deliveryQuoteMessage", () => {
   });
 
   it("keeps an unknown server message and falls back when there is none", () => {
-    expect(deliveryQuoteMessage("Shop is not accepting orders", en)).toBe("Shop is not accepting orders");
+    expect(deliveryQuoteMessage("Some other server message", en)).toBe("Some other server message");
     expect(deliveryQuoteMessage("", ur)).toBe("ڈیلیوری کی فیس نہیں مل سکی");
   });
 });

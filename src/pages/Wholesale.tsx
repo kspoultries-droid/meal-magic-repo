@@ -58,7 +58,7 @@ const Wholesale = () => {
 
   const fetchProductPage = async (list: StoreRow[], from: number) => {
     const ids = list.map((s) => s.id); if (!ids.length) return [] as (BazarProduct & { variants?: unknown })[];
-    let query: any = supabase.from("grocery_products").select("id, store_id, name, price, discount_price, wholesale_price, image_url, images, unit, min_order_qty, is_available, rating, sold_count, category, variants, stock_qty").in("store_id", ids).eq("is_available", true).order("sort_order", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false }).order("id", { ascending: true }).range(from, from + (debounced ? 999 : PAGE_SIZE - 1));
+    let query: any = supabase.from("grocery_products").select("id, store_id, name, price, discount_price, wholesale_price, image_url, images, unit, weight_kg, weight, min_order_qty, is_available, rating, sold_count, category, variants, stock_qty").in("store_id", ids).eq("is_available", true).order("sort_order", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false }).order("id", { ascending: true }).range(from, from + (debounced ? 999 : PAGE_SIZE - 1));
     const { data, error } = await query; if (error) console.error("Bazar products could not load", error);
     const nameById = new Map(list.map((s) => [s.id, s.name])); const cityById = new Map(list.map((s) => [s.id, s.city_id])); const rows = (data || []).map((p: any) => ({ ...p, storeName: nameById.get(p.store_id), storeCityId: cityById.get(p.store_id) })); return debounced ? rows.filter((p: any) => matchesSearch(debounced, p.name, p.category, p.storeName)) : rows;
   };
@@ -84,12 +84,12 @@ const Wholesale = () => {
   const [sheetProduct, setSheetProduct] = useState<(BazarProduct & { variants?: unknown }) | null>(null);
   const addVariant = (p: BazarProduct & { variants?: unknown }, v: BazarVariant, qty: number) => {
     const label = variantLabel(v);
-    const ok = addItem({ id: p.id, name: label ? `${p.name} — ${label}` : p.name, restaurant: p.storeName || "Bazar", price: variantPrice(p, v), image: v.image || p.image_url || p.images?.[0] || "", source: "grocery", sourceId: p.store_id, bazar: true, unit: p.unit || undefined, quantity: qty, variant_id: v.id || v.label || null, variant_label: label || null } as any);
+    const ok = addItem({ id: p.id, name: label ? `${p.name} — ${label}` : p.name, restaurant: p.storeName || "Bazar", price: variantPrice(p, v), image: v.image || p.image_url || p.images?.[0] || "", source: "grocery", sourceId: p.store_id, bazar: true, unit: p.unit || undefined, weight_kg: p.weight_kg, weight: p.weight || undefined, quantity: qty, variant_id: v.id || v.label || null, variant_label: label || null } as any);
     if (ok !== false) setSheetProduct(null);
   };
   const quickAdd = (p: BazarProduct & { variants?: unknown }) => {
     if (readVariants(p).length) { setSheetProduct(p); return; }
-    addItem({ id: p.id, name: p.name, restaurant: p.storeName || "Bazar", price: Number(p.wholesale_price ?? p.discount_price ?? p.price), image: p.image_url || p.images?.[0] || "", source: "grocery", sourceId: p.store_id, bazar: true, unit: p.unit || undefined, quantity: Math.max(1, Number(p.min_order_qty) || 1) } as any);
+    addItem({ id: p.id, name: p.name, restaurant: p.storeName || "Bazar", price: Number(p.wholesale_price ?? p.discount_price ?? p.price), image: p.image_url || p.images?.[0] || "", source: "grocery", sourceId: p.store_id, bazar: true, unit: p.unit || undefined, weight_kg: p.weight_kg, weight: p.weight || undefined, quantity: Math.max(1, Number(p.min_order_qty) || 1) } as any);
   };
   const openProduct = (p: BazarProduct) => { pushRecent(p.id); navigate(`/product/${p.id}`); };
   const cityName = new Map(cities.map((c) => [c.id, displayText(c.name)]));

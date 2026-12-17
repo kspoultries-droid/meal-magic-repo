@@ -10,6 +10,10 @@ interface Suggestion {
   name: string;
   price: number;
   image: string | null;
+  unit?: string | null;
+  weight?: string | null;
+  weight_kg?: number | null;
+  quantity?: number;
 }
 
 interface Props {
@@ -35,19 +39,20 @@ const BoughtTogether = ({ sourceId, source = "restaurant", sourceName = "", baza
           .eq("is_available", true)
           .order("price", { ascending: true })
           .limit(12);
-        setList((data || []).filter((d) => !inCart.has(d.id)).slice(0, 8).map((d: any) => ({ id: d.id, name: d.name, price: d.discount_price && d.discount_price < d.price ? d.discount_price : d.price, image: d.image_url })));
+        setList((data || []).filter((d) => !inCart.has(d.id)).slice(0, 8).map((d: any) => ({ id: d.id, name: d.name, price: d.price, image: d.image_url })));
       } else {
         const { data } = await supabase
           .from("grocery_products")
-          .select("id, name, price, discount_price, image_url")
+          .select("id, name, price, discount_price, wholesale_price, image_url, unit, weight, weight_kg, min_order_qty, variants")
+          .eq("is_available", true)
           .eq("store_id", sourceId)
           .order("price", { ascending: true })
           .limit(12);
-        setList((data || []).filter((d) => !inCart.has(d.id)).slice(0, 8).map((d: any) => ({ id: d.id, name: d.name, price: d.discount_price && d.discount_price < d.price ? d.discount_price : d.price, image: d.image_url })));
+        setList((data || []).filter((d) => !inCart.has(d.id) && (!Array.isArray(d.variants) || d.variants.length === 0)).slice(0, 8).map((d: any) => ({ id: d.id, name: d.name, price: bazar ? d.wholesale_price ?? d.discount_price ?? d.price : d.discount_price ?? d.price, image: d.image_url, unit: d.unit, weight: d.weight, weight_kg: d.weight_kg, quantity: Math.max(1, Number(d.min_order_qty) || 1) })));
       }
     };
     load();
-  }, [sourceId, source, items]);
+  }, [sourceId, source, items, bazar]);
 
   if (!sourceId || list.length === 0) return null;
 
@@ -80,6 +85,7 @@ const BoughtTogether = ({ sourceId, source = "restaurant", sourceName = "", baza
                     source,
                     sourceId,
                     bazar,
+                    unit: s.unit, weight: s.weight, weight_kg: s.weight_kg, quantity: s.quantity,
                   });
                 }}
                 className="mt-1.5 h-8 w-full gap-1 px-1 text-[10px] font-bold"

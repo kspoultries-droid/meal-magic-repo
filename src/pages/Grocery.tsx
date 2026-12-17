@@ -109,7 +109,7 @@ const Grocery = () => {
     (supabase.rpc as any)("get_top_selling_grocery_products", { _limit: 12 }).then(async ({ data }: any) => {
       if (!data?.length) return;
       const { data: products } = await supabase.from("grocery_products")
-        .select("id, name, price, discount_price, image_url, unit, store_id, category")
+        .select("id, name, price, discount_price, image_url, unit, store_id, category, weight_kg, weight")
         .in("id", data.map((p: any) => p.id)).eq("is_available", true);
       const current = new Map((products || []).map(p => [p.id, p]));
       setTopSelling(data.flatMap((p: any) => current.has(p.id) ? [current.get(p.id)] : []));

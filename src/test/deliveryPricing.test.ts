@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { calculateCartWeight, formatDeliveryMode, formatFeeBreakdown, type DeliveryQuote } from "@/lib/deliveryPricing";
+import { parseWeightKg, calculateCartWeight, formatDeliveryMode, formatFeeBreakdown, type DeliveryQuote } from "@/lib/deliveryPricing";
 
 const quote = (over: Partial<DeliveryQuote["breakdown"]> = {}): DeliveryQuote => ({
   mode: "loader",
@@ -63,4 +63,11 @@ describe("fee breakdown", () => {
   it("explains a fully free delivery", () => {
     expect(formatFeeBreakdown(quote({ base: 0, distance_fee: 0, weight_fee: 0 }))).toBe("کوئی اضافی فیس نہیں");
   });
+});
+
+describe("explicit heavy mass units", () => {
+ it.each([["Sarya Grade 60 (1 Ton)",1000],["2 tonnes",2000],["3 ton",3000],["1 ٹن",1000],["30 maund",1200],["2 من",80],["50 kg bag",50],["250 gm",0.25]])("parses %s", (text, kg) => expect(parseWeightKg(String(text))).toBe(kg));
+ it("does not invent a bag weight", () => { expect(parseWeightKg("1 bag")).toBeNull(); expect(parseWeightKg("1 بوری")).toBeNull(); });
+ it("quick add and stored default resolve the same tonne", () => { expect(calculateCartWeight([{quantity:1,name:"Sarya Grade 60 (1 Ton)",unit:"ton"}])).toBe(1000); expect(calculateCartWeight([{quantity:1,name:"Sarya Grade 60 (1 Ton)",weight_kg:0.5}])).toBe(1000); });
+ it("preserves an explicit merchant weight", () => expect(calculateCartWeight([{quantity:2,name:"Rice 50 kg",weight_kg:48}])).toBe(96));
 });

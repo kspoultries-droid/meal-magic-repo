@@ -6476,6 +6476,10 @@ export type Database = {
         Args: { _closes: string; _opens: string }
         Returns: boolean
       }
+      shop_processing_snapshot: {
+        Args: { _active: boolean; _closes: string; _opens: string }
+        Returns: Json
+      }
       shop_public_reviews: {
         Args: { _limit?: number; _store_id: string }
         Returns: Json

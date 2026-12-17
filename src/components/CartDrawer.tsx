@@ -46,9 +46,9 @@ const CartDrawer = () => {
     if (!isOpen || !firstSourceId) { setRecommended((r) => (r.length ? [] : r)); return; }
     const inCart = new Set(itemIdsKey.split(","));
     let alive = true;
-    supabase.from("grocery_products").select("id,name,price,discount_price,image_url")
+    supabase.from("grocery_products").select("id,name,price,discount_price,wholesale_price,image_url,unit,weight,weight_kg,min_order_qty,variants")
       .eq("store_id", firstSourceId).eq("is_available", true).limit(8)
-      .then(({ data }) => { if (alive) setRecommended((data || []).filter((p: any) => !inCart.has(p.id))); });
+      .then(({ data }) => { if (alive) setRecommended((data || []).filter((p: any) => !inCart.has(p.id) && (!Array.isArray(p.variants) || p.variants.length === 0))); });
     return () => { alive = false; };
   }, [isOpen, firstSourceId, itemIdsKey]);
 
@@ -143,11 +143,11 @@ const CartDrawer = () => {
                   <div className="scrollbar-hide flex gap-2 overflow-x-auto">
                     {recommended.map((p) => (
                       <div key={p.id} className="relative w-28 shrink-0 text-start">
-                        <button type="button" aria-label={tr("Add", "شامل کریں")} onClick={() => addItem({ id: p.id, name: p.name, price: Number(p.discount_price || p.price), image: p.image_url || "", restaurant: items[0]?.restaurant || "", source: "grocery", sourceId: items[0]?.sourceId, bazar: items[0]?.bazar })} className="absolute end-1.5 top-[4.6rem] z-10 grid size-8 place-items-center rounded-full bg-primary text-primary-foreground shadow-elegant active:scale-90"><Plus className="size-4" /></button>
+                        <button type="button" aria-label={tr("Add", "شامل کریں")} onClick={() => addItem({ id: p.id, name: p.name, price: Number(items[0]?.bazar ? p.wholesale_price ?? p.discount_price ?? p.price : p.discount_price ?? p.price), image: p.image_url || "", restaurant: items[0]?.restaurant || "", source: "grocery", sourceId: items[0]?.sourceId, bazar: items[0]?.bazar, unit: p.unit, weight: p.weight, weight_kg: p.weight_kg, quantity: Math.max(1, Number(p.min_order_qty) || 1) })} className="absolute end-1.5 top-[4.6rem] z-10 grid size-8 place-items-center rounded-full bg-primary text-primary-foreground shadow-elegant active:scale-90"><Plus className="size-4" /></button>
                         <button type="button" onClick={() => go(`/product/${p.id}`)} className="block w-full text-start">
                         <div className="h-28 overflow-hidden rounded-xl bg-muted">{p.image_url ? <img src={img(p.image_url, 200)} alt={p.name} loading="lazy" className="size-full object-cover" /> : <Package className="m-auto mt-8 size-6 text-muted-foreground" />}</div>
                         <p dir="auto" className="mt-1 line-clamp-2 break-words text-[11px] font-medium">{p.name}</p>
-                        <p className="text-xs font-bold">Rs {p.discount_price || p.price}</p>
+                        <p className="text-xs font-bold">Rs {items[0]?.bazar ? p.wholesale_price ?? p.discount_price ?? p.price : p.discount_price ?? p.price}</p>
                         </button>
                       </div>
                     ))}

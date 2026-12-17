@@ -20,6 +20,7 @@ import { orderTabOf } from "@/pages/MyOrders";
 import { useCart } from "@/contexts/CartContext";
 import { RotateCcw } from "lucide-react";
 import ServiceJobPanel from "@/components/services/ServiceJobPanel";
+import { shopProcessingMessage } from "@/lib/shopProcessing";
 import { shopStatusStep } from "@/lib/shopOrders";
 import { deliveryPresentation, shopProgressNotes } from "@/lib/deliveryPresentation";
 
@@ -188,6 +189,7 @@ const OrderTracking = () => {
         <p className="text-xs text-muted-foreground mb-2">#{order.id.slice(0, 8)} · {new Date(order.created_at).toLocaleString("en-GB")}</p>
         {kind !== "food" && <p className="mb-2 font-bold">{order.grocery_stores?.name}</p>}
         {kind === "grocery_cart" && <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-bold text-foreground"><DeliveryIcon className="h-4 w-4"/>{delivery.label}</p>}
+        {kind === "grocery_cart" && order.status === "pending" && shopProcessingMessage({ mode: order.delivery_mode_calc, processing: order.fee_breakdown?.processing }, lang) && <p data-testid="shop-processing-note" className="mb-3 rounded-lg bg-secondary p-3 text-xs">{shopProcessingMessage({ mode: order.delivery_mode_calc, processing: order.fee_breakdown?.processing }, lang)}</p>}
         <h2 className={`text-xl font-bold ${isCancelled ? "text-destructive" : "text-primary"}`}>{isCancelled ? t("track.cancelled") : kind === "food" ? t(orderSteps[currentStepIndex].labelKey) : shopLabels[currentStepIndex]}</h2>
         <div className="flex items-center gap-2 mt-4">
           {orderSteps.map((step, index) => <div key={step.key} className={`h-1 flex-1 rounded-full ${!isCancelled && index <= currentStepIndex ? "bg-primary" : "bg-border"}`} />)}

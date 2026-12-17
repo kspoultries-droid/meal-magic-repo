@@ -16,5 +16,7 @@ export function deliveryQuoteMessage(raw: string | null | undefined, L: Pick): s
   if (/location pins are required/i.test(text)) {
     return L("Set your exact delivery location on the map to continue.", "آگے بڑھنے کے لیے نقشے پر اپنا درست ڈیلیوری مقام لگائیں۔");
   }
+  if (/Shop is (?:not approved for new orders|closed or not approved)/i.test(text)) return L("This shop is unavailable for new orders. Choose another shop.", "یہ دکان نئے آرڈر نہیں لے سکتی۔ دوسری دکان منتخب کریں۔");
+  if (/Shop is (?:closed|not accepting orders)/i.test(text)) return L("This shop is currently closed for orders. Choose another shop or try when it opens.", "یہ دکان فی الحال آرڈر کے لیے بند ہے۔ دوسری دکان منتخب کریں یا کھلنے پر کوشش کریں۔");
   return text || L("Delivery fee could not be calculated", "ڈیلیوری کی فیس نہیں مل سکی");
 }

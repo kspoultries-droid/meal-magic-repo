@@ -12,6 +12,8 @@ export interface DeliveryQuote {
   shipping_cost?: number;
   fee_payer?: string;
   needs_quote: boolean;
+  shop_name?: string;
+  processing?: { open_now: boolean; next_open_at: string | null; opens_at: string | null; closes_at: string | null };
   breakdown: {
     base: number;
     per_km: number;
@@ -34,11 +36,13 @@ export const formatDeliveryMode = (mode?: string | null) => {
 /** Reads a weight like "5kg", "500 gm", "1.5 لیٹر" from free text (mirrors DB parse_weight_kg). */
 export const parseWeightKg = (text?: string | null): number | null => {
   if (!text) return null;
-  const m = text.toLowerCase().match(/(\d+(?:\.\d+)?)\s*(kg|kgs|kilo|کلو|gm|gms|grams?|g|گرام|ml|ltr|litre|liter|l|لیٹر)(?![a-z])/);
+  const m = text.toLowerCase().match(/(\d+(?:\.\d+)?)\s*(tonnes?|tons?|ٹ(?:ن)|maunds?|من|kgs?|kilo|کلو|gms?|grams?|g|گرام|ml|ltr|litre|liter|l|لیٹر)(?![a-z])/);
   if (!m) return null;
   let v = Number(m[1]);
   if (["gm", "gms", "gram", "grams", "g", "گرام", "ml"].includes(m[2])) v /= 1000;
-  return v > 0 && v <= 2000 ? v : null;
+  if (["ton", "tons", "tonne", "tonnes", "ٹن"].includes(m[2])) v *= 1000;
+  if (["maund", "maunds", "من"].includes(m[2])) v *= 40;
+  return v > 0 && Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null;
 };
 
 /** Billable cart weight in kg. Uses the stored weight; when it is missing or the 0.5 kg default,

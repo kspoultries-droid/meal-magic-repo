@@ -18,6 +18,8 @@ export interface BazarProduct {
   image_url: string | null;
   images?: string[];
   unit: string | null;
+  weight_kg?: number | null;
+  weight?: string | null;
   min_order_qty: number | null;
   rating?: number | null;
   category?: string | null;

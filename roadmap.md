@@ -1,3 +1,11 @@
+# Current request — Bazar weight and night ordering
+- [x] Explicit tonnes/maunds and persisted weights stay consistent in Bazar quick-add, variant add, cart/checkout suggestions, store/detail and grocery listing paths; a bag is not assumed to be 50 kg.
+- [x] Migration 0147 lets approved, unpaused Bazar cart orders be placed at night; grocery/food/ration gates and ready-only local dispatch are preserved. Default inferred product weights corrected; existing financial/order snapshots untouched.
+- [x] Local quote/order processing snapshots show each shop's next scheduled opening without promising arrival; courier/intercity ignores local-hour guidance.
+- [x] Checkout hides unconfirmed fee/payable/wallet amounts and names failed packages while preserving successful quotes.
+- [x] 22 disposable PostgreSQL scenarios, 610 Vitest tests, 20 automated EN/UR desktop/mobile browser scenarios and clean independent review. See docs/bazar-weight-night-verification.md.
+- [ ] Exact delivery ETA is intentionally not advertised: shop preparation and delivery capacity need authoritative data; physical delivery was not certified by these checks.
+
 # Current request — Bazar distance guard
 - [x] Bazar shops: local rider/loader only within the city's Bazar limit (25 km default, admin-editable); farther pins go by courier for nationwide shops and are refused for local-only shops (0146). 6 isolated SQL + 593 Vitest; live server refused the 175 km order before writing a row; real checkout showed the refusal, a nearby quote and the courier case.
 - [ ] Not built: picking the city automatically from the GPS pin (cities carry no coordinates); the admin limit field was not opened in a browser.

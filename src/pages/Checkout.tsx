@@ -17,6 +17,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
 import { ArrowLeft, MapPin, CreditCard, ShoppingBag, LocateFixed, Gift, User, Phone, Ticket, X, Truck, Minus, Plus } from "lucide-react";
 import { calculateCartWeight, type DeliveryQuote } from "@/lib/deliveryPricing";
+import { shopProcessingMessage } from "@/lib/shopProcessing";
 import { deliveryQuoteMessage } from "@/lib/deliveryQuoteMessage";
 import Navbar from "@/components/Navbar";
 import PromotionalAds from "@/components/PromotionalAds";
@@ -46,7 +47,7 @@ const Checkout = () => {
   const [selectedCity, setSelectedCity] = useState("");
   const [deliveryFee, setDeliveryFee] = useState(0);
   const [deliveryQuote, setDeliveryQuote] = useState<DeliveryQuote | null>(null);
-  const [quoteLoading, setQuoteLoading] = useState(false);
+  const [quoteLoading, setQuoteLoading] = useState(true);
   const [quoteError, setQuoteError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -62,6 +63,9 @@ const Checkout = () => {
   const [voucherCode, setVoucherCode] = useState("");
   const [voucher, setVoucher] = useState<{ code: string; discount: number } | null>(null);
   const [applyingVoucher, setApplyingVoucher] = useState(false);
+
+  const quoteRequestKey = JSON.stringify([items, selectedCity, coords, voucher?.discount]);
+  const [confirmedQuoteKey, setConfirmedQuoteKey] = useState("");
 
   // Gift / receiver fields
   const [isGift, setIsGift] = useState(false);
@@ -144,16 +148,20 @@ const Checkout = () => {
     if (!multiShop || !selectedCity) { setPackageQuotes([]); return; }
     let cancelled = false;
     setQuoteLoading(true); setQuoteError(""); setDeliveryQuote(null);
-    Promise.all(shopIds.map(async (storeId) => {
+    Promise.allSettled(shopIds.map(async (storeId) => {
       const lines = items.filter((i) => i.sourceId === storeId);
       const subtotal = lines.reduce((sum, i) => sum + i.price * i.quantity, 0);
       const { data, error } = await (supabase.rpc as any)("shop_delivery_quote", { _store_id: storeId, _city_id: selectedCity, _lat: coords?.lat ?? null, _lng: coords?.lng ?? null, _weight_kg: calculateCartWeight(lines), _subtotal: subtotal });
       if (error || !data) throw new Error(`${lines[0]?.restaurant}: ${deliveryQuoteMessage(error?.message, L)}`);
       const quote = data as DeliveryQuote;
       return { storeId, name: lines[0]?.restaurant || "", subtotal, fee: Number(quote.customer_fee ?? quote.fee ?? 0), quote };
-    })).then((list) => {
+    })).then((results) => {
       if (cancelled) return;
+      const list = results.flatMap((result) => result.status === "fulfilled" ? [result.value] : []);
+      const errors = results.flatMap((result) => result.status === "rejected" ? [String(result.reason?.message || result.reason)] : []);
       setPackageQuotes(list);
+      if (errors.length) { setQuoteError(errors.join(" · ") + " " + L("Open the cart to remove the unavailable package or change the address.", "غیر دستیاب پیکیج ہٹانے یا پتہ بدلنے کے لیے ٹوکری کھولیں۔")); setDeliveryQuote(null); return; }
+      setConfirmedQuoteKey(quoteRequestKey);
       setDeliveryFee(list.reduce((sum, q) => sum + q.fee, 0));
       setDeliveryQuote({ ...list[0].quote, needs_quote: list.some((q) => q.quote.needs_quote) });
       setVendorPaysDelivery(false);
@@ -187,6 +195,7 @@ const Checkout = () => {
         setDeliveryFee(0);
         setQuoteError(deliveryQuoteMessage(error?.message, L));
       } else {
+        setConfirmedQuoteKey(quoteRequestKey);
         setDeliveryQuote(data);
         setDeliveryFee(isFood ? restaurantDeliveryMode === "self" || vendorPaysDelivery ? 0 : Number(data.fee || 0) : Number(data.customer_fee ?? data.fee ?? 0));
         if (isGrocery) setVendorPaysDelivery(data.fee_payer === "vendor");
@@ -362,7 +371,7 @@ const Checkout = () => {
       }
     }
     if (isGift && !receiverPhone.trim()) { toast.error(L("Receiver's phone number is required", "وصول کنندہ کا فون نمبر درکار ہے")); return; }
-    if ((isGroceryOrder || isRestaurantOrder) && (quoteLoading || quoteError || !deliveryQuote || deliveryQuote.needs_quote)) { toast.error(quoteError || L("Delivery confirmation is required", "ڈیلیوری کی تصدیق درکار ہے")); return; }
+    if ((isGroceryOrder || isRestaurantOrder) && (quoteLoading || quoteError || !deliveryQuote || confirmedQuoteKey !== quoteRequestKey || deliveryQuote.needs_quote)) { toast.error(quoteError || L("Delivery confirmation is required", "ڈیلیوری کی تصدیق درکار ہے")); return; }
     setSubmitting(true);
 
     if (saveThisAddress && user) {
@@ -489,6 +498,9 @@ const Checkout = () => {
     }
   };
 
+  const quoteReady = !quoteLoading && !quoteError && !!deliveryQuote && confirmedQuoteKey === quoteRequestKey;
+  const billPending = (isGroceryOrder || isRestaurantOrder) && !quoteReady;
+  const processingNote = deliveryQuote ? shopProcessingMessage(deliveryQuote, lang) : null;
   const grandTotal = Math.max(0, totalPrice + (freeLeft === 0 ? 0 : deliveryFee - firstOrderSubsidy) - (voucher?.discount || 0));
   // Wallet payment covers food and rider-delivered shop orders; courier parcels stay cash. The server takes the real amount from the saved bill.
   const shopWallet = isGroceryOrder && shopWalletAllowed(multiShop ? packageQuotes.map((q) => q.quote.mode) : deliveryQuote ? [deliveryQuote.mode] : []);
@@ -510,7 +522,7 @@ const Checkout = () => {
             <h1 className="text-base font-extrabold flex items-center gap-1.5">
               <ShoppingBag className="w-4 h-4" /> {t("checkout.title")}
             </h1>
-            <p className="text-[11px] text-primary-foreground/80">{items.length} {t("checkout.items")} • Rs {grandTotal}</p>
+            <p className="text-[11px] text-primary-foreground/80">{items.length} {t("checkout.items")} • {billPending ? (quoteError ? "—" : t("checkout.calculating")) : `Rs ${grandTotal}`}</p>
           </div>
         </div>
       </div>
@@ -560,29 +572,30 @@ const Checkout = () => {
               {belowFoodMinimum && <p role="alert" data-testid="min-order-alert" className="rounded-lg bg-destructive/10 px-2 py-1.5 text-xs font-bold text-destructive">{L(`Minimum order is Rs ${foodMinimum}. Add Rs ${foodMinimum - totalPrice} more.`, `کم از کم آرڈر Rs ${foodMinimum} ہے۔ مزید Rs ${foodMinimum - totalPrice} کی اشیاء شامل کریں۔`)}</p>}
               <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">{t("checkout.deliveryFee")}</span>
-                <span className="font-semibold">{quoteLoading ? t("checkout.calculating") : quoteError ? "—" : (freeLeft === 0 || deliveryFee === 0 && (vendorPaysDelivery || restaurantDeliveryMode === "self")) ? L("Free delivery", "مفت ڈیلیوری") : firstOrderSubsidy > 0 ? (firstOrderSubsidy >= deliveryFee ? <><s className="mr-1 text-muted-foreground">Rs {deliveryFee}</s>{L("Free", "مفت")}</> : <><s className="mr-1 text-muted-foreground">Rs {deliveryFee}</s>Rs {deliveryFee - firstOrderSubsidy}</>) : `Rs ${deliveryFee}`}</span>
+                <span className="font-semibold">{quoteError ? "—" : billPending ? t("checkout.calculating") : (freeLeft === 0 || deliveryFee === 0 && (vendorPaysDelivery || restaurantDeliveryMode === "self")) ? L("Free delivery", "مفت ڈیلیوری") : firstOrderSubsidy > 0 ? (firstOrderSubsidy >= deliveryFee ? <><s className="mr-1 text-muted-foreground">Rs {deliveryFee}</s>{L("Free", "مفت")}</> : <><s className="mr-1 text-muted-foreground">Rs {deliveryFee}</s>Rs {deliveryFee - firstOrderSubsidy}</>) : `Rs ${deliveryFee}`}</span>
               </div>
               {firstOrderSubsidy > 0 && freeLeft !== 0 && <p data-testid="first-order-free-delivery" className="rounded-lg bg-primary/10 px-2 py-1.5 text-xs font-bold text-primary">{L("🎉 Free delivery on your first order — from EasyLife", "🎉 پہلے آرڈر پر مفت ڈیلیوری — EasyLife کی طرف سے")}</p>}
               {isRestaurantOrder && user && firstOrderSubsidy === 0 && freeLeft !== 0 && deliveryFee > 0 && totalPrice < FIRST_ORDER_MIN && <FirstOrderHint subtotal={totalPrice} userId={user.id} />}
               {quoteError && <p role="alert" data-testid="delivery-quote-error" className="rounded-lg bg-destructive/10 px-2 py-1.5 text-xs font-bold text-destructive">{quoteError}</p>}
-              {multiShop && packageQuotes.length > 0 && (
+              {multiShop && !quoteLoading && packageQuotes.length > 0 && (
                 <div className="space-y-1 rounded-lg bg-primary/5 px-2.5 py-1.5 text-[11px]">
                   <p className="font-bold text-foreground">{L(`${packageQuotes.length} parcels`, `${packageQuotes.length} پارسل`)}</p>
                   {packageQuotes.map((q, i) => (
                     <div key={q.storeId} className="flex justify-between gap-2 text-muted-foreground">
-                      <span className="min-w-0 truncate"><b className="text-foreground">{q.name}</b></span>
+                      <span className="min-w-0"><b className="text-foreground">{q.name}</b>{shopProcessingMessage(q.quote, lang) && <span className="mt-1 block">{shopProcessingMessage(q.quote, lang)}</span>}</span>
                       <span className="shrink-0 font-semibold text-foreground">Rs {q.subtotal} + {q.fee}</span>
                     </div>
                   ))}
                 </div>
               )}
-              {deliveryQuote && !isRestaurantOrder && !multiShop && (
+              {quoteReady && deliveryQuote && !isRestaurantOrder && !multiShop && (
                 <div className="flex items-center gap-1.5 rounded-lg bg-primary/5 px-2.5 py-1.5 text-[11px] font-bold text-foreground">
                   <Truck className="h-3.5 w-3.5 shrink-0 text-primary" />
-                  <span>{deliveryQuote.mode === "courier" || deliveryQuote.mode === "intercity" ? L("Nationwide courier delivery", "ملک گیر کورئیر ڈیلیوری") : deliveryQuote.mode === "loader" ? L("Loader delivery", "لوڈر ڈیلیوری") : L("Express local delivery", "مقامی ایکسپریس ڈیلیوری")}</span>
+                  <span>{deliveryQuote.mode === "courier" || deliveryQuote.mode === "intercity" ? L("Nationwide courier delivery", "ملک گیر کورئیر ڈیلیوری") : deliveryQuote.mode === "loader" ? L("Loader delivery", "لوڈر ڈیلیوری") : L("Local delivery", "مقامی ڈیلیوری")}</span>
                   {deliveryQuote.needs_quote && <span className="text-destructive">· {L("final fare after approval", "حتمی کرایہ منظوری کے بعد")}</span>}
                 </div>
               )}
+              {!multiShop && quoteReady && processingNote && <p data-testid="shop-processing-note" className="rounded-lg bg-secondary px-2.5 py-2 text-xs">{processingNote}</p>}
               {voucher && (
                 <div className="flex justify-between text-xs text-success">
                   <span className="font-semibold">{t("cart.voucher")} ({voucher.code})</span>
@@ -618,9 +631,9 @@ const Checkout = () => {
             )}
             <div className="border-t pt-3 flex justify-between items-baseline">
               <span className="font-extrabold text-foreground">{t("checkout.payable")}</span>
-              <span className="text-2xl font-extrabold text-primary">Rs {grandTotal}</span>
+              <span className="text-2xl font-extrabold text-primary">{billPending ? (quoteError ? "—" : t("checkout.calculating")) : `Rs ${grandTotal}`}</span>
             </div>
-            {canUseWallet && <WalletPayOption balance={walletBalance} wallet={walletPay.wallet} cash={walletPay.cash} checked={useWallet} onChange={setUseWallet} />}
+            {canUseWallet && !billPending && <WalletPayOption balance={walletBalance} wallet={walletPay.wallet} cash={walletPay.cash} checked={useWallet} onChange={setUseWallet} />}
           </div>
         </div>
 
@@ -781,9 +794,9 @@ const Checkout = () => {
         <div className="container mx-auto max-w-2xl flex items-center gap-3">
           <div className="flex-1">
             <p className="text-[10px] text-muted-foreground">{walletPay.wallet > 0 ? L("Cash on delivery", "ڈیلیوری پر نقد") : t("checkout.payable")}</p>
-            <p className="text-lg font-extrabold text-primary leading-tight">Rs {walletPay.wallet > 0 ? walletPay.cash : grandTotal}</p>
+            <p className="text-lg font-extrabold text-primary leading-tight">{billPending ? (quoteError ? "—" : t("checkout.calculating")) : `Rs ${walletPay.wallet > 0 ? walletPay.cash : grandTotal}`}</p>
           </div>
-          <Button className="flex-[2] h-12 text-base font-extrabold bg-gradient-primary shadow-glow hover:shadow-elegant hover:scale-[1.02] transition-all" disabled={submitting || belowFoodMinimum || ((isGroceryOrder || isRestaurantOrder) && (quoteLoading || !!quoteError || !deliveryQuote || deliveryQuote.needs_quote))} onClick={placeOrder}>
+          <Button className="flex-[2] h-12 text-base font-extrabold bg-gradient-primary shadow-glow hover:shadow-elegant hover:scale-[1.02] transition-all" disabled={submitting || belowFoodMinimum || ((isGroceryOrder || isRestaurantOrder) && (billPending || deliveryQuote?.needs_quote))} onClick={placeOrder}>
             {submitting ? t("checkout.placing") : `${t("checkout.placeOrder")} ✓`}
           </Button>
         </div>

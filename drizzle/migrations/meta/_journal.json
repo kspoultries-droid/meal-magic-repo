@@ -1030,6 +1030,13 @@
       "when": 1797526381398,
       "tag": "0146_shop_local_distance_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "7",
+      "when": 1797548188994,
+      "tag": "0147_bazar_weight_and_night_orders",
+      "breakpoints": true
     }
   ]
 }

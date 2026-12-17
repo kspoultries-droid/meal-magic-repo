@@ -90,6 +90,7 @@ const StandaloneStore = () => {
       source: "grocery",
       sourceId: store?.id,
       bazar: store?.store_type === "wholesale",
+      unit: product.unit, weight: product.weight, weight_kg: product.weight_kg,
     });
   };
 

@@ -153,6 +153,7 @@ const GroceryStoreDetail = () => {
       source: "grocery",
       sourceId: id,
       bazar: store?.store_type === "wholesale",
+      unit: product.unit,
       weight_kg: product.weight_kg,
       weight: product.weight,
       variant_id: variant?.id || variantLabel || null,

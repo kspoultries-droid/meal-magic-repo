@@ -13,7 +13,7 @@ vi.mock("@/integrations/supabase/client", () => ({
     from: () => {
       const query = {
         select: () => query, eq: () => query, order: () => query,
-        limit: () => Promise.resolve({ data: [{ id: "suggestion", name: "Suggested product", price: 50, image_url: "" }] }),
+        limit: () => Promise.resolve({ data: [{ id: "suggestion", name: "Suggested product", price: 50, image_url: "", unit: "ton", weight: "1 ton", weight_kg: 1000 }] }),
       };
       return query;
     },
@@ -42,7 +42,7 @@ describe("suggestions preserve Bazar packages", () => {
     if (!addButton) throw new Error("Suggestion add button missing");
     await act(async () => { fireEvent.click(addButton); });
     expect(cart.totalItems).toBe(3);
-    expect(cart.items.find((i) => i.menu_item_id === "suggestion")).toMatchObject({ sourceId: "shop-a", bazar: true });
+    expect(cart.items.find((i) => i.menu_item_id === "suggestion")).toMatchObject({ sourceId: "shop-a", bazar: true, unit: "ton", weight: "1 ton", weight_kg: 1000 });
     expect(new Set(cart.items.map((i) => i.sourceId)).size).toBe(2);
     expect(cart.items.every((i) => i.source === "grocery" && i.bazar)).toBe(true);
     expect(cart.items.filter((i) => i.sourceId === "shop-a").map((i) => i.menu_item_id)).toEqual(["product-a", "suggestion"]);
