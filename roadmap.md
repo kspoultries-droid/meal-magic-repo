@@ -1,3 +1,7 @@
+# Current request — Bazar distance guard
+- [x] Bazar shops: local rider/loader only within the city's Bazar limit (25 km default, admin-editable); farther pins go by courier for nationwide shops and are refused for local-only shops (0146). 6 isolated SQL + 593 Vitest; live server refused the 175 km order before writing a row; real checkout showed the refusal, a nearby quote and the courier case.
+- [ ] Not built: picking the city automatically from the GPS pin (cities carry no coordinates); the admin limit field was not opened in a browser.
+
 # Current request — Shop wallet payment and services live flow
 - [x] Grocery/Bazar rider-delivered cart orders take the wallet (0143, whole rupees 0144). 18 isolated SQL + 582 Vitest; live orders: grocery Rs 300 wallet + Rs 2,530 cash delivered, Bazar Rs 4,580 fully from wallet delivered with Rs 0 cash, shop rejection returned Rs 420; ledgers balanced.
 - [x] Services live flow on a temporarily active Electrician category: booking, accept, on the way, inspection, Rs 1,000 quotation, customer approval, start, 6 checklist items, completion, 5/5 rating; category switched off again.

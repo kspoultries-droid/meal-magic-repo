@@ -104,6 +104,13 @@ const CitySettingsTab = () => {
                   <p className="mt-1 text-[10px] text-muted-foreground">{tr("Customers farther than this cannot order from this city's grocery shops. Old orders are not affected.", "اس سے زیادہ دور کا گاہک اس شہر کی گروسری دکانوں سے آرڈر نہیں کر سکے گا۔ پرانے آرڈرز پر اثر نہیں پڑے گا۔")}</p>
                 </div>
 
+                <div className="rounded-lg bg-secondary/20 p-3">
+                  <label className="text-[11px] font-bold text-muted-foreground">{tr("🛍️ Bazar rider limit (KM from shop)", "🛍️ بازار رائیڈر حد (دکان سے کلومیٹر)")}</label>
+                  <Input type="number" step="1" min="1" className="mt-1 h-8 text-xs" defaultValue={String((c as any).bazar_max_km ?? 25)}
+                    onBlur={(e) => { const v = Number(e.target.value); if (v > 0 && v !== Number((c as any).bazar_max_km)) patch(c.id, { bazar_max_km: v }); }} />
+                  <p className="mt-1 text-[10px] text-muted-foreground">{tr("Beyond this distance a Bazar shop is not served by rider: nationwide shops send by courier, local-only shops refuse the order.", "اس فاصلے سے آگے بازار کی دکان پر رائیڈر نہیں جاتا: ملک بھر بھیجنے والی دکان کورئیر سے بھیجتی ہے، صرف مقامی دکان آرڈر نہیں لیتی۔")}</p>
+                </div>
+
                 {/* Auto rider dispatch settings */}
                 <CityDispatchControl city={c} onSaved={() => void fetchAll()} />
                 <label className="block text-xs">{tr("Max dispatch distance (KM)", "ڈسپیچ کا زیادہ سے زیادہ فاصلہ (KM)")}

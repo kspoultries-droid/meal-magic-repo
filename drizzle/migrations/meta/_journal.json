@@ -1023,6 +1023,13 @@
       "when": 1797434829422,
       "tag": "0145_service_booking_open_city",
       "breakpoints": true
+    },
+    {
+      "idx": 146,
+      "version": "7",
+      "when": 1797526381398,
+      "tag": "0146_shop_local_distance_guard",
+      "breakpoints": true
     }
   ]
 }

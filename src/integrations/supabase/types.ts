@@ -360,6 +360,7 @@ export type Database = {
         Row: {
           auto_dispatch: boolean
           auto_hide_without_rider: boolean
+          bazar_max_km: number
           courier_advance_percent: number
           courier_payment_default: string
           created_at: string | null
@@ -379,6 +380,7 @@ export type Database = {
         Insert: {
           auto_dispatch?: boolean
           auto_hide_without_rider?: boolean
+          bazar_max_km?: number
           courier_advance_percent?: number
           courier_payment_default?: string
           created_at?: string | null
@@ -397,6 +399,7 @@ export type Database = {
         Update: {
           auto_dispatch?: boolean
           auto_hide_without_rider?: boolean
+          bazar_max_km?: number
           courier_advance_percent?: number
           courier_payment_default?: string
           created_at?: string | null

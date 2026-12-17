@@ -17,6 +17,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
 import { ArrowLeft, MapPin, CreditCard, ShoppingBag, LocateFixed, Gift, User, Phone, Ticket, X, Truck, Minus, Plus } from "lucide-react";
 import { calculateCartWeight, type DeliveryQuote } from "@/lib/deliveryPricing";
+import { deliveryQuoteMessage } from "@/lib/deliveryQuoteMessage";
 import Navbar from "@/components/Navbar";
 import PromotionalAds from "@/components/PromotionalAds";
 import LocationSheet from "@/components/location/LocationSheet";
@@ -147,7 +148,7 @@ const Checkout = () => {
       const lines = items.filter((i) => i.sourceId === storeId);
       const subtotal = lines.reduce((sum, i) => sum + i.price * i.quantity, 0);
       const { data, error } = await (supabase.rpc as any)("shop_delivery_quote", { _store_id: storeId, _city_id: selectedCity, _lat: coords?.lat ?? null, _lng: coords?.lng ?? null, _weight_kg: calculateCartWeight(lines), _subtotal: subtotal });
-      if (error || !data) throw new Error(`${lines[0]?.restaurant}: ${error?.message || L("delivery fee unavailable", "ڈیلیوری فیس نہیں مل سکی")}`);
+      if (error || !data) throw new Error(`${lines[0]?.restaurant}: ${deliveryQuoteMessage(error?.message, L)}`);
       const quote = data as DeliveryQuote;
       return { storeId, name: lines[0]?.restaurant || "", subtotal, fee: Number(quote.customer_fee ?? quote.fee ?? 0), quote };
     })).then((list) => {
@@ -184,7 +185,7 @@ const Checkout = () => {
       if (error || !data) {
         setDeliveryQuote(null);
         setDeliveryFee(0);
-        setQuoteError(error?.message || L("Delivery fee could not be calculated", "ڈیلیوری کی فیس نہیں مل سکی"));
+        setQuoteError(deliveryQuoteMessage(error?.message, L));
       } else {
         setDeliveryQuote(data);
         setDeliveryFee(isFood ? restaurantDeliveryMode === "self" || vendorPaysDelivery ? 0 : Number(data.fee || 0) : Number(data.customer_fee ?? data.fee ?? 0));
@@ -563,7 +564,7 @@ const Checkout = () => {
               </div>
               {firstOrderSubsidy > 0 && freeLeft !== 0 && <p data-testid="first-order-free-delivery" className="rounded-lg bg-primary/10 px-2 py-1.5 text-xs font-bold text-primary">{L("🎉 Free delivery on your first order — from EasyLife", "🎉 پہلے آرڈر پر مفت ڈیلیوری — EasyLife کی طرف سے")}</p>}
               {isRestaurantOrder && user && firstOrderSubsidy === 0 && freeLeft !== 0 && deliveryFee > 0 && totalPrice < FIRST_ORDER_MIN && <FirstOrderHint subtotal={totalPrice} userId={user.id} />}
-              {quoteError && <p role="alert" className="text-xs font-bold text-destructive">{quoteError}</p>}
+              {quoteError && <p role="alert" data-testid="delivery-quote-error" className="rounded-lg bg-destructive/10 px-2 py-1.5 text-xs font-bold text-destructive">{quoteError}</p>}
               {multiShop && packageQuotes.length > 0 && (
                 <div className="space-y-1 rounded-lg bg-primary/5 px-2.5 py-1.5 text-[11px]">
                   <p className="font-bold text-foreground">{L(`${packageQuotes.length} parcels`, `${packageQuotes.length} پارسل`)}</p>
