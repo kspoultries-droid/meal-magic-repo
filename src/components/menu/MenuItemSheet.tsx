@@ -64,11 +64,11 @@ export const withBaseVariant = (item: MenuItemLike | null): MenuVariant[] => {
 const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) => {
   const { addItems, items: cartItems, removeItem } = useCart();
   const variants = withBaseVariant(item);
-  const groups = ((item?.option_groups || []) as MenuOptionGroup[]).map(g => { const choices = dropUnpricedChoices(g.choices || []); return { ...g, choices, max: Math.min(g.max, Math.max(1, choices.length)), min: Math.min(g.min, choices.length) }; }).filter(g => g.choices.length > 0);
+  const groups = ((item?.option_groups || []) as MenuOptionGroup[]).map(g => { const choices = dropUnpricedChoices(g.choices || []); return { ...g, choices }; }).filter(g => g.choices.length > 0);
 
   const [variantQty, setVariantQty] = useState<Record<string, number>>({});
   const [choiceQty, setChoiceQty] = useState<Record<string, number>>({});
-  const [companionIds, setCompanionIds] = useState<string[]>([]);
+  const [companionQty, setCompanionQty] = useState<Record<string, number>>({});
   const [baseQty, setBaseQty] = useState(1);
   const [note, setNote] = useState("");
 
@@ -78,7 +78,7 @@ const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) =>
       const availableVariants = withBaseVariant(item);
       setVariantQty(availableVariants.length > 0 && availableVariants[0] ? { [availableVariants[0].id]: 1 } : {});
       setChoiceQty({});
-      setCompanionIds([]);
+      setCompanionQty({});
       setBaseQty(1);
       setNote("");
     }
@@ -90,8 +90,8 @@ const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) =>
       ? variants.reduce((sum, variant) => sum + Number(variant.price) * (variantQty[variant.id] || 0), 0)
       : Number(item.price) * baseQty;
     const extras = groups.reduce((sum, group) => sum + group.choices.reduce((groupSum, choice) => groupSum + Number(choice.price_delta || 0) * (choiceQty[choice.id] || 0), 0), 0);
-    return mains + extras + companions.filter(entry => companionIds.includes(entry.id)).reduce((sum, entry) => sum + entry.price, 0);
-  }, [baseQty, choiceQty, groups, item?.price, variantQty, variants, companions, companionIds]);
+    return mains + extras + companions.reduce((sum, entry) => sum + entry.price * (companionQty[entry.id] || 0), 0);
+  }, [baseQty, choiceQty, groups, item?.price, variantQty, variants, companions, companionQty]);
 
   if (!item || !restaurant) return null;
   const inCart = cartItems.filter(line => line.menu_item_id === item.id && line.sourceId === restaurant.id);
@@ -131,7 +131,7 @@ const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) =>
       const option: CartItemOption = { group_id: group.id, group: group.name, choice_id: choice.id, choice: choice.label, price_delta: Number(choice.price_delta || 0) };
       lines.push({ ...common, name: choice.label, price: Number(choice.price_delta || 0), line_type: "addon", choice_id: choice.id, options: [option], quantity });
     }));
-    companions.filter(entry => companionIds.includes(entry.id)).forEach(entry => lines.push({ ...common, menu_item_id: entry.id, name: entry.name, price: entry.price, image: entry.image_url || "", line_type: "main", quantity: 1 }));
+    companions.filter(entry => companionQty[entry.id] > 0).forEach(entry => lines.push({ ...common, menu_item_id: entry.id, name: entry.name, price: entry.price, image: entry.image_url || "", line_type: "main", quantity: companionQty[entry.id] }));
     addItems(lines, onClose);
   };
 
@@ -180,9 +180,13 @@ const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) =>
                     <div key={c.id} className={`flex items-center justify-between gap-3 p-3 border-2 rounded-lg transition-all ${quantity > 0 ? "border-primary bg-primary/5" : "border-border"}`}>
                       <div className="min-w-0 break-words">
                         <span className="text-sm font-semibold">{c.label}</span>
-                        <p className="text-xs font-bold text-primary">Rs {c.price_delta}</p>
+                        <p className="text-xs font-bold text-primary">{Number(c.price_delta) === 0 ? tr("No extra charge", "بغیر اضافی قیمت") : `Rs ${c.price_delta}`}</p>
                       </div>
-                      <Checkbox aria-label={c.label} checked={quantity > 0} disabled={quantity === 0 && g.choices.reduce((sum, choice) => sum + (choiceQty[choice.id] || 0), 0) >= g.max} onCheckedChange={checked => setChoiceQty(previous => ({ ...previous, [c.id]: checked === true ? 1 : 0 }))} />
+                      {g.max > 1 ? <div className="flex shrink-0 items-center gap-1">
+                        <Button type="button" variant="outline" size="icon" aria-label={tr(`Decrease ${c.label}`, `${c.label} کی تعداد کم کریں`)} disabled={quantity === 0} onClick={() => setChoiceQty(previous => ({ ...previous, [c.id]: Math.max(0, (previous[c.id] || 0) - 1) }))}><Minus className="size-4" /></Button>
+                        <span className="w-5 text-center font-bold" aria-label={tr(`${c.label} quantity`, `${c.label} کی تعداد`)}>{quantity}</span>
+                        <Button type="button" variant="outline" size="icon" aria-label={tr(`Increase ${c.label}`, `${c.label} کی تعداد بڑھائیں`)} disabled={g.choices.reduce((sum, choice) => sum + (choiceQty[choice.id] || 0), 0) >= g.max} onClick={() => setChoiceQty(previous => g.choices.reduce((sum, choice) => sum + (previous[choice.id] || 0), 0) >= g.max ? previous : ({ ...previous, [c.id]: (previous[c.id] || 0) + 1 }))}><Plus className="size-4" /></Button>
+                      </div> : <Checkbox aria-label={c.label} checked={quantity > 0} disabled={quantity === 0 && g.choices.reduce((sum, choice) => sum + (choiceQty[choice.id] || 0), 0) >= g.max} onCheckedChange={checked => setChoiceQty(previous => ({ ...previous, [c.id]: checked === true ? 1 : 0 }))} />}
                     </div>
                   );
                 })}
@@ -198,11 +202,15 @@ const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) =>
           {companions.length > 0 && <section className="space-y-2 border-t border-border pt-4">
             <h3 className="text-sm font-bold">{tr("Frequently bought together", "اکثر ساتھ خریدی جانے والی اشیاء")}</h3>
             <p className="text-xs text-muted-foreground">{tr("Other items from this restaurant", "اسی ریسٹورنٹ کی دیگر اشیاء")}</p>
-            {companions.map(entry => <label key={entry.id} className={`flex cursor-pointer items-center gap-3 rounded-lg border p-2 transition-colors ${companionIds.includes(entry.id) ? "border-primary bg-primary/5" : "border-border"}`}>
+            {companions.map(entry => <div key={entry.id} className={`flex items-center gap-3 rounded-lg border p-2 transition-colors ${companionQty[entry.id] > 0 ? "border-primary bg-primary/5" : "border-border"}`}>
               {entry.image_url ? <img src={img(entry.image_url, 160)} alt="" loading="lazy" className="size-14 shrink-0 rounded-md object-cover" /> : <span className="flex size-14 shrink-0 items-center justify-center rounded-md bg-muted text-lg font-bold text-muted-foreground">{entry.name.slice(0, 1)}</span>}
               <span dir="auto" className="min-w-0 flex-1 break-words text-sm font-semibold">{entry.name}<span className="block text-xs font-bold text-primary">+ Rs {entry.price}</span></span>
-              <Checkbox aria-label={entry.name} checked={companionIds.includes(entry.id)} onCheckedChange={checked => setCompanionIds(previous => checked === true ? [...previous, entry.id] : previous.filter(id => id !== entry.id))} />
-            </label>)}
+              <div className="flex shrink-0 items-center gap-1">
+                <Button type="button" variant="outline" size="icon" aria-label={tr(`Decrease ${entry.name}`, `${entry.name} کی تعداد کم کریں`)} disabled={!companionQty[entry.id]} onClick={() => setCompanionQty(previous => ({ ...previous, [entry.id]: Math.max(0, (previous[entry.id] || 0) - 1) }))}><Minus className="size-4" /></Button>
+                <span className="w-5 text-center font-bold" aria-label={tr(`${entry.name} quantity`, `${entry.name} کی تعداد`)}>{companionQty[entry.id] || 0}</span>
+                <Button type="button" variant="outline" size="icon" aria-label={tr(`Increase ${entry.name}`, `${entry.name} کی تعداد بڑھائیں`)} onClick={() => setCompanionQty(previous => ({ ...previous, [entry.id]: (previous[entry.id] || 0) + 1 }))}><Plus className="size-4" /></Button>
+              </div>
+            </div>)}
           </section>}
         </div>
 
@@ -213,7 +221,7 @@ const MenuItemSheet = ({ item, restaurant, onClose, companions = [] }: Props) =>
             <Button variant="outline" size="icon" aria-label={tr("Increase quantity", "تعداد بڑھائیں")} onClick={() => { setBaseQty(baseQty + 1); setVariantQty(previous => Object.fromEntries(Object.entries(previous).map(([id, quantity]) => [id, quantity > 0 ? baseQty + 1 : 0]))); }}><Plus className="size-4" /></Button>
           </div>
           <Button className="flex-1 min-w-0 h-auto min-h-12 whitespace-normal py-3 font-extrabold" onClick={handleAdd}>
-            {companionIds.length ? tr("Add selected items", "منتخب اشیاء شامل کریں") : tr("Add to cart", "کارٹ میں شامل کریں")} — Rs {total}
+            {Object.values(companionQty).some(quantity => quantity > 0) ? tr("Add selected items", "منتخب اشیاء شامل کریں") : tr("Add to cart", "کارٹ میں شامل کریں")} — Rs {total}
           </Button>
           {inCartQty > 0 && <Button variant="outline" size="icon" className="shrink-0 text-destructive" aria-label={tr("Remove from cart", "کارٹ سے ہٹائیں")} onClick={removeFromCart}><Trash2 className="size-4" /></Button>}
         </div>

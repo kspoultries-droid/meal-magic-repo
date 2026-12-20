@@ -1,3 +1,8 @@
+# Current request — Drink labels and quantities
+- [x] Editable brand/volume/pack drink drafts with blank prices, no invented stock or catalog changes; explicit free choices preserved.
+- [x] Repeated add-on and companion quantities with exact totals, shared group limits and saved cart quantities; one-choice groups retain their configured quantity limit.
+- [x] 619 Vitest tests passed; actual Paprika sheet/cart EN/UR mobile and EN desktop checked (two same drinks, capacity released on minus, two fries in cart). Actual editor mounted in a browser: Pepsi 375 ml Can draft, blank price and limit 2. No live menu/order writes or final order placement.
+
 # Current request — Delivery system sync
 - [x] Old Cities tab removed; adding/removing cities and the backup fee now live in City Settings, labelled as backup because rate cards price orders.
 - [x] Auto rider search for grocery/Bazar/ration lists measures from the shop pin and skips riders whose recorded capacity is below the order weight (0148); food unchanged.

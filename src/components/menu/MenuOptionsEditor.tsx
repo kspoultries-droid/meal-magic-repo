@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Plus, Trash2 } from "lucide-react";
 import { tr } from "@/lib/i18n/tr";
+import { useState } from "react";
 
 export interface VariantRow { id: string; label: string; price: number }
 export interface ChoiceRow { id: string; label: string; price_delta: number | null }
@@ -16,7 +17,6 @@ const SIZE_PRESETS = [
 ];
 const EXTRA_PRESETS = [
   { en: "Extra toppings", ur: "اضافی ٹاپنگ", min: 0, choices: ["Extra cheese", "Extra sauce"] },
-  { en: "Drink", ur: "مشروب", min: 0, choices: ["Regular drink", "Large drink"] },
   { en: "Spice level", ur: "مرچ کا لیول", min: 1, choices: ["Mild", "Medium", "Spicy"] },
 ];
 
@@ -70,6 +70,18 @@ const applyPreset = (g: OptionGroupRow, p: Preset): Partial<OptionGroupRow> => {
 };
 
 export const OptionGroupsEditor = ({ value, onChange }: { value: OptionGroupRow[]; onChange: (v: OptionGroupRow[]) => void }) => {
+  const [drinkBrand, setDrinkBrand] = useState("Coca-Cola");
+  const [drinkVolume, setDrinkVolume] = useState("500");
+  const [drinkPack, setDrinkPack] = useState("Bottle");
+  const drinkLabel = `${drinkBrand.trim()} ${drinkVolume.trim()} ml — ${drinkPack}`;
+  const addDrink = () => {
+    if (!drinkBrand.trim() || !Number.isFinite(Number(drinkVolume)) || Number(drinkVolume) <= 0) return;
+    const name = tr("Drink", "مشروب");
+    const existing = (value || []).find(group => group.name === name);
+    if (existing?.choices.some(choice => choice.label.toLowerCase() === drinkLabel.toLowerCase())) return;
+    const choice = { id: uid(), label: drinkLabel, price_delta: null };
+    onChange(existing ? value.map(group => group.id === existing.id ? { ...group, choices: [...group.choices, choice] } : group) : [...(value || []), { id: uid(), name, min: 0, max: 2, choices: [choice] }]);
+  };
   const addGroup = () => onChange([...(value || []), { id: uid(), name: "", min: 0, max: 99, choices: [{ id: uid(), label: "", price_delta: null }] }]);
   const updateGroup = (i: number, patch: Partial<OptionGroupRow>) => onChange(value.map((g, idx) => idx === i ? { ...g, ...patch } : g));
   const removeGroup = (i: number) => onChange(value.filter((_, idx) => idx !== i));
@@ -88,6 +100,21 @@ export const OptionGroupsEditor = ({ value, onChange }: { value: OptionGroupRow[
         ))}
       </div>
       <p className="text-xs text-muted-foreground">{tr("Enter 0 for a free choice. Leave the price blank to skip an unfinished choice.", "مفت چوائس کے لیے 0 لکھیں۔ نامکمل چوائس چھوڑنے کے لیے قیمت خالی رکھیں۔")}</p>
+      <div className="rounded-md border bg-background p-3 space-y-2">
+        <p className="text-sm font-bold">{tr("Drink: brand, volume and pack", "مشروب: برانڈ، مقدار اور پیک")}</p>
+        <div className="grid grid-cols-2 gap-2">
+          <Input aria-label={tr("Drink brand", "مشروب کا برانڈ")} list="drink-brands" value={drinkBrand} onChange={event => setDrinkBrand(event.target.value)} />
+          <datalist id="drink-brands">{["Coca-Cola", "Pepsi", "Sprite", "7Up", "Fanta", "Mirinda", "Mountain Dew"].map(brand => <option key={brand} value={brand} />)}</datalist>
+          <Input type="number" min="1" aria-label={tr("Drink volume (ml)", "مشروب کی مقدار (ml)")} list="drink-volumes" value={drinkVolume} onChange={event => setDrinkVolume(event.target.value)} />
+          <datalist id="drink-volumes">{[250, 330, 375, 500, 1000, 1500].map(volume => <option key={volume} value={volume} />)}</datalist>
+          <select className="border rounded-md p-2 bg-background text-sm" aria-label={tr("Drink pack", "مشروب کا پیک")} value={drinkPack} onChange={event => setDrinkPack(event.target.value)}>
+            <option value="Bottle">{tr("Bottle", "بوتل")}</option><option value="Can">{tr("Can / tin pack", "کین / ٹن پیک")}</option><option value="Glass bottle">{tr("Glass bottle", "شیشے کی بوتل")}</option>
+          </select>
+          <Button type="button" variant="outline" disabled={!drinkBrand.trim() || !Number.isFinite(Number(drinkVolume)) || Number(drinkVolume) <= 0} onClick={addDrink}>{tr("Add drink choice", "مشروب شامل کریں")}</Button>
+        </div>
+        <p dir="auto" className="text-xs text-muted-foreground">{drinkLabel}</p>
+        <p className="text-xs text-muted-foreground">{tr("Use the actual pack volume and set its price below. These are editable suggestions, not your stock.", "پیک کی اصل مقدار منتخب کریں اور نیچے قیمت درج کریں۔ یہ قابلِ تبدیلی تجاویز ہیں، آپ کا اسٹاک نہیں۔")}</p>
+      </div>
       {(value || []).map((g, gi) => (
         <div key={g.id} className="border rounded-md p-2 bg-background space-y-2">
           <div className="flex gap-2 items-center">
@@ -105,6 +132,10 @@ export const OptionGroupsEditor = ({ value, onChange }: { value: OptionGroupRow[
             <option value="required-one">{tr("Required — exactly 1", "لازمی — صرف 1")}</option>
             <option value="required-many">{tr("Required — at least 1", "لازمی — کم از کم 1")}</option>
           </select>
+          {g.max > 1 && <label className="block text-xs text-muted-foreground space-y-1">
+            <span>{tr("Maximum total quantity", "زیادہ سے زیادہ کل تعداد")}</span>
+            <Input type="number" min={Math.max(1, g.min)} aria-label={tr("Maximum total quantity", "زیادہ سے زیادہ کل تعداد")} value={g.max} onChange={event => { const max = Math.floor(Number(event.target.value)); if (max >= Math.max(1, g.min)) updateGroup(gi, { max }); }} />
+          </label>}
           <div className="space-y-1.5 pl-2 border-l-2 border-primary/30">
             {g.choices.map((c, ci) => (
               <div key={c.id} className="flex gap-2">
@@ -144,7 +175,7 @@ export const sanitizeGroups = (g: OptionGroupRow[]): OptionGroupRow[] =>
   (g || [])
     .map((grp) => {
       const choices = dropUnpricedChoices(grp.choices.filter((c) => c.label.trim()));
-      const max = Math.min(Math.max(1, grp.max || 1), Math.max(1, choices.length));
+      const max = Math.max(1, Math.floor(grp.max || 1));
       const min = Math.min(Math.max(0, grp.min || 0), max);
       return { ...grp, name: grp.name.trim(), choices, min, max };
     })
