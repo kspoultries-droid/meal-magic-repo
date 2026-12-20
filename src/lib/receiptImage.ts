@@ -64,3 +64,9 @@ export const receiptPng = (lines: ReceiptLine[], width = 384): string => {
 
 export const RAWBT_PLAY_URL = "https://play.google.com/store/apps/details?id=ru.a402d.rawbtprinter";
 export const rawbtUrl = (pngDataUrl: string) => `rawbt:${pngDataUrl}`;
+/** Chrome Android requires an explicit package intent, triggered by the user's tap. */
+export const rawbtIntentUrl = (pngDataUrl: string) => {
+  if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(pngDataUrl)) throw new Error("Invalid receipt image");
+  return `intent:${pngDataUrl}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;S.browser_fallback_url=${encodeURIComponent(RAWBT_PLAY_URL)};end;`;
+};
+export const receiptDots = (width: 58 | 80) => width === 80 ? 576 : 384;

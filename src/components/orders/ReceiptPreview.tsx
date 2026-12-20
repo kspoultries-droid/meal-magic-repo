@@ -3,46 +3,87 @@ import { Capacitor } from "@capacitor/core";
 import { Printer, ArrowLeft } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { RECEIPT_PREVIEW_EVENT, type ReceiptKind } from "@/lib/receiptPrint";
+import { RECEIPT_PREVIEW_EVENT, receiptDocument, type ReceiptKind } from "@/lib/receiptPrint";
 import { tr } from "@/lib/i18n/tr";
 import { toast } from "sonner";
 import { AppLauncher } from "@capacitor/app-launcher";
-import { receiptLines, receiptPng, rawbtUrl, RAWBT_PLAY_URL } from "@/lib/receiptImage";
+import { receiptLines, receiptPng, receiptDots, rawbtUrl, rawbtIntentUrl, RAWBT_PLAY_URL } from "@/lib/receiptImage";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function ReceiptPreview() {
   const [receipt, setReceipt] = useState<{ html: string; kind: ReceiptKind; order?: any; opts?: any } | null>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
+  const [width, setWidth] = useState<58 | 80>(() => {
+    try { return localStorage.getItem("receipt_width_dots") === "576" ? 80 : 58; } catch { return 58; }
+  });
+  const [png, setPng] = useState<string | null>(null);
+  const [preparationError, setPreparationError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const printing = useRef(false);
   useEffect(() => {
     const open = (event: Event) => {
       setReady(false);
+      setPng(null);
       setReceipt((event as CustomEvent).detail);
     };
     window.addEventListener(RECEIPT_PREVIEW_EVENT, open);
     return () => window.removeEventListener(RECEIPT_PREVIEW_EVENT, open);
   }, []);
   const native = Capacitor.isNativePlatform();
+  const android = Capacitor.getPlatform() === "android" || /Android/i.test(navigator.userAgent);
+  const thermal = android && !!receipt?.order;
+  useEffect(() => {
+    let cancelled = false;
+    setPng(null);
+    setPreparationError(false);
+    if (!receipt?.order) return;
+    const prepare = async () => {
+      try {
+        await document.fonts?.ready;
+        const image = receiptPng(receiptLines(receipt.order, receipt.kind, receipt.opts || {}), receiptDots(width));
+        if (!cancelled) setPng(image);
+      } catch { if (!cancelled) setPreparationError(true); }
+    };
+    void prepare();
+    return () => { cancelled = true; };
+  }, [receipt, width]);
+  const html = receipt?.order ? receiptDocument(receipt.order, receipt.kind, { ...receipt.opts, width }) : receipt?.html;
   return <Dialog open={!!receipt} onOpenChange={open => { if (!open) setReceipt(null); }}>
     <DialogContent className="max-w-md w-[calc(100%-2rem)] max-h-[90dvh] p-4" dir="rtl">
       <DialogHeader>
         <DialogTitle>{receipt?.kind === "kitchen" ? tr("Kitchen slip", "کچن سلپ") : tr("Bill", "بل")}</DialogTitle>
-        <DialogDescription>{native ? tr("Bluetooth thermal printing uses the free RawBT app (pair the printer in RawBT once).", "بلوٹوتھ تھرمل پرنٹ مفت RawBT ایپ سے ہوتا ہے (پرنٹر ایک بار RawBT میں جوڑیں)۔") : tr("Order receipt", "آرڈر کی رسید")}</DialogDescription>
+        <DialogDescription>{thermal ? tr("USB / Bluetooth: install RawBT and connect your printer there once. USB needs an OTG-compatible phone and printer. Printing sends this receipt to RawBT on your device.", "USB / بلوٹوتھ: RawBT انسٹال کر کے اس میں پرنٹر ایک بار جوڑیں۔ USB کے لیے فون اور پرنٹر کا OTG کے ساتھ چلنا ضروری ہے۔ پرنٹ پر یہ رسید آپ کے آلے پر RawBT کو بھیجی جائے گی۔") : tr("Choose your thermal paper size. On a computer, select the installed thermal printer in system printing. Direct USB / Bluetooth printing is available on Android through RawBT.", "تھرمل کاغذ کا سائز چنیں۔ کمپیوٹر پر سسٹم پرنٹ میں انسٹال شدہ تھرمل پرنٹر منتخب کریں۔ براہِ راست USB / بلوٹوتھ پرنٹ اینڈرائیڈ پر RawBT کے ذریعے دستیاب ہے۔")}</DialogDescription>
       </DialogHeader>
-      {receipt && <iframe ref={frame} title={tr("Receipt preview", "رسید کا پیش منظر")} srcDoc={receipt.html} sandbox="allow-same-origin allow-modals" onLoad={() => setReady(true)} className="w-full h-[50dvh] border rounded-md bg-background" />}
-      <div className="flex gap-2 justify-end">
+      <Select value={String(width)} disabled={busy} onValueChange={value => {
+        setReady(false); setPng(null); setWidth(value === "80" ? 80 : 58);
+        try { localStorage.setItem("receipt_width_dots", value === "80" ? "576" : "384"); } catch { toast.error(tr("Paper preference could not be saved", "کاغذ کی ترجیح محفوظ نہیں ہو سکی")); }
+      }}>
+        <SelectTrigger aria-label={tr("Receipt paper size", "رسید کے کاغذ کا سائز")}><SelectValue /></SelectTrigger>
+        <SelectContent><SelectItem value="58">58mm — {tr("Thermal", "تھرمل")}</SelectItem><SelectItem value="80">80mm — {tr("Thermal", "تھرمل")}</SelectItem></SelectContent>
+      </Select>
+      {receipt && (thermal ? <div className="h-[42dvh] overflow-auto rounded-md border bg-white p-2">{png ? <img src={png} alt={tr("Receipt preview", "رسید کا پیش منظر")} className="mx-auto h-auto max-w-full" style={{ width: width === 58 ? 219 : 302 }} /> : <p role={preparationError ? "alert" : "status"}>{preparationError ? tr("Receipt image could not be prepared. Close and retry.", "رسید کی تصویر نہیں بن سکی۔ بند کر کے دوبارہ کوشش کریں۔") : tr("Preparing receipt…", "رسید تیار ہو رہی ہے…")}</p>}</div> : <iframe key={width} ref={frame} title={tr("Receipt preview", "رسید کا پیش منظر")} srcDoc={html} sandbox="allow-same-origin allow-modals" onLoad={() => setReady(true)} className="w-full h-[42dvh] border rounded-md bg-background" />)}
+      <div className="flex flex-wrap gap-2 justify-end">
         <Button variant="outline" onClick={() => setReceipt(null)}><ArrowLeft className="size-4 me-2" />{tr("Back to orders", "آرڈرز پر واپس")}</Button>
-        {native && receipt?.order && <Button onClick={async () => {
-          const url = rawbtUrl(receiptPng(receiptLines(receipt.order, receipt.kind, receipt.opts || {}), Number(localStorage.getItem("receipt_width_dots")) || 384));
-          try { await AppLauncher.openUrl({ url }); }
-          catch {
-            toast.error(tr("RawBT printer app not found. Install it, pair your printer, then try again.", "RawBT پرنٹر ایپ نہیں ملی۔ انسٹال کر کے پرنٹر جوڑیں، پھر دوبارہ کوشش کریں۔"));
-            AppLauncher.openUrl({ url: RAWBT_PLAY_URL }).catch(() => {});
-          }
-        }}><Printer className="size-4 me-2" />{tr("Bluetooth print", "بلوٹوتھ پرنٹ")}</Button>}
-        {!native && <Button disabled={!ready} onClick={() => {
+        {thermal && <Button disabled={!png || busy} onClick={async () => {
+          if (!png || printing.current) return;
+          printing.current = true; setBusy(true);
+          try {
+            if (native) {
+              const result = await AppLauncher.openUrl({ url: rawbtUrl(png) });
+              if (!result.completed) throw new Error("Printer app not opened");
+            } else { window.location.href = rawbtIntentUrl(png); }
+          } catch { toast.error(tr("Printer app could not open. Install RawBT, connect your printer, then retry.", "پرنٹر ایپ نہیں کھل سکی۔ RawBT انسٹال کر کے پرنٹر جوڑیں، پھر دوبارہ کوشش کریں۔")); }
+          finally { printing.current = false; setBusy(false); }
+        }}><Printer className="size-4 me-2" />{tr("USB / Bluetooth print", "USB / بلوٹوتھ پرنٹ")}</Button>}
+        {thermal && <Button variant="outline" onClick={() => {
+          if (native) void AppLauncher.openUrl({ url: RAWBT_PLAY_URL }).catch(() => toast.error(tr("Open Play Store and search for RawBT", "Play Store کھول کر RawBT تلاش کریں")));
+          else window.open(RAWBT_PLAY_URL, "_blank", "noopener,noreferrer");
+        }}>{tr("Install RawBT", "RawBT انسٹال کریں")}</Button>}
+        {!thermal && <Button disabled={!ready} onClick={() => {
           try { frame.current?.contentWindow?.focus(); frame.current?.contentWindow?.print(); }
           catch { toast.error(tr("Printing is unavailable on this device", "اس آلے پر پرنٹ دستیاب نہیں")); }
-        }}><Printer className="size-4 me-2" />{tr("Print", "پرنٹ")}</Button>}
+        }}><Printer className="size-4 me-2" />{tr("System print", "سسٹم پرنٹ")}</Button>}
       </div>
     </DialogContent>
   </Dialog>;

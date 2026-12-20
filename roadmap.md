@@ -1,3 +1,8 @@
+# Current request — Restaurant thermal printing
+- [x] Android Chrome and APK share USB/Bluetooth RawBT receipt handoff and matching 58mm/80mm previews; system print is labelled separately on computers.
+- [x] 625 app tests passed, including failed native handoff; 8 actual receipt-UI browser scenarios (desktop, Android Chrome, simulated native EN/UR; kitchen/bill, 58/80mm, preview/close). Native calls were intercepted; physical printing and Android Chrome external-app launch remain unverified.
+- [ ] Physical printer output waits on printer model/device; no connected hardware is available in the sandbox.
+
 # Current request — Drink labels and quantities
 - [x] Editable brand/volume/pack drink drafts with blank prices, no invented stock or catalog changes; explicit free choices preserved.
 - [x] Repeated add-on and companion quantities with exact totals, shared group limits and saved cart quantities; one-choice groups retain their configured quantity limit.
