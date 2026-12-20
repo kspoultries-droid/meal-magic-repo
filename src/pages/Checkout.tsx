@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { FIRST_ORDER_MIN } from "@/lib/firstOrderPromo";
 import FirstOrderHint from "@/components/checkout/FirstOrderHint";
 import FarAwayNotice from "@/components/checkout/FarAwayNotice";
+import { addressCity } from "@/lib/addressCity";
 import WalletPayOption from "@/components/checkout/WalletPayOption";
 import { useWalletBalance } from "@/hooks/useWalletBalance";
 import { shopWalletAllowed, walletSplit } from "@/lib/walletPay";
@@ -54,6 +55,9 @@ const Checkout = () => {
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [restaurantDeliveryMode, setRestaurantDeliveryMode] = useState<string>("platform");
   const [storeType, setStoreType] = useState<string>("grocery");
+  // Only a Bazar shop that ships nationwide lets the customer pick a destination city; a local shop always uses its own city.
+  const [canPickCity, setCanPickCity] = useState(false);
+  const [addressUnconfirmed, setAddressUnconfirmed] = useState(false);
   const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
   const [saveThisAddress, setSaveThisAddress] = useState(false);
   const [locSheetOpen, setLocSheetOpen] = useState(false);
@@ -131,6 +135,7 @@ const Checkout = () => {
     let cancelled = false;
     q.then(({ data }) => {
       if (cancelled) return;
+      setCanPickCity(!isRest && (data as any)?.store_type === "wholesale" && Boolean((data as any)?.ships_nationwide));
       if ((data as any)?.city_id && (isRest || (data as any)?.store_type !== "wholesale" || !(data as any)?.ships_nationwide)) setSelectedCity((data as any).city_id);
       setStoreType(isRest ? "restaurant" : ((data as any)?.store_type || "grocery"));
     });
@@ -352,6 +357,11 @@ const Checkout = () => {
   const placeOrder = async () => {
     if (isMixed) { toast.error(L("Cart has items from different shops — order each shop separately", "کارٹ میں مختلف شاپس کے آئٹمز ہیں — ایک شاپ کا آرڈر الگ سے دیں")); return; }
     if (!address.trim()) { toast.error(L("Delivery address is required", "ڈلیوری ایڈریس درکار ہے")); return; }
+    if (addressUnconfirmed) {
+      toast.error(L("You are far from this address — confirm it or change it first", "آپ اس پتے سے دور ہیں — پہلے پتے کی تصدیق کریں یا پتہ بدلیں"));
+      document.querySelector('[data-testid="far-away-notice"]')?.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
     if (!selectedCity) { toast.error(L("Delivery area unavailable — try again shortly", "ڈلیوری علاقہ دستیاب نہیں — تھوڑی دیر بعد کوشش کریں")); return; }
     let cleanPhone = myPhone.replace(/\D/g, "");
     if (/^923\d{9}$/.test(cleanPhone)) cleanPhone = "0" + cleanPhone.slice(2);
@@ -652,13 +662,13 @@ const Checkout = () => {
             </div>
             {t("checkout.deliveryInfo")}
           </h2>
-          {storeType === "wholesale" && cities.length > 0 && (
+          {storeType === "wholesale" && (canPickCity || multiShop) && cities.length > 0 && (
             <div className="mb-3 rounded-xl border border-primary/20 bg-primary/5 p-3">
               <label className="mb-1 block text-xs font-bold text-foreground">{t("checkout.whereDeliver")}</label>
-              <select value={selectedCity} onChange={(e) => setSelectedCity(e.target.value)} className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm">
+              <select data-testid="destination-city" value={selectedCity} onChange={(e) => setSelectedCity(e.target.value)} className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm">
                 {cities.map((city) => <option key={city.id} value={city.id}>{city.name}</option>)}
               </select>
-              <p className="mt-1 text-[11px] text-muted-foreground">{L("Changing the city will automatically recalculate the intercity or courier delivery quote.", "شہر بدلنے سے intercity یا courier delivery quote خودکار دوبارہ بنے گا۔")}</p>
+              <p className="mt-1 text-[11px] text-muted-foreground">{L("Changing the city will automatically recalculate the intercity or courier delivery quote.", "شہر بدلنے پر دوسرے شہر یا کورئیر کا کرایہ خود دوبارہ نکلے گا۔")}</p>
             </div>
           )}
           <div className="space-y-3">
@@ -667,6 +677,9 @@ const Checkout = () => {
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-bold text-muted-foreground">{t("checkout.deliveryAddress")}</p>
                 <p className="truncate text-xs font-extrabold text-foreground">{address || t("checkout.noAddress")}</p>
+                {addressCity(address, cities.map((c) => c.name)) && (
+                  <p data-testid="delivery-address-city" className="mt-1 inline-block rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-extrabold text-primary">{L("City", "شہر")}: {addressCity(address, cities.map((c) => c.name))}</p>
+                )}
               </div>
               <button
                 onClick={() => setLocSheetOpen(true)}
@@ -697,7 +710,7 @@ const Checkout = () => {
                 </label>
               </>
             )}
-            <FarAwayNotice pin={coords} onChangeAddress={() => setLocSheetOpen(true)} />
+            <FarAwayNotice pin={coords} onChangeAddress={() => setLocSheetOpen(true)} onPendingChange={setAddressUnconfirmed} />
             {coords && (
               <p className="text-xs text-primary font-semibold">📍 GPS: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}</p>
             )}

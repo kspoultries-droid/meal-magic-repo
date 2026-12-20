@@ -5,6 +5,9 @@ import { Input } from "@/components/ui/input";
 import { LocateFixed, MapPin, Plus, Check } from "lucide-react";
 import { toast } from "sonner";
 import { useDeliveryLocation, type DeliveryLocation } from "@/hooks/useDeliveryLocation";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { addressCity } from "@/lib/addressCity";
 
 interface Props {
   open: boolean;
@@ -16,6 +19,13 @@ const LocationSheet = ({ open, onOpenChange, onSelected }: Props) => {
   const { location, saved, loading, select, detect, saveNew, refresh } = useDeliveryLocation();
   const [manual, setManual] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const { data: cityNames = [] } = useQuery({
+    queryKey: ["city-names"],
+    enabled: open,
+    staleTime: 10 * 60 * 1000,
+    queryFn: async () => ((await supabase.from("cities").select("name").order("name")).data || []).map((c) => c.name as string),
+  });
 
   useEffect(() => {
     if (open) refresh();
@@ -58,6 +68,7 @@ const LocationSheet = ({ open, onOpenChange, onSelected }: Props) => {
               <p className="text-xs font-bold text-muted-foreground">محفوظ شدہ پتے</p>
               {saved.map((a) => {
                 const active = location?.address === a.address;
+                const city = addressCity(a.address, cityNames);
                 return (
                   <button
                     key={a.id || a.address}
@@ -68,8 +79,11 @@ const LocationSheet = ({ open, onOpenChange, onSelected }: Props) => {
                   >
                     <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-xs font-extrabold text-foreground">{a.label}</span>
-                      <span className="block truncate text-[11px] text-muted-foreground">{a.address}</span>
+                      <span className="flex flex-wrap items-center gap-1.5 text-xs font-extrabold text-foreground">
+                        {a.label}
+                        {city && <span data-testid="saved-address-city" className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-extrabold text-primary">{city}</span>}
+                      </span>
+                      <span className="block line-clamp-2 text-[11px] text-muted-foreground">{a.address}</span>
                     </span>
                     {active && <Check className="h-4 w-4 shrink-0 text-primary" />}
                   </button>

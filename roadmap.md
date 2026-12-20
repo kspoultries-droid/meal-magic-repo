@@ -1,3 +1,9 @@
+# Current request — Checkout city clarity
+- [x] Destination-city picker shows only for nationwide Bazar shops (and multi-shop carts); local-only shops use their own city.
+- [x] Checkout address card and saved-address list show a display-only city label; saved addresses wrap to two lines.
+- [x] Far-address notice (phone over 25 km from the pin) must be answered before ordering; ordering for another place stays allowed. 616 Vitest; real checkout in a browser: local shop without picker, nationwide shop with picker, Sukkur phone held with 0 order requests, then cleared.
+- [ ] The notice needs location permission already granted; without it no confirmation appears. Not run on a physical phone.
+
 # Current request — Bazar weight and night ordering
 - [x] Explicit tonnes/maunds and persisted weights stay consistent in Bazar quick-add, variant add, cart/checkout suggestions, store/detail and grocery listing paths; a bag is not assumed to be 50 kg.
 - [x] Migration 0147 lets approved, unpaused Bazar cart orders be placed at night; grocery/food/ration gates and ready-only local dispatch are preserved. Default inferred product weights corrected; existing financial/order snapshots untouched.

@@ -7,11 +7,13 @@ import { farAwayKm } from "@/lib/farFromAddress";
 interface Props {
   pin: { lat: number; lng: number } | null;
   onChangeAddress: () => void;
+  /** Reports whether the customer still has to answer the notice; checkout holds the order until they do. */
+  onPendingChange?: (pending: boolean) => void;
 }
 
-/** Asks for confirmation when the phone is far from the chosen delivery pin. Never blocks the order,
- *  and reads the phone position only when location access was already granted, so checkout shows no new prompt. */
-const FarAwayNotice = ({ pin, onChangeAddress }: Props) => {
+/** Asks for confirmation when the phone is far from the chosen delivery pin. Ordering for another place stays allowed
+ *  once the customer answers, and it reads the phone position only when location access was already granted, so checkout shows no new prompt. */
+const FarAwayNotice = ({ pin, onChangeAddress, onPendingChange }: Props) => {
   const { lang } = useLanguage();
   const L = (en: string, ur: string) => (lang === "ur" ? ur : en);
   const [device, setDevice] = useState<{ lat: number; lng: number } | null>(null);
@@ -33,10 +35,12 @@ const FarAwayNotice = ({ pin, onChangeAddress }: Props) => {
 
   const km = farAwayKm(device, pin);
   const key = pin ? `${pin.lat},${pin.lng}` : "";
-  if (km === null || confirmedFor === key) return null;
+  const pending = km !== null && confirmedFor !== key;
+  useEffect(() => { onPendingChange?.(pending); }, [pending, onPendingChange]);
+  if (!pending) return null;
 
   return (
-    <div role="status" data-testid="far-away-notice" className="rounded-xl border border-border bg-muted p-3">
+    <div role="status" data-testid="far-away-notice" className="rounded-xl border-2 border-primary/40 bg-muted p-3">
       <div className="flex items-start gap-2">
         <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
         <p className="min-w-0 flex-1 text-xs font-semibold text-foreground">
