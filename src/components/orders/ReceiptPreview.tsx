@@ -15,7 +15,7 @@ export default function ReceiptPreview() {
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const [width, setWidth] = useState<58 | 80>(() => {
-    try { return localStorage.getItem("receipt_width_dots") === "576" ? 80 : 58; } catch { return 58; }
+    try { return localStorage.getItem("receipt_width_dots") === "384" ? 58 : 80; } catch { return 80; }
   });
   const [png, setPng] = useState<string | null>(null);
   const [preparationError, setPreparationError] = useState(false);

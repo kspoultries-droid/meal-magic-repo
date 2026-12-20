@@ -24,7 +24,8 @@ describe("Restaurant thermal receipt controls", () => {
     expect(screen.getByRole("img", { name: "Receipt preview" })).toHaveAttribute("src", "data:image/png;base64,YWJj");
     fireEvent.click(screen.getByRole("button", { name: "USB / Bluetooth print" }));
     await waitFor(() => expect(mocks.open).toHaveBeenCalledWith({ url: "rawbt:data:image/png;base64,YWJj" }));
-    expect(mocks.png).toHaveBeenCalledWith(expect.any(Array), 384);
+    expect(screen.getByRole("combobox", { name: "Receipt paper size" })).toHaveTextContent("80mm");
+    expect(mocks.png).toHaveBeenCalledWith(expect.any(Array), 576);
   });
   it("reports unsuccessful native handoff rather than claiming a printed receipt", async () => {
     mocks.native = true; mocks.platform = "android"; mocks.open.mockResolvedValue({ completed: false });
@@ -40,5 +41,10 @@ describe("Restaurant thermal receipt controls", () => {
     expect(screen.getByRole("button", { name: "System print" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "USB / Bluetooth print" })).not.toBeInTheDocument();
     await waitFor(() => expect(mocks.png).toHaveBeenCalledWith(expect.any(Array), 576));
+  });
+  it("preserves an explicitly saved 58mm preference", async () => {
+    localStorage.setItem("receipt_width_dots", "384"); openReceipt("kitchen");
+    expect(screen.getByRole("combobox", { name: "Receipt paper size" })).toHaveTextContent("58mm");
+    await waitFor(() => expect(mocks.png).toHaveBeenCalledWith(expect.any(Array), 384));
   });
 });
