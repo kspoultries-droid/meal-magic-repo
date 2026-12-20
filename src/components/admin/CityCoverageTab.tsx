@@ -28,7 +28,7 @@ const CityCoverageTab = () => {
       supabase.from("cities").select("*").order("name"),
       supabase.from("grocery_stores").select("city_id,is_active,ships_nationwide,pickup_lat,pickup_lng,advance_percent"),
       supabase.from("delivery_rate_cards").select("city_id,mode,is_active"),
-      supabase.from("intercity_routes").select("from_city_id,is_active"),
+      supabase.from("intercity_routes").select("from_city_id,to_city_id,is_active"),
       (supabase.rpc as any)("get_city_services"),
     ]);
     if (c.error || s.error || r.error || ro.error) { setError(true); return; }
@@ -46,7 +46,7 @@ const CityCoverageTab = () => {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="font-bold">{tr("City delivery coverage", "شہر وار ڈیلیوری کوریج")}</h2>
-          <p className="text-xs text-muted-foreground">{tr("Read-only overview. Edit values in City Settings, Delivery Rates and Cities.", "صرف جائزہ۔ تبدیلی سٹی سیٹنگز، ڈیلیوری ریٹس اور شہر والے حصوں میں کریں۔")}</p>
+          <p className="text-xs text-muted-foreground">{tr("Read-only overview. Edit values in City Settings and Delivery Rates.", "صرف جائزہ۔ تبدیلی سٹی سیٹنگز اور ڈیلیوری ریٹس میں کریں۔")}</p>
         </div>
         <Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
       </div>
@@ -75,7 +75,8 @@ const CityCoverageTab = () => {
               <div className="rounded-md border p-3 space-y-1">
                 <p className="font-bold flex items-center gap-1"><Truck className="h-4 w-4" />{tr("Intercity courier", "انٹرسٹی کوریئر")}</p>
                 <p>{tr("Bazar", "بازار")} <On on={c.wholesale_enabled} /></p>
-                <p>{tr("Admin courier rate cards (incl. nationwide)", "ایڈمن کوریئر ریٹ کارڈ (ملک گیر سمیت)")}: {s.courierRates} · {tr("Routes", "روٹس")}: {s.activeRoutes}</p>
+                <p>{tr("Admin courier rate cards (incl. nationwide)", "ایڈمن کوریئر ریٹ کارڈ (ملک گیر سمیت)")}: {s.courierRates}</p>
+                <p data-testid="coverage-routes">{tr("Vehicle routes starting here", "یہاں سے شروع ہونے والے گاڑی کے روٹس")}: {s.activeRoutes} · {tr("linked to a city (charged)", "شہر سے منسلک (لاگو)")}: {s.linkedRoutes}</p>
                 <p>{tr("Saved courier name", "محفوظ کوریئر نام")}: {c.default_courier || "—"}</p>
                 <p><Badge variant="outline">{tr("Booking API pending", "بکنگ API زیرِ التوا")}</Badge></p>
               </div>

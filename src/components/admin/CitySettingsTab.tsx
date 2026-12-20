@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { RefreshCw } from "lucide-react";
+import { Plus, RefreshCw, Trash2 } from "lucide-react";
 import CityDispatchControl from "./CityDispatchControl";
 
 interface Row {
@@ -48,6 +48,35 @@ const CitySettingsTab = () => {
 
   useEffect(() => { fetchAll(); }, []);
 
+  const [newName, setNewName] = useState("");
+  const [adding, setAdding] = useState(false);
+
+  const addCity = async () => {
+    const name = newName.trim();
+    if (!name || adding) return;
+    if (rows.some((r) => r.name.trim().toLowerCase() === name.toLowerCase())) { toast.error(tr("This city already exists", "یہ شہر پہلے سے موجود ہے")); return; }
+    setAdding(true);
+    const { error } = await supabase.from("cities").insert({ name, delivery_fee: 0 });
+    setAdding(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success(tr("City added", "شہر شامل ہو گیا"));
+    setNewName("");
+    fetchAll();
+  };
+
+  const deleteCity = async (id: string, name: string) => {
+    if (!window.confirm(tr(`Delete the city "${name}"? This cannot be undone.`, `کیا آپ واقعی شہر «${name}» حذف کرنا چاہتے ہیں؟ یہ واپس نہیں ہو گا۔`))) return;
+    const { error } = await supabase.from("cities").delete().eq("id", id);
+    if (error) {
+      toast.error(error.code === "23503"
+        ? tr("Cannot delete this city because it has linked orders, shops or riders", "یہ شہر حذف نہیں ہو سکتا کیونکہ اس سے آرڈرز، دکانیں یا رائیڈرز منسلک ہیں")
+        : error.message);
+      return;
+    }
+    toast.success(tr("City deleted", "شہر حذف ہو گیا"));
+    fetchAll();
+  };
+
   const patch = async (id: string, values: Record<string, any>) => {
     setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...values } : r)));
     const { error } = await supabase.from("cities").update(values as any).eq("id", id);
@@ -63,6 +92,10 @@ const CitySettingsTab = () => {
       </CardHeader>
       <CardContent className="space-y-4">
         {readError && <p role="alert" className="text-sm text-destructive">{tr("Could not refresh city settings. Previous values are retained; refresh before changing dispatch.", "شہر کی ترتیبات تازہ نہیں ہو سکیں۔ پچھلی معلومات برقرار ہیں؛ ڈسپیچ بدلنے سے پہلے تازہ کریں۔")}</p>}
+        <div className="flex gap-2" data-testid="add-city">
+          <Input placeholder={tr("New city name", "نئے شہر کا نام")} value={newName} onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addCity()} />
+          <Button onClick={addCity} disabled={adding || !newName.trim()}><Plus className="me-1 h-4 w-4" /> {tr("Add city", "شہر شامل کریں")}</Button>
+        </div>
         {loading ? (
           <p className="text-muted-foreground">{tr("Loading...", "لوڈ ہو رہا ہے...")}</p>
         ) : rows.length === 0 ? (
@@ -71,12 +104,13 @@ const CitySettingsTab = () => {
           rows.map((c) => {
             const hidden = c.auto_hide_without_rider && c.rider_count === 0;
             return (
-              <div key={c.id} className="rounded-xl border p-4 space-y-3">
+              <div key={c.id} data-testid="city-settings-card" className="rounded-xl border p-4 space-y-3">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <p className="font-extrabold">{c.name}</p>
                   <div className="flex items-center gap-2">
                     <Badge variant="outline" className="text-[10px]">{tr("🏍️ Riders:", "🏍️ رائیڈرز:")} {c.rider_count}</Badge>
                     {hidden && <Badge variant="destructive" className="text-[10px]">{tr("Auto-Close Food/Grocery", "فوڈ/گروسری خودکار بند")}</Badge>}
+                    <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={tr("Delete city", "شہر حذف کریں")} onClick={() => deleteCity(c.id, c.name)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                   </div>
                 </div>
 
@@ -111,12 +145,20 @@ const CitySettingsTab = () => {
                   <p className="mt-1 text-[10px] text-muted-foreground">{tr("Beyond this distance a Bazar shop is not served by rider: nationwide shops send by courier, local-only shops refuse the order.", "اس فاصلے سے آگے بازار کی دکان پر رائیڈر نہیں جاتا: ملک بھر بھیجنے والی دکان کورئیر سے بھیجتی ہے، صرف مقامی دکان آرڈر نہیں لیتی۔")}</p>
                 </div>
 
+                <div className="rounded-lg bg-secondary/20 p-3">
+                  <label className="text-[11px] font-bold text-muted-foreground">{tr("Backup delivery fee (Rs)", "متبادل ڈیلیوری فیس (روپے)")}</label>
+                  <Input type="number" min="0" className="mt-1 h-8 text-xs" aria-label={tr("Backup delivery fee (Rs)", "متبادل ڈیلیوری فیس (روپے)")} defaultValue={String((c as any).delivery_fee ?? 0)}
+                    onBlur={(e) => { const v = Number(e.target.value); if (Number.isFinite(v) && v >= 0 && v !== Number((c as any).delivery_fee ?? 0)) patch(c.id, { delivery_fee: v }); }} />
+                  <p className="mt-1 text-[10px] text-muted-foreground">{tr("Not the normal fare. Customers are charged from Delivery Rates; this amount is used only if no local rate card fits an order.", "یہ عام کرایہ نہیں۔ گاہک سے کرایہ «ڈیلیوری ریٹس» کے کارڈ سے لیا جاتا ہے؛ یہ رقم صرف تب لگتی ہے جب کسی آرڈر پر کوئی مقامی ریٹ کارڈ فٹ نہ ہو۔")}</p>
+                </div>
+
                 {/* Auto rider dispatch settings */}
                 <CityDispatchControl city={c} onSaved={() => void fetchAll()} />
-                <label className="block text-xs">{tr("Max dispatch distance (KM)", "ڈسپیچ کا زیادہ سے زیادہ فاصلہ (KM)")}
+                <label className="block text-xs">{tr("Auto rider search distance (KM from the restaurant or shop)", "خودکار رائیڈر تلاش کا فاصلہ (ریسٹورنٹ یا دکان سے KM)")}
                   <Input type="number" step="0.5" min="0.5" className="mt-1 h-8 text-xs" defaultValue={String(c.max_dispatch_km ?? 5)}
                     onBlur={(e) => { const v = Number(e.target.value); if (Number.isFinite(v) && v > 0 && v !== c.max_dispatch_km) patch(c.id, { max_dispatch_km: v }); }} />
                 </label>
+                <p className="text-[10px] text-muted-foreground">{tr("Only riders this close to the pickup point get an automatic offer, and only if their recorded capacity covers the order's weight. Heavier orders wait for manual assignment.", "خودکار آفر صرف اسی رائیڈر کو جاتی ہے جو پک اپ مقام سے اتنے فاصلے کے اندر ہو اور جس کی درج گنجائش آرڈر کے وزن کے برابر یا زیادہ ہو۔ زیادہ بھاری آرڈر ہاتھ سے تفویض کا انتظار کرتے ہیں۔")}</p>
 
                 <div className="grid gap-2 sm:grid-cols-3">
                   <div>

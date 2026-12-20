@@ -29,3 +29,6 @@
 
 - Support tickets are server-filtered into complaints and business-location requests by their reserved description prefix, including legacy requests without GPS; location review never changes pins when closing a ticket.
 - Operations retains audit and external delivery tools in secondary expandable sections; preserve existing staff access and action authorization.
+
+# Cities and routes
+- Cities are added, removed and configured only in City Settings; cities.delivery_fee is shown as a backup fee because rate cards price orders. Routes show whether a destination city is linked, since unlinked routes are never charged.

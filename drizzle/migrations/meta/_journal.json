@@ -1037,6 +1037,13 @@
       "when": 1797548188994,
       "tag": "0147_bazar_weight_and_night_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1797771725352,
+      "tag": "0148_delivery_system_sync",
+      "breakpoints": true
     }
   ]
 }

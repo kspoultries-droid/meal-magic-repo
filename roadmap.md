@@ -1,3 +1,11 @@
+# Current request — Delivery system sync
+- [x] Old Cities tab removed; adding/removing cities and the backup fee now live in City Settings, labelled as backup because rate cards price orders.
+- [x] Auto rider search for grocery/Bazar/ration lists measures from the shop pin and skips riders whose recorded capacity is below the order weight (0148); food unchanged.
+- [x] Other-city quotes: unlinked routes no longer match every city; linked routes apply only to loads the courier card does not cover; uncovered courier parcels need a staff quote. Admin can link a route to a city.
+- [x] 14 disposable PostgreSQL scenarios (10 fail on the old rules), Vitest, real admin browser check with 0 writes, live quotes: Karachi 1 kg courier Rs 250, 40 kg needs quote, local 6.5 km Rs 148.
+- [ ] No rider has a loader/pickup recorded, so orders over 20 kg wait for manual assignment. Courier company booking API and separate vehicle drivers remain external.
+- [ ] No real rider offer was triggered live; the 6 existing routes stay reference-only until the owner links them to a city.
+
 # Current request — Checkout city clarity
 - [x] Destination-city picker shows only for nationwide Bazar shops (and multi-shop carts); local-only shops use their own city.
 - [x] Checkout address card and saved-address list show a display-only city label; saved addresses wrap to two lines.

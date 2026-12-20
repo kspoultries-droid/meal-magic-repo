@@ -197,7 +197,7 @@ const AdminDashboard = () => {
           </TabsContent>}
 
           {can("settings") && <TabsContent value="settings" className="admin-compact">
-            <Tabs value={settingsTab} onValueChange={setSettingsTab}><TabsList className="admin-subtabs mb-3 flex h-auto w-full justify-start gap-1 overflow-x-auto no-scrollbar bg-muted/60 p-1">{isAdmin && <TabsTrigger value="my-businesses">{tr("My Businesses", "میرے کاروبار")}</TabsTrigger>}{isAdmin && <TabsTrigger value="company">{tr("Company Info", "کمپنی معلومات")}</TabsTrigger>}{isAdmin && <TabsTrigger value="catalog">{tr("Standard Menu", "معیاری فہرست")}</TabsTrigger>}<TabsTrigger value="city-coverage">{tr("City Coverage", "شہر وار کوریج")}</TabsTrigger><TabsTrigger value="city-settings">{t("admin.citySettings")}</TabsTrigger><TabsTrigger value="delivery-rates">{t("admin.deliveryRates")}</TabsTrigger><TabsTrigger value="cities">{t("admin.cities")}</TabsTrigger></TabsList>{isAdmin && <TabsContent value="my-businesses"><MyBusinessesTab /></TabsContent>}{isAdmin && <TabsContent value="company"><CompanySettingsTab /></TabsContent>}{isAdmin && <TabsContent value="catalog"><CatalogManagerTab /></TabsContent>}<TabsContent value="city-coverage"><CityCoverageTab /></TabsContent><TabsContent value="city-settings"><CitySettingsTab /></TabsContent><TabsContent value="delivery-rates"><DeliveryRatesTab /></TabsContent><TabsContent value="cities"><CitiesTab /></TabsContent></Tabs>
+            <Tabs value={settingsTab} onValueChange={setSettingsTab}><TabsList className="admin-subtabs mb-3 flex h-auto w-full justify-start gap-1 overflow-x-auto no-scrollbar bg-muted/60 p-1">{isAdmin && <TabsTrigger value="my-businesses">{tr("My Businesses", "میرے کاروبار")}</TabsTrigger>}{isAdmin && <TabsTrigger value="company">{tr("Company Info", "کمپنی معلومات")}</TabsTrigger>}{isAdmin && <TabsTrigger value="catalog">{tr("Standard Menu", "معیاری فہرست")}</TabsTrigger>}<TabsTrigger value="city-coverage">{tr("City Coverage", "شہر وار کوریج")}</TabsTrigger><TabsTrigger value="city-settings">{t("admin.citySettings")}</TabsTrigger><TabsTrigger value="delivery-rates">{t("admin.deliveryRates")}</TabsTrigger></TabsList>{isAdmin && <TabsContent value="my-businesses"><MyBusinessesTab /></TabsContent>}{isAdmin && <TabsContent value="company"><CompanySettingsTab /></TabsContent>}{isAdmin && <TabsContent value="catalog"><CatalogManagerTab /></TabsContent>}<TabsContent value="city-coverage"><CityCoverageTab /></TabsContent><TabsContent value="city-settings"><CitySettingsTab /></TabsContent><TabsContent value="delivery-rates"><DeliveryRatesTab /></TabsContent></Tabs>
           </TabsContent>}
         </Tabs>
       </div>
@@ -1101,128 +1101,6 @@ const RidersTab = ({ onPay }: { onPay: (id: string) => void }) => {
         )}
         <AdminPagination page={page} count={filteredRiders.length} onPage={setPage} />
         <RiderDetailsDialog rider={detailRider} name={getProfile(detailId || "")?.full_name || ""} phone={getProfile(detailId || "")?.phone || ""} city={riderCities.find(c => c.id === detailRider?.city_id)?.name || ""} onClose={() => setDetailId(null)} onPay={isAdmin || permissions.includes("finance") ? onPay : undefined} />
-      </CardContent>
-    </Card>
-  );
-};
-
-// ─── Cities ─────────────────────────────────────
-const CitiesTab = () => {
-  const [cities, setCities] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [newName, setNewName] = useState("");
-  const [newFee, setNewFee] = useState("");
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editFee, setEditFee] = useState("");
-
-  const fetchCities = async () => {
-    setLoading(true);
-    const { data } = await supabase.from("cities").select("*").order("name");
-    setCities(data || []);
-    setLoading(false);
-  };
-
-  useEffect(() => { fetchCities(); }, []);
-
-  const addCity = async () => {
-    if (!newName.trim()) return;
-    const { error } = await supabase.from("cities").insert({ name: newName, delivery_fee: Number(newFee) || 0 });
-    if (error) { toast.error(error.message); return; }
-    toast.success(tr("City added", "شہر شامل ہو گیا"));
-    setNewName("");
-    setNewFee("");
-    fetchCities();
-  };
-
-  const updateFee = async (id: string) => {
-    const fee = Number(editFee);
-    if (isNaN(fee) || fee < 0) { toast.error(tr("Enter a valid fee", "درست فیس درج کریں")); return; }
-    const { error } = await supabase.from("cities").update({ delivery_fee: fee }).eq("id", id);
-    if (error) { toast.error(error.message); return; }
-    toast.success(tr("Delivery fee updated ✅", "ڈلیوری فیس اپڈیٹ ہو گئی ✅"));
-    setEditingId(null);
-    fetchCities();
-  };
-
-  const startEdit = (city: any) => {
-    setEditingId(city.id);
-    setEditFee(String(city.delivery_fee || 0));
-  };
-
-  const deleteCity = async (id: string) => {
-    if (!window.confirm(tr("Are you sure you want to delete this city?", "کیا آپ واقعی یہ شہر حذف کرنا چاہتے ہیں؟"))) return;
-    const { error } = await supabase.from("cities").delete().eq("id", id);
-    if (error) {
-      if (error.code === "23503") {
-        toast.error(tr("Cannot delete this city because it has linked orders or restaurants", "یہ شہر حذف نہیں ہو سکتا کیونکہ اس سے آرڈرز یا ریسٹورنٹس منسلک ہیں"));
-      } else {
-        toast.error(error.message);
-      }
-      return;
-    }
-    toast.success(tr("City deleted", "شہر حذف ہو گیا"));
-    fetchCities();
-  };
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{tr("City", "شہر")}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex gap-2">
-          <Input placeholder={tr("City name", "شہر کا نام")} value={newName} onChange={(e) => setNewName(e.target.value)} />
-          <Input placeholder={tr("Delivery Fee", "ڈلیوری فیس")} type="number" value={newFee} onChange={(e) => setNewFee(e.target.value)} className="max-w-[120px]" />
-          <Button onClick={addCity}><Plus className="h-4 w-4 mr-1" /> {tr("Add", "شامل")}</Button>
-        </div>
-        {loading ? <p className="text-muted-foreground">{tr("Loading...", "لوڈ ہو رہا ہے...")}</p> : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{tr("City", "شہر")}</TableHead>
-                <TableHead>{tr("Delivery Fee", "ڈلیوری فیس")}</TableHead>
-                <TableHead>{tr("Actions", "ایکشنز")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {cities.map((c) => (
-                <TableRow key={c.id}>
-                  <TableCell>{c.name}</TableCell>
-                  <TableCell>
-                    {editingId === c.id ? (
-                      <div className="flex items-center gap-1">
-                        <Input
-                          type="number"
-                          value={editFee}
-                          onChange={(e) => setEditFee(e.target.value)}
-                          className="h-7 w-24 text-sm"
-                          autoFocus
-                          onKeyDown={(e) => e.key === "Enter" && updateFee(c.id)}
-                        />
-                        <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => updateFee(c.id)}>
-                          <Check className="h-3 w-3 text-green-600" />
-                        </Button>
-                        <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => setEditingId(null)}>
-                          <X className="h-3 w-3 text-destructive" />
-                        </Button>
-                      </div>
-                    ) : (
-                      <span className="cursor-pointer hover:text-primary" onClick={() => startEdit(c)}>
-                        Rs {c.delivery_fee} <Pencil className="inline h-3 w-3 ml-1 text-muted-foreground" />
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <Button size="sm" variant="destructive" className="h-7 text-xs" onClick={() => deleteCity(c.id)}>
-                      <Trash2 className="h-3 w-3" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {cities.length === 0 && <TableRow><TableCell colSpan={3} className="text-center text-muted-foreground">{tr("No cities", "کوئی شہر نہیں")}</TableCell></TableRow>}
-            </TableBody>
-          </Table>
-        )}
       </CardContent>
     </Card>
   );

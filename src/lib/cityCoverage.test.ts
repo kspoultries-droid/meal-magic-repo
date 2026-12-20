@@ -8,7 +8,12 @@ const rate = { city_id: "k", mode: "rider", is_active: true };
 describe("summarizeCity", () => {
   it("flags a city with no riders", () => expect(summarizeCity(city, [shop], [rate], [], 0).warnings).toContain("no_riders"));
   it("flags nationwide shops with no verified courier rate or route", () => expect(summarizeCity(city, [{ ...shop, ships_nationwide: true }], [rate], [], 1).warnings).toContain("nationwide_without_courier_rates"));
-  it("does not flag nationwide shops when an active route exists", () => expect(summarizeCity(city, [{ ...shop, ships_nationwide: true }], [rate], [{ from_city_id: "k", is_active: true }], 1).warnings).not.toContain("nationwide_without_courier_rates"));
+  it("does not flag nationwide shops when an active route linked to a city exists", () => expect(summarizeCity(city, [{ ...shop, ships_nationwide: true }], [rate], [{ from_city_id: "k", to_city_id: "r", is_active: true }], 1).warnings).not.toContain("nationwide_without_courier_rates"));
+  it("a route with no linked destination city is never charged, so it does not count as courier cover", () => {
+    const s = summarizeCity(city, [{ ...shop, ships_nationwide: true }], [rate], [{ from_city_id: "k", to_city_id: null, is_active: true }], 1);
+    expect([s.activeRoutes, s.linkedRoutes]).toEqual([1, 0]);
+    expect(s.warnings).toContain("nationwide_without_courier_rates");
+  });
   it("flags advance payment because no gateway exists", () => expect(summarizeCity(city, [{ ...shop, advance_percent: 50 }], [rate], [], 1).warnings).toContain("advance_without_gateway"));
   it("flags a courier name that is text only", () => expect(summarizeCity({ ...city, default_courier: "Tcs" }, [shop], [rate], [], 1).warnings).toContain("courier_text_only"));
   it("flags shops missing a pickup pin", () => expect(summarizeCity(city, [{ ...shop, pickup_lat: null }], [rate], [], 1).missingPin).toBe(1));
