@@ -34,4 +34,23 @@ describe("direct thermal printing", () => {
     expect(printerFailure(new Error("Unable to claim interface."))).toBe("busy");
     expect(printerFailure(new Error("GATT operation failed"))).toBe("failed");
   });
+  it('reduces blank transport bytes without losing any ink, rows or left offset', () => {
+    const input = image(504, 150, [[230, 12], [330, 60], [180, 149]]);
+    const bytes = escPosRaster(input);
+    let offset = 5, top = 0;
+    const found: [number, number][] = [];
+    while (offset < bytes.length - 7) {
+      const width = bytes[offset + 4] + 256 * bytes[offset + 5];
+      const rows = bytes[offset + 6] + 256 * bytes[offset + 7];
+      offset += 8;
+      for (let y = 0; y < rows; y++) for (let x = 0; x < width * 8; x++) {
+        if (bytes[offset + y * width + (x >> 3)] & (0x80 >> (x % 8))) found.push([x, top + y]);
+      }
+      top += rows; offset += width * rows;
+    }
+    expect(top).toBe(150);
+    expect(found).toEqual([[230, 12], [330, 60], [180, 149]]);
+    expect(bytes.length).toBeLessThan((504 / 8) * 150 * 0.6);
+    expect(Array.from(bytes.slice(-7))).toEqual([0x1b, 0x64, 8, 0x1d, 0x56, 0x42, 0]);
+  });
 });

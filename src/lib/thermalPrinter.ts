@@ -19,7 +19,8 @@ export const escPosRaster = (image: { data: ArrayLike<number>; width: number; he
   const parts: number[] = [ESC, 0x40, ESC, 0x61, 0];
   for (let top = 0; top < h; top += bandRows) {
     const rows = Math.min(bandRows, h - top);
-    parts.push(GS, 0x76, 0x30, 0x00, bw & 0xff, bw >> 8, rows & 0xff, rows >> 8);
+    const raster = new Uint8Array(rows * bw);
+    let usedWidth = 1;
     for (let y = top; y < top + rows; y++) for (let bx = 0; bx < bw; bx++) {
       let byte = 0;
       for (let bit = 0; bit < 8; bit++) {
@@ -27,8 +28,13 @@ export const escPosRaster = (image: { data: ArrayLike<number>; width: number; he
         const alpha = image.data[i + 3] ?? 255;
         if (alpha > 127 && image.data[i] + image.data[i + 1] + image.data[i + 2] < 384) byte |= 0x80 >> bit;
       }
-      parts.push(byte);
+      raster[(y - top) * bw + bx] = byte;
+      if (byte) usedWidth = Math.max(usedWidth, bx + 1);
     }
+    // Omit only white columns on the right. Keep every row and left offset,
+    // preserving QR/text geometry and feed without sending empty full-width data.
+    parts.push(GS, 0x76, 0x30, 0x00, usedWidth & 0xff, usedWidth >> 8, rows & 0xff, rows >> 8);
+    for (let row = 0; row < rows; row++) for (let bx = 0; bx < usedWidth; bx++) parts.push(raster[row * bw + bx]);
   }
   // Extra feed is a conservative default, not a hardware cut guarantee.
   parts.push(ESC, 0x64, 8, GS, 0x56, 0x42, 0x00);

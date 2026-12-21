@@ -1,5 +1,6 @@
 import { customerDeliveryCharge, deliveryIsFree } from './firstOrderPromo';
 import { orderCashDue, orderWalletPaid, walletRefunded } from './walletPay';
+import { receiptAddress } from './receiptAddress';
 
 export type ReceiptKind = 'kitchen' | 'picking' | 'bill';
 export type ReceiptOptions = { restaurantName?: string; ntn?: string | null; taxPercent?: number; width?: 58 | 80; service?: 'food' | 'shop' | 'ration'; helpline?: string; referenceOnly?: boolean };
@@ -22,7 +23,7 @@ export const receiptLines = (order: any, kind: ReceiptKind, opts: ReceiptOptions
   const provisional = shop && ['pending', 'confirmed', 'picking', 'preparing', 'packed'].includes(order.status);
   if (bill && provisional) L.push({ text: 'ابتدائی بل — پیکنگ کے بعد رقم بدل سکتی ہے', bold: true, center: true });
   if (bill && order.receiver_name) L.push({ text: `وصول کنندہ: ${order.receiver_name}`, size: 20 });
-  if (bill && order.delivery_address) L.push({ text: `ڈیلیوری پتہ: ${order.delivery_address}`, size: 20 });
+  if (bill && order.delivery_address) L.push({ text: `ڈیلیوری پتہ: ${receiptAddress(order.delivery_address)}`, size: 20 });
   if (bill && order.receiver_phone) L.push({ text: `رابطہ: ***${String(order.receiver_phone).slice(-4)}`, size: 19 });
   L.push({ text: '', rule: true });
   const items = order.order_items || order.items || [];

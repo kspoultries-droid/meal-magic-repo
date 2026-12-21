@@ -1,3 +1,9 @@
+# Current request — Receipt address and speed
+- [x] Receipt-only compact address keeps street/house/landmark and one city; saved address/pin unchanged.
+- [x] Thermal raster omits white right columns while preserving all rows, QR positions, feed and transport pacing.
+- [x] 649 automated tests passed; actual receipt dialog USB actions for 58/80mm passed with intercepted hardware and full raster decoding; screenshot shows compact address.
+- [ ] Physical printer speed comparison requires connected hardware.
+
 # Current request — EasyLife premium receipts
 - [x] Shared branded bill and operational kitchen/picking slip, accurate wallet/cash and courier distinctions.
 - [x] Grocery/Bazar cart print controls and ration-list reference printing.
