@@ -80,7 +80,7 @@ const EarningsPanel = ({ kind }: { kind?: EarningsKind }) => {
             const shown = kind ? mine ?? { kind, orders: 0, gross: 0, commission: 0, net: 0, rateLabel: "" } : { kind: "", orders: row.orders, gross: row.gross, commission: row.commission, net: row.net, rateLabel: row.rateLabel };
             return (
               <div className="grid grid-cols-2 gap-2 text-center text-xs" data-testid="earnings-summary">
-                {kind && <p className="col-span-2 text-start font-bold" data-testid="earnings-scope">{kindLabel(kind)} — {tr("this business only", "صرف یہی کاروبار")}</p>}
+                {kind && <p className="col-span-2 text-start font-bold" data-testid="earnings-scope">{kindLabel(kind)} — {tr("all your businesses of this type", "اس قسم کے آپ کے تمام کاروبار")}</p>}
                 <div className="bg-secondary/50 rounded-xl py-2"><p className="text-muted-foreground">{tr("Completed Orders", "مکمل آرڈرز")}</p><p className="text-sm font-extrabold" data-testid="earnings-orders">{shown.orders}</p></div>
                 <div className="bg-secondary/50 rounded-xl py-2"><p className="text-muted-foreground">{tr("Total Sales", "کل سیل")}</p><p className="text-sm font-extrabold" data-testid="earnings-gross">Rs {shown.gross}</p></div>
                 <div className="bg-secondary/50 rounded-xl py-2"><p className="text-muted-foreground" data-testid="earnings-rate">{tr("Platform Commission", "پلیٹ فارم کمیشن")}{shown.rateLabel ? ` (${shown.rateLabel})` : ""}</p><p className="text-sm font-extrabold text-destructive" data-testid="earnings-commission">− Rs {shown.commission}</p></div>

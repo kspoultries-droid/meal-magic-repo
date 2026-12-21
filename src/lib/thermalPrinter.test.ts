@@ -28,6 +28,8 @@ describe("direct thermal printing", () => {
   });
   it("treats a closed device chooser as a cancellation, not a print failure", () => {
     expect(printerFailure(Object.assign(new Error("User cancelled the requestDevice() chooser."), { name: "NotFoundError" }))).toBe("cancelled");
+    expect(printerFailure(Object.assign(new Error("No device selected."), { name: "NotFoundError" }))).toBe("cancelled");
+    expect(printerFailure(Object.assign(new Error("Bluetooth adapter not available."), { name: "NotFoundError" }))).toBe("bluetooth_off");
     expect(printerFailure(new Error("NOT_A_PRINTER"))).toBe("not_printer");
     expect(printerFailure(new Error("Unable to claim interface."))).toBe("busy");
     expect(printerFailure(new Error("GATT operation failed"))).toBe("failed");

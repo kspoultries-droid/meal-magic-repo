@@ -49,7 +49,8 @@ export default function ReceiptPreview() {
       toast.success(tr("Sent to printer", "پرنٹر کو بھیج دیا گیا"));
     } catch (error) {
       const why = printerFailure(error);
-      if (why === "not_printer") toast.error(tr("The selected device is not a supported receipt printer. Choose your thermal printer.", "منتخب آلہ رسید پرنٹر نہیں ہے۔ اپنا تھرمل پرنٹر منتخب کریں۔"));
+      if (why === "bluetooth_off") toast.error(tr("Turn on Bluetooth on this device, then retry.", "اس آلے کا بلوٹوتھ آن کریں، پھر دوبارہ کوشش کریں۔"));
+      else if (why === "not_printer") toast.error(tr("The selected device is not a supported receipt printer. Choose your thermal printer.", "منتخب آلہ رسید پرنٹر نہیں ہے۔ اپنا تھرمل پرنٹر منتخب کریں۔"));
       else if (why === "busy") toast.error(tr("This computer's printer driver is using the printer. Use System print instead.", "اس کمپیوٹر کا ڈرائیور پرنٹر استعمال کر رہا ہے۔ سسٹم پرنٹ استعمال کریں۔"));
       else if (why === "failed") toast.error(link === "usb" ? tr("USB printer did not respond. Check the cable and that it is switched on, then retry.", "USB پرنٹر نے جواب نہیں دیا۔ کیبل اور پرنٹر کا آن ہونا دیکھ کر دوبارہ کوشش کریں۔") : tr("Bluetooth printer did not respond. Check that it is switched on and nearby, then retry.", "بلوٹوتھ پرنٹر نے جواب نہیں دیا۔ پرنٹر آن اور قریب رکھ کر دوبارہ کوشش کریں۔"));
     } finally { printing.current = false; setBusy(false); }
@@ -62,7 +63,7 @@ export default function ReceiptPreview() {
     const prepare = async () => {
       try {
         await document.fonts?.ready;
-        const image = receiptPng(receiptLines(receipt.order, receipt.kind, receipt.opts || {}), receiptDots(width));
+        const image = receiptPng(receiptLines(receipt.order, receipt.kind, receipt.opts || {}), bluetoothSupported() || usbSupported() ? printerDots(width) : receiptDots(width));
         if (!cancelled) setPng(image);
       } catch { if (!cancelled) setPreparationError(true); }
     };

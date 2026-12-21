@@ -103,7 +103,12 @@ export const sendUsbBytes = async (bytes: Uint8Array) => {
     if (out === null) throw new Error("NOT_A_PRINTER");
     for (let i = 0; i < bytes.length; i += 4096) await device.transferOut(out, bytes.slice(i, i + 4096));
     usbDevice = device;
-  } catch (error) { usbDevice = null; throw error; }
+  } catch (error) {
+    usbDevice = null;
+    // A remembered non-printer would be reused forever; forgetting it brings the chooser back.
+    if (String((error as any)?.message).includes("NOT_A_PRINTER")) { try { await device.forget?.(); } catch { /* older browser */ } }
+    throw error;
+  }
   finally {
     try { if (claimed !== null) await device.releaseInterface(claimed); } catch { /* released */ }
     try { await device.close(); } catch { /* closed */ }
@@ -113,9 +118,10 @@ export const sendUsbBytes = async (bytes: Uint8Array) => {
 export const sendToPrinter = (link: PrinterLink, bytes: Uint8Array) => (link === "usb" ? sendUsbBytes(bytes) : sendBluetoothBytes(bytes));
 
 /** "cancelled" = the owner closed the device chooser; nothing failed. */
-export const printerFailure = (error: unknown): "cancelled" | "not_printer" | "busy" | "failed" => {
+export const printerFailure = (error: unknown): "cancelled" | "bluetooth_off" | "not_printer" | "busy" | "failed" => {
   const name = (error as any)?.name, text = String((error as any)?.message || error).toLowerCase();
-  if (name === "NotFoundError" || text.includes("cancel") || text.includes("no device selected")) return "cancelled";
+  if (text.includes("adapter")) return "bluetooth_off";
+  if (text.includes("cancel") || text.includes("no device selected")) return "cancelled";
   if (text.includes("not_a_printer")) return "not_printer";
   if (name === "SecurityError" || text.includes("claim") || text.includes("access denied") || text.includes("protected")) return "busy";
   return "failed";
