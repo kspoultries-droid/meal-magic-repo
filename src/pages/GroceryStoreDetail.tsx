@@ -541,7 +541,7 @@ const GroceryStoreDetail = () => {
           )}
           {isOwner && <TabsContent value="questions"><ShopQuestions storeId={store.id} /></TabsContent>}
           {isOwner && <TabsContent value="reviews"><VendorReviewsPanel kind="grocery" /></TabsContent>}
-          {isOwner && <TabsContent value="earnings"><div className="space-y-2.5"><ShopSalesRecord storeId={id!} /><EarningsPanel /></div></TabsContent>}
+          {isOwner && <TabsContent value="earnings"><div className="space-y-2.5"><ShopSalesRecord storeId={id!} /><EarningsPanel kind={store.store_type === "wholesale" ? "wholesale" : "grocery"} /></div></TabsContent>}
           {isOwner && <TabsContent value="settings"><ShopOrderSettings store={store} onChanged={fetchData} /></TabsContent>}
         </Tabs>
 

@@ -10,12 +10,45 @@ export const periodStart = (p: Period) => {
   return d;
 };
 
+export type EarningsKind = "food" | "grocery" | "wholesale" | "service";
+export interface KindEarnings {
+  kind: string;
+  orders: number;
+  gross: number;
+  commission: number;
+  net: number;
+  /** The rate(s) actually charged, e.g. "10%" or "1–2%". */
+  rateLabel: string;
+}
+
+/** One rate reads "10%"; several different rates read as their range, never the highest alone. */
+export const rateLabel = (rates: number[]) => {
+  const distinct = Array.from(new Set(rates.filter((r) => Number.isFinite(r)))).sort((a, b) => a - b);
+  const show = (r: number) => String(Math.round(r * 100) / 100);
+  if (!distinct.length) return "0%";
+  return distinct.length === 1 ? `${show(distinct[0])}%` : `${show(distinct[0])}–${show(distinct[distinct.length - 1])}%`;
+};
+
+/** Splits a vendor's commission ledger by business line so each line shows its own sales and rate. */
+export const earningsByKind = (ledger: { order_kind?: string | null; gross?: unknown; rate?: unknown; commission?: unknown; net_payable?: unknown }[]): KindEarnings[] => {
+  const groups = new Map<string, { rows: number; gross: number; commission: number; net: number; rates: number[] }>();
+  for (const r of ledger) {
+    const kind = r.order_kind || "other";
+    const g = groups.get(kind) || { rows: 0, gross: 0, commission: 0, net: 0, rates: [] };
+    g.rows += 1; g.gross += Number(r.gross || 0); g.commission += Number(r.commission || 0); g.net += Number(r.net_payable || 0); g.rates.push(Number(r.rate || 0));
+    groups.set(kind, g);
+  }
+  return Array.from(groups, ([kind, g]) => ({ kind, orders: g.rows, gross: Math.round(g.gross), commission: Math.round(g.commission), net: Math.round(g.net), rateLabel: rateLabel(g.rates) }));
+};
+
 export interface VendorRow {
   vendorId: string;
   shopNames: string[];
   orders: number;
   gross: number;          // items value (بغیر ڈلیوری فیس)
-  commissionRate: number; // %
+  commissionRate: number; // highest rate charged, %
+  rateLabel: string;      // rate(s) actually charged
+  byKind: KindEarnings[];
   commission: number;
   net: number;            // vendor کو قابل ادائیگی
   paid: number;           // اس عرصے میں ادا شدہ
@@ -31,7 +64,7 @@ export const loadVendorEarnings = async (from: Date, ownerId?: string): Promise<
 
   let q = supabase
     .from("platform_commissions")
-    .select("vendor_id, gross, rate, commission, net_payable, created_at")
+    .select("vendor_id, order_kind, gross, rate, commission, net_payable, created_at")
     .gte("created_at", iso)
     .not("vendor_id", "is", null);
   if (ownerId) q = q.eq("vendor_id", ownerId);
@@ -58,7 +91,7 @@ export const loadVendorEarnings = async (from: Date, ownerId?: string): Promise<
   const ensure = (vid: string) => {
     let row = map.get(vid);
     if (!row) {
-      row = { vendorId: vid, shopNames: [], orders: 0, gross: 0, commissionRate: 0, commission: 0, net: 0, paid: 0, pending: 0 };
+      row = { vendorId: vid, shopNames: [], orders: 0, gross: 0, commissionRate: 0, rateLabel: "0%", byKind: [], commission: 0, net: 0, paid: 0, pending: 0 };
       map.set(vid, row);
     }
     return row;
@@ -88,8 +121,11 @@ export const loadVendorEarnings = async (from: Date, ownerId?: string): Promise<
       .filter((p: any) => p.vendor_id === r.vendorId && p.status === "paid")
       .reduce((s: number, p: any) => s + Number(p.amount || 0), 0);
     const net = Math.round(r.net);
+    const own = rowsRaw.filter((l) => l.vendor_id === r.vendorId);
     return {
       ...r,
+      rateLabel: rateLabel(own.map((l) => Number(l.rate || 0))),
+      byKind: earningsByKind(own),
       gross: Math.round(r.gross),
       commission: Math.round(r.commission),
       commissionRate: Math.round(r.commissionRate),

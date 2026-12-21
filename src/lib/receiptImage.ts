@@ -1,6 +1,7 @@
-/** Renders a receipt as a monochrome-friendly PNG so Bluetooth thermal printer apps (RawBT) print Urdu correctly. */
+/** Renders a receipt as a monochrome-friendly image so thermal printers print Urdu correctly. */
 import type { ReceiptKind } from "./receiptPrint";
 import { customerDeliveryCharge, deliveryIsFree } from "./firstOrderPromo";
+import { escPosRaster } from "./thermalPrinter";
 
 export type ReceiptLine = { text: string; right?: string; size?: number; bold?: boolean; center?: boolean; rule?: boolean };
 
@@ -37,7 +38,7 @@ const wrap = (ctx: CanvasRenderingContext2D, text: string, max: number) => {
 };
 
 /** width in dots: 384 for 58mm, 576 for 80mm printers. */
-export const receiptPng = (lines: ReceiptLine[], width = 384): string => {
+export const receiptCanvas = (lines: ReceiptLine[], width = 384): HTMLCanvasElement => {
   const pad = 8, font = (l: ReceiptLine) => `${l.bold ? "bold " : ""}${l.size ?? 24}px "Noto Nastaliq Urdu", Arial, sans-serif`;
   const c = document.createElement("canvas"); const ctx = c.getContext("2d")!;
   const rows: { l: ReceiptLine; parts: string[]; h: number }[] = lines.map((l) => {
@@ -59,9 +60,16 @@ export const receiptPng = (lines: ReceiptLine[], width = 384): string => {
       y += h;
     });
   }
-  return c.toDataURL("image/png");
+  return c;
+};
+export const receiptPng = (lines: ReceiptLine[], width = 384): string => receiptCanvas(lines, width).toDataURL("image/png");
+/** ESC/POS bytes for a direct Bluetooth / USB thermal printer. */
+export const receiptEscPos = (lines: ReceiptLine[], width: number): Uint8Array => {
+  const canvas = receiptCanvas(lines, width);
+  return escPosRaster(canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height));
 };
 
+/** Fallback only for the Android app, whose built-in browser has no Bluetooth / USB access. */
 export const RAWBT_PLAY_URL = "https://play.google.com/store/apps/details?id=ru.a402d.rawbtprinter";
 export const rawbtUrl = (pngDataUrl: string) => `rawbt:${pngDataUrl}`;
 /** Chrome Android requires an explicit package intent, triggered by the user's tap. */

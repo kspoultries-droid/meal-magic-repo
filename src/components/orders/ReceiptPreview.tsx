@@ -7,7 +7,9 @@ import { RECEIPT_PREVIEW_EVENT, receiptDocument, type ReceiptKind } from "@/lib/
 import { tr } from "@/lib/i18n/tr";
 import { toast } from "sonner";
 import { AppLauncher } from "@capacitor/app-launcher";
-import { receiptLines, receiptPng, receiptDots, rawbtUrl, rawbtIntentUrl, RAWBT_PLAY_URL } from "@/lib/receiptImage";
+import { Bluetooth, Usb } from "lucide-react";
+import { receiptLines, receiptPng, receiptDots, receiptEscPos, rawbtUrl, rawbtIntentUrl } from "@/lib/receiptImage";
+import { bluetoothSupported, usbSupported, printerDots, sendToPrinter, printerFailure, type PrinterLink } from "@/lib/thermalPrinter";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function ReceiptPreview() {
@@ -33,6 +35,25 @@ export default function ReceiptPreview() {
   const native = Capacitor.isNativePlatform();
   const android = Capacitor.getPlatform() === "android" || /Android/i.test(navigator.userAgent);
   const thermal = android && !!receipt?.order;
+  const canBluetooth = !!receipt?.order && bluetoothSupported();
+  const canUsb = !!receipt?.order && usbSupported();
+  const direct = canBluetooth || canUsb;
+  /** The Android app's built-in browser cannot reach printers itself, so a helper app stays as its only route. */
+  const helperOnly = thermal && !direct;
+  const printDirect = async (link: PrinterLink) => {
+    if (!receipt?.order || printing.current) return;
+    printing.current = true; setBusy(true);
+    try {
+      await document.fonts?.ready;
+      await sendToPrinter(link, receiptEscPos(receiptLines(receipt.order, receipt.kind, receipt.opts || {}), printerDots(width)));
+      toast.success(tr("Sent to printer", "پرنٹر کو بھیج دیا گیا"));
+    } catch (error) {
+      const why = printerFailure(error);
+      if (why === "not_printer") toast.error(tr("The selected device is not a supported receipt printer. Choose your thermal printer.", "منتخب آلہ رسید پرنٹر نہیں ہے۔ اپنا تھرمل پرنٹر منتخب کریں۔"));
+      else if (why === "busy") toast.error(tr("This computer's printer driver is using the printer. Use System print instead.", "اس کمپیوٹر کا ڈرائیور پرنٹر استعمال کر رہا ہے۔ سسٹم پرنٹ استعمال کریں۔"));
+      else if (why === "failed") toast.error(link === "usb" ? tr("USB printer did not respond. Check the cable and that it is switched on, then retry.", "USB پرنٹر نے جواب نہیں دیا۔ کیبل اور پرنٹر کا آن ہونا دیکھ کر دوبارہ کوشش کریں۔") : tr("Bluetooth printer did not respond. Check that it is switched on and nearby, then retry.", "بلوٹوتھ پرنٹر نے جواب نہیں دیا۔ پرنٹر آن اور قریب رکھ کر دوبارہ کوشش کریں۔"));
+    } finally { printing.current = false; setBusy(false); }
+  };
   useEffect(() => {
     let cancelled = false;
     setPng(null);
@@ -53,7 +74,11 @@ export default function ReceiptPreview() {
     <DialogContent className="max-w-md w-[calc(100%-2rem)] max-h-[90dvh] p-4" dir="rtl">
       <DialogHeader>
         <DialogTitle>{receipt?.kind === "kitchen" ? tr("Kitchen slip", "کچن سلپ") : tr("Bill", "بل")}</DialogTitle>
-        <DialogDescription>{thermal ? tr("USB / Bluetooth: install RawBT and connect your printer there once. USB needs an OTG-compatible phone and printer. Printing sends this receipt to RawBT on your device.", "USB / بلوٹوتھ: RawBT انسٹال کر کے اس میں پرنٹر ایک بار جوڑیں۔ USB کے لیے فون اور پرنٹر کا OTG کے ساتھ چلنا ضروری ہے۔ پرنٹ پر یہ رسید آپ کے آلے پر RawBT کو بھیجی جائے گی۔") : tr("Choose your thermal paper size. On a computer, select the installed thermal printer in system printing. Direct USB / Bluetooth printing is available on Android through RawBT.", "تھرمل کاغذ کا سائز چنیں۔ کمپیوٹر پر سسٹم پرنٹ میں انسٹال شدہ تھرمل پرنٹر منتخب کریں۔ براہِ راست USB / بلوٹوتھ پرنٹ اینڈرائیڈ پر RawBT کے ذریعے دستیاب ہے۔")}</DialogDescription>
+        <DialogDescription>{direct
+          ? tr("Choose the paper size, then print straight to your Bluetooth or USB thermal printer. The first time, pick your printer from the list; no extra app is needed. USB on a phone needs an OTG cable.", "کاغذ کا سائز چنیں، پھر سیدھا اپنے بلوٹوتھ یا USB تھرمل پرنٹر پر پرنٹ کریں۔ پہلی بار فہرست سے اپنا پرنٹر چنیں؛ کسی اضافی ایپ کی ضرورت نہیں۔ فون پر USB کے لیے OTG کیبل چاہیے۔")
+          : helperOnly
+            ? tr("Direct Bluetooth / USB printing works when you open EasyLife in Chrome. Inside this app, printing needs the RawBT helper app.", "براہِ راست بلوٹوتھ / USB پرنٹ Chrome میں EasyLife کھولنے پر چلتا ہے۔ اس ایپ کے اندر پرنٹ کے لیے RawBT معاون ایپ درکار ہے۔")
+            : tr("Choose your thermal paper size, then select your printer in system printing.", "تھرمل کاغذ کا سائز چنیں، پھر سسٹم پرنٹ میں اپنا پرنٹر منتخب کریں۔")}</DialogDescription>
       </DialogHeader>
       <Select value={String(width)} disabled={busy} onValueChange={value => {
         setReady(false); setPng(null); setWidth(value === "80" ? 80 : 58);
@@ -65,7 +90,9 @@ export default function ReceiptPreview() {
       {receipt && (thermal ? <div className="h-[42dvh] overflow-auto rounded-md border bg-white p-2">{png ? <img src={png} alt={tr("Receipt preview", "رسید کا پیش منظر")} className="mx-auto h-auto max-w-full" style={{ width: width === 58 ? 219 : 302 }} /> : <p role={preparationError ? "alert" : "status"}>{preparationError ? tr("Receipt image could not be prepared. Close and retry.", "رسید کی تصویر نہیں بن سکی۔ بند کر کے دوبارہ کوشش کریں۔") : tr("Preparing receipt…", "رسید تیار ہو رہی ہے…")}</p>}</div> : <iframe key={width} ref={frame} title={tr("Receipt preview", "رسید کا پیش منظر")} srcDoc={html} sandbox="allow-same-origin allow-modals" onLoad={() => setReady(true)} className="w-full h-[42dvh] border rounded-md bg-background" />)}
       <div className="flex flex-wrap gap-2 justify-end">
         <Button variant="outline" onClick={() => setReceipt(null)}><ArrowLeft className="size-4 me-2" />{tr("Back to orders", "آرڈرز پر واپس")}</Button>
-        {thermal && <Button disabled={!png || busy} onClick={async () => {
+        {canBluetooth && <Button disabled={busy} onClick={() => void printDirect("bluetooth")}><Bluetooth className="size-4 me-2" />{tr("Bluetooth print", "بلوٹوتھ پرنٹ")}</Button>}
+        {canUsb && <Button disabled={busy} variant={canBluetooth && android ? "outline" : "default"} onClick={() => void printDirect("usb")}><Usb className="size-4 me-2" />{tr("USB print", "USB پرنٹ")}</Button>}
+        {helperOnly && <Button disabled={!png || busy} onClick={async () => {
           if (!png || printing.current) return;
           printing.current = true; setBusy(true);
           try {
@@ -73,14 +100,10 @@ export default function ReceiptPreview() {
               const result = await AppLauncher.openUrl({ url: rawbtUrl(png) });
               if (!result.completed) throw new Error("Printer app not opened");
             } else { window.location.href = rawbtIntentUrl(png); }
-          } catch { toast.error(tr("Printer app could not open. Install RawBT, connect your printer, then retry.", "پرنٹر ایپ نہیں کھل سکی۔ RawBT انسٹال کر کے پرنٹر جوڑیں، پھر دوبارہ کوشش کریں۔")); }
+          } catch { toast.error(tr("RawBT could not open. Open EasyLife in Chrome to print directly, or install RawBT.", "RawBT نہیں کھل سکی۔ براہِ راست پرنٹ کے لیے EasyLife کو Chrome میں کھولیں، یا RawBT انسٹال کریں۔")); }
           finally { printing.current = false; setBusy(false); }
-        }}><Printer className="size-4 me-2" />{tr("USB / Bluetooth print", "USB / بلوٹوتھ پرنٹ")}</Button>}
-        {thermal && <Button variant="outline" onClick={() => {
-          if (native) void AppLauncher.openUrl({ url: RAWBT_PLAY_URL }).catch(() => toast.error(tr("Open Play Store and search for RawBT", "Play Store کھول کر RawBT تلاش کریں")));
-          else window.open(RAWBT_PLAY_URL, "_blank", "noopener,noreferrer");
-        }}>{tr("Install RawBT", "RawBT انسٹال کریں")}</Button>}
-        {!thermal && <Button disabled={!ready} onClick={() => {
+        }}><Printer className="size-4 me-2" />{tr("Print with RawBT", "RawBT سے پرنٹ")}</Button>}
+        {!thermal && <Button disabled={!ready} variant={direct ? "outline" : "default"} onClick={() => {
           try { frame.current?.contentWindow?.focus(); frame.current?.contentWindow?.print(); }
           catch { toast.error(tr("Printing is unavailable on this device", "اس آلے پر پرنٹ دستیاب نہیں")); }
         }}><Printer className="size-4 me-2" />{tr("System print", "سسٹم پرنٹ")}</Button>}

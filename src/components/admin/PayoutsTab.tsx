@@ -239,7 +239,7 @@ const PayoutsTab = () => {
 
               <div className="grid grid-cols-4 gap-2 text-center text-[11px]">
                 <div className="bg-secondary/50 rounded-lg py-1.5"><p className="text-muted-foreground">{tr("Sale", "سیل")}</p><p className="font-extrabold">Rs {r.gross}</p></div>
-                <div className="bg-secondary/50 rounded-lg py-1.5"><p className="text-muted-foreground">{tr("Commission", "کمیشن")} {r.commissionRate}%</p><p className="font-extrabold text-destructive">− {r.commission}</p></div>
+                <div className="bg-secondary/50 rounded-lg py-1.5"><p className="text-muted-foreground">{tr("Commission", "کمیشن")} {r.rateLabel}</p><p className="font-extrabold text-destructive">− {r.commission}</p></div>
                 <div className="bg-secondary/50 rounded-lg py-1.5"><p className="text-muted-foreground">{tr("Paid", "ادا شدہ")}</p><p className="font-extrabold">Rs {r.paid}</p></div>
                 <div className="bg-primary/10 rounded-lg py-1.5"><p className="text-muted-foreground">{tr("Remaining", "باقی")}</p><p className="font-extrabold text-primary">Rs {r.pending}</p></div>
               </div>
