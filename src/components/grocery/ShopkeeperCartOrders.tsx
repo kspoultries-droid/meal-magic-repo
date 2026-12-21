@@ -8,6 +8,7 @@ import { ShoppingBasket, MapPin, Loader2, Bike, Phone } from "lucide-react";
 import { toast } from "sonner";
 import { useNewOrderAlert } from "@/hooks/useNewOrderAlert";
 import NewOrderBanner from "@/components/NewOrderBanner";
+import ShopOrderPrint from "./ShopOrderPrint";
 import GroceryPicking from "@/components/grocery/GroceryPicking";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -226,6 +227,7 @@ const ShopkeeperCartOrders = ({ storeId }: Props) => {
                 <span className="font-mono text-xs text-muted-foreground">#{selected.id.slice(0, 8)}</span>
               </div>
 
+              <ShopOrderPrint orderId={selected.id} storeId={storeId} />
               <div className="bg-secondary/40 rounded-xl p-3 space-y-1">
                 {selectedItems.map((it: any, i: number) => (
                   <div key={i} className="flex justify-between text-sm">

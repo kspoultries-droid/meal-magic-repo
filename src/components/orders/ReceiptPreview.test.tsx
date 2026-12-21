@@ -4,11 +4,13 @@ import ReceiptPreview from "./ReceiptPreview";
 import { printOrderReceipt } from "@/lib/receiptPrint";
 import { setTrLang } from "@/lib/i18n/tr";
 const mocks = vi.hoisted(() => ({ native: false, platform: "web", open: vi.fn(), error: vi.fn(), success: vi.fn(), png: vi.fn(), escpos: vi.fn(), send: vi.fn(), bt: false, usb: false }));
+vi.mock("@/hooks/useCompanySettings", () => ({ useCompanySettings: () => ({ data: { helpline_phone: "" } }) }));
 vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => mocks.native, getPlatform: () => mocks.platform } }));
 vi.mock("@capacitor/app-launcher", () => ({ AppLauncher: { openUrl: mocks.open } }));
 vi.mock("sonner", () => ({ toast: { error: mocks.error, success: mocks.success } }));
 vi.mock("@/lib/thermalPrinter", async importOriginal => ({ ...await importOriginal<typeof import("@/lib/thermalPrinter")>(), bluetoothSupported: () => mocks.bt, usbSupported: () => mocks.usb, sendToPrinter: mocks.send }));
 vi.mock("@/lib/receiptImage", async importOriginal => ({ ...await importOriginal<typeof import("@/lib/receiptImage")>(), receiptPng: mocks.png, receiptEscPos: mocks.escpos }));
+vi.mock("@/lib/receiptQr", () => ({ receiptQrImage: vi.fn().mockResolvedValue(undefined), receiptQrSvg: () => "<svg></svg>" }));
 const order = { id: "abcdef12", total_amount: 350, order_items: [{ name: "Biryani", quantity: 1, price: 350 }] };
 beforeEach(() => {
   setTrLang("en"); localStorage.clear(); mocks.native = false; mocks.platform = "web";
@@ -27,7 +29,7 @@ describe("Restaurant thermal receipt controls", () => {
     fireEvent.click(screen.getByRole("button", { name: "Print with RawBT" }));
     await waitFor(() => expect(mocks.open).toHaveBeenCalledWith({ url: "rawbt:data:image/png;base64,YWJj" }));
     expect(screen.getByRole("combobox", { name: "Receipt paper size" })).toHaveTextContent("80mm");
-    expect(mocks.png).toHaveBeenCalledWith(expect.any(Array), 576);
+    expect(mocks.png).toHaveBeenCalledWith(expect.any(Array), 576, undefined);
   });
   it("reports unsuccessful native handoff rather than claiming a printed receipt", async () => {
     mocks.native = true; mocks.platform = "android"; mocks.open.mockResolvedValue({ completed: false });
@@ -43,7 +45,7 @@ describe("Restaurant thermal receipt controls", () => {
     expect(screen.getByRole("button", { name: "System print" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Print with RawBT" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Bluetooth print" })).not.toBeInTheDocument();
-    await waitFor(() => expect(mocks.png).toHaveBeenCalledWith(expect.any(Array), 576));
+    await waitFor(() => expect(mocks.png).toHaveBeenCalledWith(expect.any(Array), 576, undefined));
   });
   it.each([["Bluetooth print", "bluetooth", 80, 504], ["USB print", "usb", 58, 384]] as const)("%s sends the receipt straight to the printer with no helper app", async (name, link, paper, dots) => {
     mocks.bt = true; mocks.usb = true; mocks.platform = "android"; mocks.send.mockResolvedValue(undefined);
@@ -53,7 +55,7 @@ describe("Restaurant thermal receipt controls", () => {
     expect(screen.getByRole("dialog")).not.toHaveTextContent("RawBT");
     fireEvent.click(screen.getByRole("button", { name }));
     await waitFor(() => expect(mocks.send).toHaveBeenCalledWith(link, new Uint8Array([27, 64])));
-    expect(mocks.escpos).toHaveBeenCalledWith(expect.any(Array), dots);
+    expect(mocks.escpos).toHaveBeenCalledWith(expect.any(Array), dots, undefined);
     await waitFor(() => expect(mocks.success).toHaveBeenCalled());
     expect(mocks.open).not.toHaveBeenCalled();
   });
@@ -72,6 +74,6 @@ describe("Restaurant thermal receipt controls", () => {
   it("preserves an explicitly saved 58mm preference", async () => {
     localStorage.setItem("receipt_width_dots", "384"); openReceipt("kitchen");
     expect(screen.getByRole("combobox", { name: "Receipt paper size" })).toHaveTextContent("58mm");
-    await waitFor(() => expect(mocks.png).toHaveBeenCalledWith(expect.any(Array), 384));
+    await waitFor(() => expect(mocks.png).toHaveBeenCalledWith(expect.any(Array), 384, undefined));
   });
 });

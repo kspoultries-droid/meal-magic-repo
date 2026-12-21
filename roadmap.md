@@ -1,3 +1,9 @@
+# Current request — EasyLife premium receipts
+- [x] Shared branded bill and operational kitchen/picking slip, accurate wallet/cash and courier distinctions.
+- [x] Grocery/Bazar cart print controls and ration-list reference printing.
+- [x] 58/80mm rendering, QR decode, automated and browser checks.
+- [ ] Physical printer cut/feed verification requires connected hardware.
+
 # Current request — Restaurant thermal printing
 - [x] Android Chrome and APK share USB/Bluetooth RawBT receipt handoff and matching 58mm/80mm previews; system print is labelled separately on computers.
 - [x] 625 app tests passed, including failed native handoff; 8 actual receipt-UI browser scenarios (desktop, Android Chrome, simulated native EN/UR; kitchen/bill, 58/80mm, preview/close). Native calls were intercepted; physical printing and Android Chrome external-app launch remain unverified.

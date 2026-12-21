@@ -1,44 +1,17 @@
-import { customerDeliveryCharge, deliveryIsFree } from "./firstOrderPromo";
-/** Receipt documents never navigate the WebView or open a popup. */
-const esc = (s: unknown) =>
-  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] ?? c));
+import { receiptLines, type ReceiptKind, type ReceiptOptions } from "./receiptModel";
+import { receiptQrSvg } from "./receiptQr";
+export type { ReceiptKind } from "./receiptModel";
+const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] ?? c));
 
-export type ReceiptKind = "kitchen" | "bill";
-
-export const receiptDocument = (
-  order: any,
-  kind: ReceiptKind,
-  opts: { restaurantName?: string; ntn?: string | null; taxPercent?: number; width?: 58 | 80 } = {},
-) => {
+/** HTML and thermal raster share one persisted bill model. */
+export const receiptDocument = (order: any, kind: ReceiptKind, opts: ReceiptOptions = {}) => {
   const width = opts.width ?? 80;
-  const items = (order.order_items || []) as any[];
-  const rows = items
-    .map((i) => {
-      const optsTxt = Array.isArray(i.options) && i.options.length ? `<div class="o">${i.options.map((o: any) => esc(o.choice)).join(" • ")}</div>` : "";
-      const price = kind === "bill" ? `<span>${Math.round(i.price * i.quantity)}</span>` : "";
-      return `<div class="r"><span><b>${i.quantity}×</b> ${esc(i.name)}${i.variant_label ? " — " + esc(i.variant_label) : ""}</span>${price}</div>${optsTxt}`;
-    })
-    .join("");
-  const total = Number(order.total_amount || 0);
-  const tax = opts.taxPercent ? Math.round((total * opts.taxPercent) / (100 + opts.taxPercent)) : 0;
-  const created = new Date(order.created_at || Date.now()).toLocaleString("en-PK");
-  const html = `<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>Order</title><style>
-@page{size:${width}mm auto;margin:2mm}
-body{font-family:Arial,sans-serif;width:${width - 4}mm;margin:0;font-size:${width === 58 ? 11 : 13}px;color:#000}
-h1{font-size:1.3em;text-align:center;margin:0 0 2px}.c{text-align:center}.r{display:flex;justify-content:space-between;gap:6px;margin:3px 0}
-.o{font-size:.85em;padding-right:10px}hr{border:0;border-top:1px dashed #000;margin:5px 0}.big{font-size:1.4em;font-weight:bold}
-</style></head><body>
-<h1>${kind === "kitchen" ? "کچن سلپ" : esc(opts.restaurantName || "Easy Life")}</h1>
-${kind === "bill" && opts.ntn ? `<div class="c">NTN: ${esc(opts.ntn)}</div>` : ""}
-<div class="c big">#${esc(String(order.id).slice(0, 6).toUpperCase())}</div>
-<div class="c">${esc(created)}</div><hr>${rows}<hr>
-${order.special_instructions ? `<div><b>ہدایات:</b> ${esc(order.special_instructions)}</div><hr>` : ""}
-${kind === "bill" ? `<div class="r"><span>ڈلیوری</span><span>${deliveryIsFree(order) ? "مفت" : customerDeliveryCharge(order)}</span></div>
-${tax ? `<div class="r"><span>ٹیکس (${opts.taxPercent}% شامل)</span><span>${tax}</span></div>` : ""}
-<div class="r big"><span>کل</span><span>Rs ${Math.round(total)}</span></div>
-<div class="c">${esc(order.payment_method === "cod" ? "نقد ادائیگی" : order.payment_method || "")}</div><hr><div class="c">شکریہ — Easy Life</div>` : ""}
-</body></html>`;
-  return html;
+  const rows = receiptLines(order, kind, opts).map(l => l.rule ? '<hr>' : l.qr ? `<div class="qr">${receiptQrSvg()}</div>` :
+    `<div class="line ${l.center ? 'center' : ''} ${l.bold ? 'bold' : ''}" style="font-size:${(l.size ?? 24) / 2}px"><span dir="auto">${esc(l.text)}</span>${l.right != null ? `<span class="amount" dir="ltr">${esc(l.right)}</span>` : ''}</div>`).join('');
+  return `<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>EasyLife — Receipt</title><style>
+@page{size:${width}mm auto;margin:2mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;width:${width - 6}mm;margin:0;color:#000;background:#fff;padding:2mm 1mm 16mm;line-height:1.7}
+.line{display:flex;justify-content:space-between;gap:8px;margin:3px 0;overflow-wrap:anywhere}.line>span{min-width:0}.amount{flex-shrink:0}.center{display:block;text-align:center}.bold{font-weight:700}hr{border:0;border-top:1px dashed #000;margin:6px 0}.qr{text-align:center;margin:8px 0}.qr svg{width:32mm;height:32mm}
+</style></head><body>${rows}</body></html>`;
 };
 
 export const RECEIPT_PREVIEW_EVENT = "easylife:receipt-preview";

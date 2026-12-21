@@ -30,7 +30,8 @@ export const escPosRaster = (image: { data: ArrayLike<number>; width: number; he
       parts.push(byte);
     }
   }
-  parts.push(ESC, 0x64, 4, GS, 0x56, 0x42, 0x00);
+  // Extra feed is a conservative default, not a hardware cut guarantee.
+  parts.push(ESC, 0x64, 8, GS, 0x56, 0x42, 0x00);
   return Uint8Array.from(parts);
 };
 

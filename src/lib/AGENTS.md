@@ -6,4 +6,4 @@
 
 - Cancelled or returned wallet summaries (walletRefunded) use the persisted cancellation and wallet_paid snapshot to show the server refund; hide cash collection without altering the historical bill.
 
-- Receipts print as ESC/POS raster bytes over Web Bluetooth/WebUSB (lib/thermalPrinter); RawBT is only the fallback inside the Android WebView, which has neither API.
+- Receipts share receiptModel for HTML/ESC/POS and one app-level preview across food/shop/ration to prevent cash-summary drift; Web Bluetooth/WebUSB print directly, with RawBT only as Android WebView fallback.

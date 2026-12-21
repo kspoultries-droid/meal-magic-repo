@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Printer } from "lucide-react";
 import { tr } from "@/lib/i18n/tr";
 import { listPhotos, type ListPrinter } from "@/lib/listOrders";
+import { printOrderReceipt } from "@/lib/receiptPrint";
 import { toast } from "sonner";
 
 export default function ListOrderPrint({ order, storeId }: { order: any; storeId: string }) {
@@ -29,6 +30,7 @@ export default function ListOrderPrint({ order, storeId }: { order: any; storeId
         <SelectTrigger className="w-48" aria-label={tr("Printer type", "پرنٹر کی قسم")}><SelectValue /></SelectTrigger>
         <SelectContent><SelectItem value="a4">A4</SelectItem><SelectItem value="usb80">USB — 80mm</SelectItem><SelectItem value="bluetooth80">Bluetooth — 80mm</SelectItem></SelectContent>
       </Select>
+      <Button variant="outline" onClick={() => printOrderReceipt(order, "bill", { service: "ration", referenceOnly: true })}>{tr("EasyLife parcel reference", "EasyLife پارسل حوالہ")}</Button>
       <Button variant="outline" disabled={printing} onClick={print} className="gap-2"><Printer className="h-4 w-4" />{tr("Print", "پرنٹ")}</Button>
     </div>
     {printing && createPortal(<div className={`ration-print-root ${printer==='a4'?'ration-print-a4':'ration-print-thermal'}`}>

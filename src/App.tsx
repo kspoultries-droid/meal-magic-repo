@@ -12,6 +12,7 @@ import { usePushNotifications } from "@/hooks/usePushNotifications";
 
 import { toast } from "sonner";
 import Index from "./pages/Index";
+import ReceiptPreview from "@/components/orders/ReceiptPreview";
 import CartDrawer from "@/components/CartDrawer";
 import FloatingCartBar from "@/components/cart/FloatingCartBar";
 import ShoppingAssistant from "@/components/assistant/ShoppingAssistant";
@@ -186,6 +187,7 @@ const App = () => (
           <GlobalErrorHandler>
             <Toaster />
             <Sonner />
+            <ReceiptPreview />
             <ApkUpdateNotice />
             <CourierNotifications />
             <BrowserRouter>

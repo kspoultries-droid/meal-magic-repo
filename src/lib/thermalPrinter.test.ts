@@ -18,7 +18,7 @@ describe("direct thermal printing", () => {
     expect(bytes.slice(0, 5)).toEqual([0x1b, 0x40, 0x1b, 0x61, 0]);
     expect(bytes.slice(5, 13)).toEqual([0x1d, 0x76, 0x30, 0, 2, 0, 2, 0]);
     expect(bytes.slice(13, 17)).toEqual([0x80, 0x00, 0x00, 0x01]);
-    expect(bytes.slice(-7)).toEqual([0x1b, 0x64, 4, 0x1d, 0x56, 0x42, 0]);
+    expect(bytes.slice(-7)).toEqual([0x1b, 0x64, 8, 0x1d, 0x56, 0x42, 0]);
   });
   it("splits a long receipt into bands that together cover every row", () => {
     const bytes = Array.from(escPosRaster(image(8, 100, []), 48));

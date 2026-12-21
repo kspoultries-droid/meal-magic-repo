@@ -28,7 +28,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { useNewOrderAlert } from "@/hooks/useNewOrderAlert";
 import NewOrderBanner from "@/components/NewOrderBanner";
 import { printOrderReceipt } from "@/lib/receiptPrint";
-import ReceiptPreview from "@/components/orders/ReceiptPreview";
 import DayNavigator, { dayKey, startOfDay } from "@/components/common/DayNavigator";
 import RestaurantSelfSetup from "@/components/vendor/RestaurantSelfSetup";
 import RestaurantDeliveryTime from "@/components/vendor/RestaurantDeliveryTime";
@@ -105,7 +104,6 @@ const RestaurantOwnerDashboard = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <ReceiptPreview />
       <header className="sticky top-0 z-40 border-b bg-card/80 backdrop-blur-xl px-3 py-2.5 sm:px-6">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5">

@@ -1,56 +1,40 @@
 /** Renders a receipt as a monochrome-friendly image so thermal printers print Urdu correctly. */
-import type { ReceiptKind } from "./receiptPrint";
-import { customerDeliveryCharge, deliveryIsFree } from "./firstOrderPromo";
 import { escPosRaster } from "./thermalPrinter";
-
-export type ReceiptLine = { text: string; right?: string; size?: number; bold?: boolean; center?: boolean; rule?: boolean };
-
-export const receiptLines = (order: any, kind: ReceiptKind, opts: { restaurantName?: string; ntn?: string | null; taxPercent?: number } = {}): ReceiptLine[] => {
-  const L: ReceiptLine[] = [];
-  L.push({ text: kind === "kitchen" ? "کچن سلپ" : opts.restaurantName || "Easy Life", size: 30, bold: true, center: true });
-  if (kind === "bill" && opts.ntn) L.push({ text: `NTN: ${opts.ntn}`, center: true });
-  L.push({ text: `#${String(order.id).slice(0, 6).toUpperCase()}`, size: 34, bold: true, center: true });
-  L.push({ text: new Date(order.created_at || Date.now()).toLocaleString("en-PK"), center: true });
-  L.push({ text: "", rule: true });
-  for (const i of order.order_items || []) {
-    L.push({ text: `${i.quantity}× ${i.name}${i.variant_label ? " — " + i.variant_label : ""}`, right: kind === "bill" ? String(Math.round(i.price * i.quantity)) : undefined, bold: true });
-    if (Array.isArray(i.options) && i.options.length) L.push({ text: "  " + i.options.map((o: any) => o.choice).join(" • "), size: 20 });
-  }
-  L.push({ text: "", rule: true });
-  if (order.special_instructions) { L.push({ text: `ہدایات: ${order.special_instructions}` }); L.push({ text: "", rule: true }); }
-  if (kind === "bill") {
-    const total = Number(order.total_amount || 0);
-    const tax = opts.taxPercent ? Math.round((total * opts.taxPercent) / (100 + opts.taxPercent)) : 0;
-    L.push({ text: "ڈلیوری", right: deliveryIsFree(order) ? "مفت" : String(customerDeliveryCharge(order)) });
-    if (tax) L.push({ text: `ٹیکس (${opts.taxPercent}% شامل)`, right: String(tax) });
-    L.push({ text: "کل", right: `Rs ${Math.round(total)}`, size: 32, bold: true });
-    L.push({ text: order.payment_method === "cod" ? "نقد ادائیگی" : order.payment_method || "", center: true });
-    L.push({ text: "", rule: true });
-    L.push({ text: "شکریہ — Easy Life", center: true });
-  }
-  return L;
-};
+import type { ReceiptLine } from "./receiptModel";
+export { receiptLines } from "./receiptModel";
+export type { ReceiptLine } from "./receiptModel";
 
 const wrap = (ctx: CanvasRenderingContext2D, text: string, max: number) => {
-  const words = text.split(" "); const out: string[] = []; let cur = "";
-  for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > max && cur) { out.push(cur); cur = w; } else cur = t; }
+  const out: string[] = []; let cur = "";
+  for (const word of text.split(" ")) {
+    // Split even a single long token (URL, SKU or dish name) instead of clipping it.
+    const chunks: string[] = []; let chunk = "";
+    for (const char of Array.from(word)) {
+      if (chunk && ctx.measureText(chunk + char).width > max) { chunks.push(chunk); chunk = char; }
+      else chunk += char;
+    }
+    if (chunk) chunks.push(chunk);
+    for (const w of chunks) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > max && cur) { out.push(cur); cur = w; } else cur = t; }
+  }
   out.push(cur); return out;
 };
 
 /** width in dots: 384 for 58mm, 576 for 80mm printers. */
-export const receiptCanvas = (lines: ReceiptLine[], width = 384): HTMLCanvasElement => {
-  const pad = 8, font = (l: ReceiptLine) => `${l.bold ? "bold " : ""}${l.size ?? 24}px "Noto Nastaliq Urdu", Arial, sans-serif`;
+export const receiptCanvas = (lines: ReceiptLine[], width = 384, qr?: HTMLImageElement): HTMLCanvasElement => {
+  const pad = 16, font = (l: ReceiptLine) => `${l.bold ? "bold " : ""}${l.size ?? 24}px "Noto Sans Arabic Variable", Arial, sans-serif`;
   const c = document.createElement("canvas"); const ctx = c.getContext("2d")!;
   const rows: { l: ReceiptLine; parts: string[]; h: number }[] = lines.map((l) => {
     ctx.font = font(l); const h = Math.round((l.size ?? 24) * 1.6);
+    if (l.qr) return { l, parts: [""], h: 238 };
     if (l.rule) return { l, parts: [""], h: 16 };
     const rightW = l.right ? ctx.measureText(l.right).width + 12 : 0;
     return { l, parts: wrap(ctx, l.text, width - pad * 2 - rightW), h };
   });
-  c.width = width; c.height = rows.reduce((s, r) => s + r.h * r.parts.length, 0) + pad * 2 + 40;
+  c.width = width; c.height = rows.reduce((s, r) => s + r.h * r.parts.length, 0) + pad * 2 + 96;
   ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height); ctx.fillStyle = "#000"; ctx.textBaseline = "middle";
   let y = pad;
   for (const { l, parts, h } of rows) {
+    if (l.qr) { if (!qr) throw new Error("Receipt QR is not ready"); ctx.imageSmoothingEnabled = false; ctx.drawImage(qr, Math.floor((width - 222) / 2), y + 8, 222, 222); y += h; continue; }
     if (l.rule) { ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(pad, y + 8); ctx.lineTo(width - pad, y + 8); ctx.stroke(); y += h; continue; }
     ctx.font = font(l); const dir = /[\u0600-\u06FF]/.test(l.text) ? "rtl" : "ltr"; ctx.direction = dir;
     parts.forEach((p, idx) => {
@@ -62,10 +46,10 @@ export const receiptCanvas = (lines: ReceiptLine[], width = 384): HTMLCanvasElem
   }
   return c;
 };
-export const receiptPng = (lines: ReceiptLine[], width = 384): string => receiptCanvas(lines, width).toDataURL("image/png");
+export const receiptPng = (lines: ReceiptLine[], width = 384, qr?: HTMLImageElement): string => receiptCanvas(lines, width, qr).toDataURL("image/png");
 /** ESC/POS bytes for a direct Bluetooth / USB thermal printer. */
-export const receiptEscPos = (lines: ReceiptLine[], width: number): Uint8Array => {
-  const canvas = receiptCanvas(lines, width);
+export const receiptEscPos = (lines: ReceiptLine[], width: number, qr?: HTMLImageElement): Uint8Array => {
+  const canvas = receiptCanvas(lines, width, qr);
   return escPosRaster(canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height));
 };
 

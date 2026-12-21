@@ -10,9 +10,12 @@ import { AppLauncher } from "@capacitor/app-launcher";
 import { Bluetooth, Usb } from "lucide-react";
 import { receiptLines, receiptPng, receiptDots, receiptEscPos, rawbtUrl, rawbtIntentUrl } from "@/lib/receiptImage";
 import { bluetoothSupported, usbSupported, printerDots, sendToPrinter, printerFailure, type PrinterLink } from "@/lib/thermalPrinter";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
+import { receiptQrImage } from "@/lib/receiptQr";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function ReceiptPreview() {
+  const { data: company } = useCompanySettings();
   const [receipt, setReceipt] = useState<{ html: string; kind: ReceiptKind; order?: any; opts?: any } | null>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
@@ -45,7 +48,8 @@ export default function ReceiptPreview() {
     printing.current = true; setBusy(true);
     try {
       await document.fonts?.ready;
-      await sendToPrinter(link, receiptEscPos(receiptLines(receipt.order, receipt.kind, receipt.opts || {}), printerDots(width)));
+      const qr = receipt.kind === "bill" ? await receiptQrImage() : undefined;
+      await sendToPrinter(link, receiptEscPos(receiptLines(receipt.order, receipt.kind, { ...receipt.opts, helpline: company?.helpline_phone }), printerDots(width), qr));
       toast.success(tr("Sent to printer", "پرنٹر کو بھیج دیا گیا"));
     } catch (error) {
       const why = printerFailure(error);
@@ -63,18 +67,19 @@ export default function ReceiptPreview() {
     const prepare = async () => {
       try {
         await document.fonts?.ready;
-        const image = receiptPng(receiptLines(receipt.order, receipt.kind, receipt.opts || {}), bluetoothSupported() || usbSupported() ? printerDots(width) : receiptDots(width));
+        const qr = receipt.kind === "bill" ? await receiptQrImage() : undefined;
+        const image = receiptPng(receiptLines(receipt.order, receipt.kind, { ...receipt.opts, helpline: company?.helpline_phone }), bluetoothSupported() || usbSupported() ? printerDots(width) : receiptDots(width), qr);
         if (!cancelled) setPng(image);
       } catch { if (!cancelled) setPreparationError(true); }
     };
     void prepare();
     return () => { cancelled = true; };
-  }, [receipt, width]);
-  const html = receipt?.order ? receiptDocument(receipt.order, receipt.kind, { ...receipt.opts, width }) : receipt?.html;
+  }, [receipt, width, company?.helpline_phone]);
+  const html = receipt?.order ? receiptDocument(receipt.order, receipt.kind, { ...receipt.opts, width, helpline: company?.helpline_phone }) : receipt?.html;
   return <Dialog open={!!receipt} onOpenChange={open => { if (!open) setReceipt(null); }}>
     <DialogContent className="max-w-md w-[calc(100%-2rem)] max-h-[90dvh] p-4" dir="rtl">
       <DialogHeader>
-        <DialogTitle>{receipt?.kind === "kitchen" ? tr("Kitchen slip", "کچن سلپ") : tr("Bill", "بل")}</DialogTitle>
+        <DialogTitle>{receipt?.kind === "kitchen" ? tr("Kitchen slip", "کچن سلپ") : receipt?.kind === "picking" ? tr("Picking slip", "پکنگ سلپ") : tr("Bill", "بل")}</DialogTitle>
         <DialogDescription>{direct
           ? tr("Choose the paper size, then print straight to your Bluetooth or USB thermal printer. The first time, pick your printer from the list; no extra app is needed. USB on a phone needs an OTG cable.", "کاغذ کا سائز چنیں، پھر سیدھا اپنے بلوٹوتھ یا USB تھرمل پرنٹر پر پرنٹ کریں۔ پہلی بار فہرست سے اپنا پرنٹر چنیں؛ کسی اضافی ایپ کی ضرورت نہیں۔ فون پر USB کے لیے OTG کیبل چاہیے۔")
           : helperOnly
