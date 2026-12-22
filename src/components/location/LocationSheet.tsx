@@ -113,7 +113,7 @@ const LocationSheet = ({ open, onOpenChange, onSelected }: Props) => {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <PinPicker initial={startPin} onChange={setPin} />
+            <PinPicker start={startPin} startIsOwnPosition={!form.id && location?.source === "gps"} onChange={setPin} />
             <Input
               aria-label={tr("House, street and area", "مکان، گلی اور علاقہ")}
               value={text}
@@ -135,6 +135,7 @@ const LocationSheet = ({ open, onOpenChange, onSelected }: Props) => {
                 ))}
               </div>
             )}
+            {!pin && <p data-testid="pin-not-placed" className="text-[11px] font-bold text-foreground">{tr("Place the pin on the map first.", "پہلے نقشے پر پن اپنی جگہ رکھیں۔")}</p>}
             <Button className="h-12 w-full rounded-xl bg-gradient-primary font-bold" disabled={!pin || saving} onClick={save}>
               <Check className="me-1 h-4 w-4" /> {saving ? tr("Saving…", "محفوظ ہو رہا ہے…") : tr("Save and deliver here", "محفوظ کریں اور یہیں منگوائیں")}
             </Button>

@@ -9,29 +9,35 @@ export type Pin = { lat: number; lng: number };
 export const DEFAULT_PIN: Pin = { lat: 28.4212, lng: 70.2989 };
 
 interface Props {
-  initial?: Pin | null;
+  /** Where the map opens. It is only a view: nothing is reported until the customer places the pin. */
+  start?: Pin | null;
+  /** True when `start` is the customer's own detected position, which counts as placed without moving the map. */
+  startIsOwnPosition?: boolean;
   onChange: (pin: Pin) => void;
 }
 
 /** A map the customer drags under a fixed centre pin, so the delivery point is chosen by sight, not by numbers. */
-export default function PinPicker({ initial, onChange }: Props) {
+export default function PinPicker({ start, startIsOwnPosition = false, onChange }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const report = useRef(onChange);
   report.current = onChange;
+  // A pin is reported only after the customer drags the map or jumps to their own position.
+  const placed = useRef(false);
   const [locating, setLocating] = useState(false);
   const [denied, setDenied] = useState(false);
 
   useEffect(() => {
     if (!container.current) return;
-    const start = initial ?? DEFAULT_PIN;
-    const instance = L.map(container.current, { zoomAnimation: false, attributionControl: true }).setView([start.lat, start.lng], initial ? 17 : 14);
+    const view = start ?? DEFAULT_PIN;
+    const instance = L.map(container.current, { zoomAnimation: false, attributionControl: true }).setView([view.lat, view.lng], start ? 17 : 14);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19,
     }).addTo(instance);
-    const emit = () => { const c = instance.getCenter(); report.current({ lat: c.lat, lng: c.lng }); };
+    const emit = () => { if (!placed.current) return; const c = instance.getCenter(); report.current({ lat: c.lat, lng: c.lng }); };
+    instance.on("dragstart", () => { placed.current = true; });
     instance.on("moveend", emit);
-    emit();
+    if (start && startIsOwnPosition) { placed.current = true; emit(); }
     map.current = instance;
     const observer = new ResizeObserver(() => { if (map.current === instance) instance.invalidateSize({ animate: false }); });
     observer.observe(container.current);
@@ -44,7 +50,7 @@ export default function PinPicker({ initial, onChange }: Props) {
     if (!navigator.geolocation) { setDenied(true); return; }
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
-      (pos) => { setLocating(false); setDenied(false); map.current?.setView([pos.coords.latitude, pos.coords.longitude], 17, { animate: false }); },
+      (pos) => { setLocating(false); setDenied(false); placed.current = true; map.current?.setView([pos.coords.latitude, pos.coords.longitude], 17, { animate: false }); },
       () => { setLocating(false); setDenied(true); },
       { enableHighAccuracy: true, timeout: 10000 },
     );
