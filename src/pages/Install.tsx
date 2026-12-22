@@ -1,6 +1,6 @@
 import { tr } from "@/lib/i18n/tr";
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Download, Smartphone, ArrowLeft } from "lucide-react";
@@ -8,15 +8,17 @@ import { toast } from "sonner";
 import { captureRefFromUrl, getStoredRef } from "@/lib/referral";
 import { useAuth } from "@/hooks/useAuth";
 import { canPromptInstall, onInstallAvailability, promptInstall } from "@/lib/installPrompt";
+import { installLinkOpensShop, installPlatform } from "@/lib/installOffer";
 
 const APK_URL = "https://github.com/kspoultries-droid/meal-magic-repo/releases/latest/download/EasyLife.apk";
 
 const Install = () => {
   const navigate = useNavigate();
   const [ref, setRef] = useState("");
-  const { isAdmin, isRestaurantOwner, isRider, isStaff, isMechanic, isServiceManager } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const { user, loading, isAdmin, isRestaurantOwner, isRider, isStaff, isMechanic, isServiceManager } = useAuth();
   // APK is only for partners/team (background alerts, GPS); customers install the browser app without a file download or security warning.
-  const isPartner = isAdmin || isRestaurantOwner || isRider || isStaff || isMechanic || isServiceManager || new URLSearchParams(window.location.search).get("for") === "partner";
+  const isPartner = isAdmin || isRestaurantOwner || isRider || isStaff || isMechanic || isServiceManager || params.get("for") === "partner";
   const [canInstall, setCanInstall] = useState(canPromptInstall());
   const [installed, setInstalled] = useState(() => window.matchMedia?.("(display-mode: standalone)").matches);
   useEffect(() => onInstallAvailability(() => setCanInstall(canPromptInstall())), []);
@@ -31,12 +33,11 @@ const Install = () => {
     setRef(getStoredRef());
   }, []);
 
-  const platform = useMemo(() => {
-    const ua = navigator.userAgent || "";
-    if (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "ios";
-    if (/Android/i.test(ua)) return "android";
-    return "other";
-  }, []);
+  const platform = useMemo(() => installPlatform(navigator.userAgent || "", navigator.platform, navigator.maxTouchPoints), []);
+
+  // A new visitor from a shared link sees the shop first; the top bar there offers the app and sign-in waits until they buy.
+  if (loading) return <div className="min-h-screen bg-background" aria-busy="true" />;
+  if (installLinkOpensShop({ search: params.toString() ? `?${params}` : "", signedIn: !!user, partner: isPartner })) return <Navigate to="/" replace />;
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -65,8 +66,8 @@ const Install = () => {
                 <p className="font-semibold">{tr("🍎 For iPhone", "🍎 آئی فون کے لیے")}</p>
                 <p className="text-muted-foreground">{tr("Tap the Share button in Safari → \"Add to Home Screen\" — The app icon will be added to your home screen.", "Safari میں Share بٹن دبائیں → \"Add to Home Screen\" — ایپ کا آئیکن ہوم اسکرین پر آ جائے گا۔")}</p>
               </div>
-              <Button className="w-full" size="lg" onClick={() => navigate("/auth")}>
-                {tr("Create Account / Order Now", "اکاؤنٹ بنائیں / آرڈر کریں")}
+              <Button className="w-full" size="lg" onClick={() => navigate("/")}>
+                {tr("Open EasyLife and order", "ایزی لائف کھولیں اور آرڈر کریں")}
               </Button>
             </div>
           ) : (
@@ -83,10 +84,14 @@ const Install = () => {
                   <p className="text-muted-foreground">{tr("In Chrome tap the ⋮ menu (top right) → \"Add to Home screen\" or \"Install app\".", "Chrome میں اوپر دائیں ⋮ مینو دبائیں ← \"Add to Home screen\" یا \"Install app\"۔")}</p>
                 </div>
               )}
-              <Button variant="outline" className="w-full" onClick={() => navigate("/auth")}>{tr("Create Account / Order Now", "اکاؤنٹ بنائیں / آرڈر کریں")}</Button>
+              {!installed && <Button variant="outline" className="w-full" onClick={() => navigate("/")}>{tr("Open EasyLife and order", "ایزی لائف کھولیں اور آرڈر کریں")}</Button>}
+              {!isPartner && (
+                <Button variant="link" className="h-auto w-full whitespace-normal text-xs" onClick={() => setParams({ for: "partner" })}>{tr("Rider or shop partner? Get the partner app (APK)", "رائیڈر یا دکاندار ہیں؟ پارٹنر ایپ (APK) لیں")}</Button>
+              )}
               {isPartner && (
                 <div className="rounded-lg border p-3 space-y-2">
                   <p className="text-xs font-semibold">{tr("Riders and shop partners", "رائیڈرز اور دکان پارٹنرز")}</p>
+                  <p className="text-xs text-muted-foreground">{tr("Android only. Gives order alerts and rider location even when the app is closed. If Android warns, tap \"Download anyway\".", "صرف اینڈرائیڈ۔ ایپ بند ہو تب بھی آرڈر کی اطلاع اور رائیڈر کا مقام چلتا ہے۔ اینڈرائیڈ تنبیہ دے تو \"Download anyway\" دبائیں۔")}</p>
                   <Button asChild variant="secondary" className="w-full">
                     <a href={APK_URL} onClick={() => toast.success(tr("Download started — check the notification bar.", "ڈاؤن لوڈ شروع — نوٹیفکیشن بار دیکھیں۔"), { id: "apk-download" })}>
                       <Download className="w-4 h-4 mr-2" /> {tr("Partner app (APK)", "پارٹنر ایپ (APK)")}

@@ -1,5 +1,6 @@
 const KEY = "easylife.ref";
-export const SHARE_BASE = "https://easylife.apnahub.online/install";
+// Shared links open the shop itself (browse first, sign in only to buy); the code is captured at app start on any page.
+export const SHARE_BASE = "https://easylife.apnahub.online/";
 
 export function captureRefFromUrl() {
   try {

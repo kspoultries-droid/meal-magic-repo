@@ -11,7 +11,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { ArrowLeft, Store, ShoppingCart, Package, Wrench, Bike, CheckCircle2, ExternalLink } from "lucide-react";
+import { ArrowLeft, Store, ShoppingCart, Package, Wrench, Bike, CheckCircle2, ExternalLink, Download } from "lucide-react";
+import { Capacitor } from "@capacitor/core";
 
 import RiderVerification, { type RiderKycState } from "@/components/partner/RiderVerification";
 import PartnerVerification, { type PartnerKycState } from "@/components/partner/PartnerVerification";
@@ -235,6 +236,11 @@ const Partner = () => {
             <CardDescription>
               {tr("Bring your business to our platform — registration is free", "اپنا کاروبار ہمارے پلیٹ فارم پر لائیں — رجسٹریشن مفت ہے")}
             </CardDescription>
+            {!Capacitor.isNativePlatform() && (
+              <Button variant="outline" size="sm" className="mx-auto mt-2" onClick={() => navigate("/install?for=partner")}>
+                <Download className="me-1.5 h-4 w-4" />{tr("Partner app (APK) for Android", "اینڈرائیڈ کے لیے پارٹنر ایپ (APK)")}
+              </Button>
+            )}
           </CardHeader>
           <CardContent>
             {availableTypes.length === 0 ? (

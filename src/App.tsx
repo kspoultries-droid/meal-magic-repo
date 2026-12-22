@@ -21,6 +21,7 @@ import { ApkUpdateNotice } from "@/components/common/ApkUpdateNotice";
 import { SmartAppBanner } from "@/components/common/SmartAppBanner";
 import { RoleStartRedirect } from "@/components/common/RoleStartRedirect";
 import { RiderLocationProvider } from "@/contexts/RiderLocationContext";
+import { InstallBar } from "@/components/common/InstallBar";
 import ShoppingLogin from "@/components/common/ShoppingLogin";
 import { ReferralClaimer } from "@/components/common/ReferralClaimer";
 
@@ -193,6 +194,7 @@ const App = () => (
             <BrowserRouter>
               <RoutePrefetcher />
               <SmartAppBanner />
+              <InstallBar />
               <ShoppingLogin />
               <ReferralClaimer />
               <PullToRefresh />

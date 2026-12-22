@@ -363,6 +363,11 @@ const Auth = () => {
           </div>
           </>
           )}
+          {!Capacitor.isNativePlatform() && (
+            <Button type="button" variant="link" className="mt-3 h-auto w-full whitespace-normal text-xs text-muted-foreground" onClick={() => navigate("/install?for=partner")}>
+              {tr("Rider or shop partner? Get the partner app (APK)", "رائیڈر یا دکاندار ہیں؟ پارٹنر ایپ (APK) لیں")}
+            </Button>
+          )}
         </CardContent>
       </Card>
     </div>

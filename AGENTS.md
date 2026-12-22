@@ -59,7 +59,7 @@
 - Staff are added by phone (mapped to the phone-account auth email) or email; staff_add stays the authoritative lookup.
 - Out-of-area food/grocery: neutral OutOfAreaCard to Bazar; 10 km food radius is display-only, server decides.
 - Cancel by custody (picked_up_at), not status; arrival GPS override only 150-500 m with audited reason.
-- Install: customers home-screen only; APK for partners/?for=partner.
+- Install: customers home-screen; APK ?for=partner, else /install opens home.
 - First-order promo: food_first_order_subsidy → orders.platform_delivery_subsidy; commission/minimum/ledger add it back so EasyLife funds it.
 - Referral codes: captured at app start on any URL, claimed by ReferralClaimer after sign-in; reward identity is the account phone.
 - Password reset reads the email link before the auth client consumes it (lib/recoveryLink).
