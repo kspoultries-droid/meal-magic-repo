@@ -68,7 +68,7 @@ export default function PhoneOtpForm({ purpose, initialPhone = "", onDone }: Pro
     if (!p) { setError(otpErrorText("invalid_phone")); return; }
     setBusy(true); setError("");
     try {
-      await sendOtp(p);
+      await sendOtp(p, purpose);
       sentPhone.current = p;
       setStep("code"); setCode(""); setWait(60);
       listenForSms();

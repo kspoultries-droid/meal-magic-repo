@@ -1,4 +1,4 @@
-/** Receipt-only formatting: never changes the saved address or delivery pin. */
+/** Display-only formatting for bills and address cards: never changes the saved address or delivery pin. */
 export const receiptAddress = (address: string): string => {
   const parts = address.split(/[,،\n]+/).map(p => p.trim()).filter(Boolean);
   const seen = new Set<string>();

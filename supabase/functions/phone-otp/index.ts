@@ -2,6 +2,7 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3";
 import { normalizePhone, smsPayload } from "./smsPayload.ts";
+import { sendBlockReason } from "./sendGuard.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const PEPPER = Deno.env.get("PHONE_OTP_PEPPER") ?? "";
@@ -55,7 +56,7 @@ async function userFromAuth(req: Request) {
   return data?.user ?? null;
 }
 
-const Send = z.object({ action: z.literal("send"), phone: z.string().min(10).max(16) });
+const Send = z.object({ action: z.literal("send"), phone: z.string().min(10).max(16), purpose: z.enum(["login", "link"]).optional() });
 const Verify = z.object({
   action: z.literal("verify"), phone: z.string().min(10).max(16), code: z.string().regex(/^\d{6}$/),
   purpose: z.enum(["login", "link"]), full_name: z.string().trim().max(80).optional(),
@@ -89,6 +90,16 @@ Deno.serve(async (req) => {
 
     if (body.action === "send") {
       if (!smsReady()) return json({ error: "sms_not_configured" }, 503);
+      // Refuse before the SMS is sent when this number is already verified on another account.
+      if (body.purpose === "link") {
+        const user = await userFromAuth(req);
+        const refused = user ? await countRows("phone_otp_refused", `refused:${user.id}:`) : 0;
+        const block = sendBlockReason("link", user?.id ?? null, await verifiedOwner(phone), refused);
+        if (block === "phone_taken") {
+          await admin.from("webauthn_challenges").insert({ challenge: `refused:${user!.id}:${crypto.randomUUID()}`, kind: "phone_otp_refused", user_id: user!.id, expires_at: inMinutes(60) });
+        }
+        if (block) return json({ error: block }, block === "not_signed_in" ? 401 : block === "phone_taken" ? 409 : 429);
+      }
       if (await countRows("phone_otp_send", `send:${phone}:`, inMinutes(59)) >= 1) return json({ error: "wait_before_resend", retry_after: 60 }, 429);
       if (await countRows("phone_otp_send", `send:${phone}:`) >= 5) return json({ error: "too_many_codes" }, 429);
 

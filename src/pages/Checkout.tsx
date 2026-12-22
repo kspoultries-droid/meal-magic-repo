@@ -16,13 +16,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
-import { ArrowLeft, MapPin, CreditCard, ShoppingBag, LocateFixed, Gift, User, Phone, Ticket, X, Truck, Minus, Plus } from "lucide-react";
+import { ArrowLeft, MapPin, CreditCard, ShoppingBag, Check, Gift, User, Phone, Ticket, X, Truck, Minus, Plus } from "lucide-react";
 import { calculateCartWeight, type DeliveryQuote } from "@/lib/deliveryPricing";
 import { shopProcessingMessage } from "@/lib/shopProcessing";
 import { deliveryQuoteMessage } from "@/lib/deliveryQuoteMessage";
 import Navbar from "@/components/Navbar";
 import PromotionalAds from "@/components/PromotionalAds";
 import LocationSheet from "@/components/location/LocationSheet";
+import { receiptAddress } from "@/lib/receiptAddress";
 import BoughtTogether from "@/components/checkout/BoughtTogether";
 import { setStoredLocation } from "@/hooks/useDeliveryLocation";
 import { readDeliveryLocation } from "@/lib/deliveryLocationStorage";
@@ -51,17 +52,13 @@ const Checkout = () => {
   const [quoteLoading, setQuoteLoading] = useState(true);
   const [quoteError, setQuoteError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [locating, setLocating] = useState(false);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [restaurantDeliveryMode, setRestaurantDeliveryMode] = useState<string>("platform");
   const [storeType, setStoreType] = useState<string>("grocery");
   // Only a Bazar shop that ships nationwide lets the customer pick a destination city; a local shop always uses its own city.
   const [canPickCity, setCanPickCity] = useState(false);
   const [addressUnconfirmed, setAddressUnconfirmed] = useState(false);
-  const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
-  const [saveThisAddress, setSaveThisAddress] = useState(false);
   const [locSheetOpen, setLocSheetOpen] = useState(false);
-  const [editingAddress, setEditingAddress] = useState(false);
 
   // Voucher
   const [voucherCode, setVoucherCode] = useState("");
@@ -105,7 +102,6 @@ const Checkout = () => {
     supabase.from("user_addresses").select("*").eq("user_id", user.id)
       .order("is_default", { ascending: false }).limit(6)
       .then(({ data }) => {
-        setSavedAddresses(data || []);
         const stored = readDeliveryLocation(user.id);
         const def = stored || (data || []).find((a: any) => a.is_default) || (data || [])[0];
         if (def) {
@@ -247,37 +243,6 @@ const Checkout = () => {
   }, [user, items, totalPrice, deliveryFee, vendorPaysDelivery, freeAbove]);
 
 
-  const getCurrentLocation = () => {
-    if (!navigator.geolocation) {
-      toast.error(L("Your browser does not support location", "آپ کا براؤزر لوکیشن سپورٹ نہیں کرتا"));
-      return;
-    }
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const { latitude, longitude } = pos.coords;
-        setCoords({ lat: latitude, lng: longitude });
-        // Reverse geocode using free API
-        try {
-          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&accept-language=ur`);
-          const data = await res.json();
-          if (data.display_name) {
-            setAddress(data.display_name);
-            toast.success(L("Location found! 📍", "لوکیشن مل گئی! 📍"));
-          }
-        } catch {
-          setAddress(`${latitude.toFixed(6)}, ${longitude.toFixed(6)}`);
-          toast.success(L("Location set", "لوکیشن سیٹ ہو گئی"));
-        }
-        setLocating(false);
-      },
-      (err) => {
-        toast.error(L("Location not found — allow access in browser", "لوکیشن نہیں مل سکی — براؤزر میں اجازت دیں"));
-        setLocating(false);
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
-  };
 
   // Auto-apply a voucher collected on the Bazar page (single-shop orders only; server validates).
   useEffect(() => {
@@ -383,17 +348,6 @@ const Checkout = () => {
     if (isGift && !receiverPhone.trim()) { toast.error(L("Receiver's phone number is required", "وصول کنندہ کا فون نمبر درکار ہے")); return; }
     if ((isGroceryOrder || isRestaurantOrder) && (quoteLoading || quoteError || !deliveryQuote || confirmedQuoteKey !== quoteRequestKey || deliveryQuote.needs_quote)) { toast.error(quoteError || L("Delivery confirmation is required", "ڈیلیوری کی تصدیق درکار ہے")); return; }
     setSubmitting(true);
-
-    if (saveThisAddress && user) {
-      await supabase.from("user_addresses").insert({
-        user_id: user.id,
-        label: L("My address", "میرا پتہ"),
-        address: address.trim(),
-        lat: coords?.lat ?? null,
-        lng: coords?.lng ?? null,
-        is_default: savedAddresses.length === 0,
-      });
-    }
 
     try {
       if (multiShop) {
@@ -672,55 +626,46 @@ const Checkout = () => {
             </div>
           )}
           <div className="space-y-3">
-            <div className="flex items-start gap-2 rounded-xl border border-primary/25 bg-primary/5 p-3">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-bold text-muted-foreground">{t("checkout.deliveryAddress")}</p>
-                <p className="truncate text-xs font-extrabold text-foreground">{address || t("checkout.noAddress")}</p>
-                {addressCity(address, cities.map((c) => c.name)) && (
-                  <p data-testid="delivery-address-city" className="mt-1 inline-block rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-extrabold text-primary">{L("City", "شہر")}: {addressCity(address, cities.map((c) => c.name))}</p>
-                )}
-              </div>
-              <button
-                onClick={() => setLocSheetOpen(true)}
-                className="shrink-0 rounded-full bg-card px-3 py-1 text-[11px] font-bold text-primary shadow-soft active:scale-95 transition-transform"
-              >
-                {address ? t("checkout.change") : t("checkout.add")}
-              </button>
-            </div>
-
-            <button
-              onClick={() => setEditingAddress((v) => !v)}
-              className="text-[11px] font-bold text-primary"
-            >
-              {editingAddress ? t("checkout.closeEdit") : t("checkout.editAddress")}
-            </button>
-
-            {editingAddress && (
-              <>
-                <div className="flex gap-2">
-                  <Input placeholder={t("checkout.fullAddress")} value={address} onChange={(e) => { setAddress(e.target.value); setCoords(null); }} required className="flex-1 h-11 rounded-xl bg-background/80" />
-                  <Button variant="outline" onClick={getCurrentLocation} disabled={locating} className="shrink-0 h-11 px-3 rounded-xl glass border-primary/30 hover:bg-primary/10">
-                    <LocateFixed className={`h-4 w-4 text-primary ${locating ? "animate-spin" : ""}`} />
-                  </Button>
+            <div data-testid="delivery-address-card" className="rounded-2xl border border-primary/25 bg-primary/5 p-3">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+                  <MapPin className="h-5 w-5" />
                 </div>
-                <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground cursor-pointer">
-                  <input type="checkbox" checked={saveThisAddress} onChange={(e) => setSaveThisAddress(e.target.checked)} className="accent-primary w-4 h-4" />
-                  {t("checkout.saveAddress")}
-                </label>
-              </>
-            )}
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-bold text-muted-foreground">{t("checkout.deliveryAddress")}</p>
+                  <p data-testid="delivery-address-text" className="line-clamp-3 break-words text-sm font-extrabold leading-snug text-foreground">{address ? receiptAddress(address) : t("checkout.noAddress")}</p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    {addressCity(address, cities.map((c) => c.name)) && (
+                      <span data-testid="delivery-address-city" className="rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-extrabold text-primary">{L("City", "شہر")}: {addressCity(address, cities.map((c) => c.name))}</span>
+                    )}
+                    {address && (coords ? (
+                      <span data-testid="delivery-pin-status" data-pinned="true" className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[11px] font-extrabold text-primary-foreground">
+                        <Check className="h-3 w-3" /> {L("Map point confirmed", "نقشے کا مقام تصدیق شدہ")}
+                      </span>
+                    ) : (
+                      <span data-testid="delivery-pin-status" data-pinned="false" className="inline-flex items-center gap-1 rounded-full bg-destructive px-2 py-0.5 text-[11px] font-extrabold text-destructive-foreground">
+                        {L("Map point needed", "نقشے کا مقام درکار ہے")}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant={address && coords ? "outline" : "default"}
+                onClick={() => setLocSheetOpen(true)}
+                className="mt-3 h-10 w-full rounded-xl text-xs font-bold"
+              >
+                {!address ? t("checkout.add") : coords ? L("Change address", "پتہ بدلیں") : L("Pin this address on the map", "اس پتے کا نقشے پر مقام لگائیں")}
+              </Button>
+            </div>
             <FarAwayNotice pin={coords} onChangeAddress={() => setLocSheetOpen(true)} onPendingChange={setAddressUnconfirmed} />
-            {coords && (
-              <p className="text-xs text-primary font-semibold">📍 GPS: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}</p>
-            )}
             <LocationSheet
               open={locSheetOpen}
               onOpenChange={setLocSheetOpen}
               onSelected={(loc) => {
                 setAddress(loc.address);
                 setCoords(loc.lat != null && loc.lng != null ? { lat: loc.lat, lng: loc.lng } : null);
-                setSaveThisAddress(false);
               }}
             />
             <Input placeholder={t("checkout.notes")} value={notes} onChange={(e) => setNotes(e.target.value)} className="h-11 rounded-xl bg-background/80" />
