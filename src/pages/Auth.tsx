@@ -30,7 +30,9 @@ const Auth = () => {
   const [existingNotice, setExistingNotice] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
   const [loginTab, setLoginTab] = useState("email");
-  const [method, setMethod] = useState<"phone" | "email">("phone");
+  const [method, setMethod] = useState<"phone" | "email">(() =>
+    new URLSearchParams(window.location.search).get("method") === "email" ? "email" : "phone"
+  );
   const [forgotNotice, setForgotNotice] = useState("");
   const navigate = useNavigate();
 

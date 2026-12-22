@@ -105,7 +105,7 @@ export default function PhoneOtpForm({ purpose, initialPhone = "", onDone }: Pro
       {step === "phone" ? (
         <>
           <div className="flex items-center gap-2" dir="ltr">
-            <span className="flex h-12 items-center gap-1 rounded-md border border-input bg-muted px-3 text-sm font-semibold">🇵🇰 +92</span>
+            <span className="flex h-12 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-input bg-muted px-3 text-sm font-semibold">🇵🇰 +92</span>
             <Input aria-label={tr("Mobile number", "موبائل نمبر")} type="tel" inputMode="numeric" autoComplete="tel" placeholder="3001234567" dir="ltr"
               value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^\d+]/g, "").slice(0, 13))} className="h-12 text-lg tracking-wide" />
           </div>
